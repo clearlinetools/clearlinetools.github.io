@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Mode-Safe Swap · Clearline Tools</title>
+    <link rel="stylesheet" href="site.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Tools</a>
+        <a href="mode-safe-swap.html" aria-current="page">Mode-Safe Swap</a>
+        <a href="prod-guard.html">Prod Guard</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <span class="tag">Figma Community Plugin · Offline (allowedDomains: none)</span>
+      <h1>Mode-Safe Swap</h1>
+      <p class="lead">See which layers change in other modes before you swap or bind a variable. Runs 100% locally inside Figma with zero network access.</p>
+      <div class="actions">
+        <a class="btn" href="https://www.figma.com/community/plugin/1711910788839086644">Open on Figma Community</a>
+        <a class="btn btn-sec" href="https://www.figma.com/@clearlinetools">Clearline Tools on Figma</a>
+      </div>
+      <img class="shot" src="mode-safe-swap-cover.png" alt="Mode-Safe Swap overview">
+
+      <section>
+        <h2>What it checks</h2>
+        <p>Before you swap one variable for another — or bind layers to a variable by value — Mode-Safe Swap resolves values across all variable collections and mode combinations (Light, Dark, Compact, Brand, etc.) and classifies every layer × property into:</p>
+        <ul>
+          <li><strong>Same in all modes:</strong> Safe to swap without visual regressions in any mode.</li>
+          <li><strong>Changes in modes:</strong> Shows exact before/after values in the modes that differ, with one-click jump to the layer.</li>
+          <li><strong>Unresolved:</strong> External library variables that cannot be resolved locally are reported transparently instead of guessed.</li>
+        </ul>
+        <img class="shot" src="mode-safe-swap-detail.png" alt="Mode-Safe Swap per-mode breakdown">
+      </section>
+
+      <section>
+        <h2>Free vs. $19 one-time</h2>
+        <ul>
+          <li><strong>Free:</strong> Unlimited checks, full summary counts, and the first 20 results (layer × property).</li>
+          <li><strong>$19 one-time (via Figma Payments):</strong> Full result list, CSV export, and "apply to same-in-all-modes layers only" with single-step Cmd+Z undo.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Privacy &amp; disclaimer</h2>
+        <p>Mode-Safe Swap has no network access (<code>allowedDomains: ["none"]</code>) and sends zero data outside Figma. It is a review aid provided "as is" without warranty; to the extent permitted by law, liability is limited to the price paid. Support: clearline-tools@agentmail.to.</p>
+      </section>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="index.html">All tools</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </footer>
+  </body>
+</html>
