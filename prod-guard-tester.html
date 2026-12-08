@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Free Cloud Console Production Rule Tester (AWS / GCP / Azure / Cloudflare) · Clearline Tools</title>
+    <meta name="description" content="Test AWS 12-digit account ID normalization, GCP project URLs, Azure tenant paths, and Cloudflare dashboard matches locally in your browser before installing Prod Guard.">
+    <link rel="canonical" href="https://clearlinetools.github.io/prod-guard-tester.html">
+    <link rel="stylesheet" href="site.css">
+    <style>
+      .tool-box { background:#fff; border:1px solid #d7ded4; border-radius:12px; padding:20px; margin:20px 0; }
+      .field { margin-bottom:14px; }
+      .field label { display:block; font-weight:600; font-size:14px; margin-bottom:6px; }
+      .field input, .field select { width:100%; padding:9px 11px; border:1px solid #c5cfc2; border-radius:6px; font:14px ui-monospace,SFMono-Regular,Menlo,monospace; }
+      .preset-bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+      .preset-bar button { padding:7px 12px; border:1px solid #182d28; border-radius:6px; background:#f5f7f3; color:#182d28; cursor:pointer; font:600 13px system-ui,sans-serif; }
+      .banner-preview { border-radius:8px; padding:12px 16px; font-weight:700; margin-top:16px; display:flex; justify-content:space-between; align-items:center; }
+      .banner-prod { background:#b91c1c; color:#fff; }
+      .banner-safe { background:#eef2ed; color:#334155; border:1px dashed #94a3b8; }
+      .cta-box { background:#f2f6ee; border:1px solid #cad6c3; border-radius:12px; padding:18px 20px; margin:24px 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Tools</a>
+        <a href="prod-guard.html">Prod Guard</a>
+        <a href="mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <span class="tag">Free Browser Utility · 100% Client-Side · Zero Telemetry</span>
+      <h1>Cloud Console Production Rule Tester</h1>
+      <p class="lead">Preview how <strong>Prod Guard</strong> normalizes hyphenated AWS 12-digit account IDs and matches GCP, Azure, and Cloudflare console URLs—100% locally in your browser.</p>
+
+      <div class="tool-box">
+        <div class="preset-bar">
+          <button type="button" data-p="aws">AWS Hyphenated Account ID</button>
+          <button type="button" data-p="gcp">GCP Project Query</button>
+          <button type="button" data-p="azure">Azure Tenant / Resource</button>
+          <button type="button" data-p="cf">Cloudflare Account URL</button>
+        </div>
+        <div class="field">
+          <label for="provider">Cloud Provider</label>
+          <select id="provider">
+            <option value="aws">AWS Console</option>
+            <option value="gcp">Google Cloud Console</option>
+            <option value="azure">Microsoft Azure Portal</option>
+            <option value="cloudflare">Cloudflare Dashboard</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rule">Your Production Rule (Account ID, Project ID, or Substring)</label>
+          <input id="rule" type="text" value="123456789012">
+        </div>
+        <div class="field">
+          <label for="sample">Sample Console URL or Header Text</label>
+          <input id="sample" type="text" value="Account ID: 1234-5678-9012 · https://us-east-1.console.aws.amazon.com/rds/home">
+        </div>
+        <div id="preview" class="banner-preview banner-prod"></div>
+        <p id="detail" style="margin-top:10px;font-size:13px;color:#475569"></p>
+      </div>
+
+      <div class="cta-box">
+        <h2>Install Prod Guard — Live Now on Chrome Web Store</h2>
+        <p>Protect 1 AWS production account for free (no account or signup required). Unlock GCP, Azure, Cloudflare, unlimited rules, and type-to-confirm destructive action safeguards for <strong>$12 one-time</strong>.</p>
+        <div class="actions">
+          <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg">Install from Chrome Web Store</a>
+          <a class="btn btn-sec" href="prod-guard.html">Learn more about Prod Guard</a>
+        </div>
+      </div>
+
+      <p><small>All matching runs locally in your browser. Prod Guard protects web console sessions only (it does not intercept CLI or API calls).</small></p>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="index.html">All tools</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </footer>
+    <script>
+      (function () {
+        const PRESETS = {
+          aws: { provider: "aws", rule: "123456789012", sample: "Account ID: 1234-5678-9012 · https://us-east-1.console.aws.amazon.com/rds/home" },
+          gcp: { provider: "gcp", rule: "acme-prod-core", sample: "https://console.cloud.google.com/sql/instances?project=acme-prod-core" },
+          azure: { provider: "azure", rule: "prod-billing-sub", sample: "https://portal.azure.com/#@acme.onmicrosoft.com/resource/subscriptions/prod-billing-sub/overview" },
+          cf: { provider: "cloudflare", rule: "9f8e7d6c5b4a", sample: "https://dash.cloudflare.com/9f8e7d6c5b4a/dns/records" }
+        };
+        const provEl = document.getElementById("provider");
+        const ruleEl = document.getElementById("rule");
+        const sampleEl = document.getElementById("sample");
+        const prevEl = document.getElementById("preview");
+        const detEl = document.getElementById("detail");
+
+        function normalizeAwsId(s) {
+          const digits = String(s || "").replace(/-/g, "").trim();
+          return /^\d{12}$/.test(digits) ? digits : null;
+        }
+
+        function evaluate() {
+          const provider = provEl.value;
+          const rule = ruleEl.value.trim();
+          const sample = sampleEl.value;
+          let matched = false;
+          let matchedText = "";
+
+          if (rule) {
+            if (provider === "aws") {
+              const normRule = normalizeAwsId(rule);
+              if (normRule) {
+                const re = new RegExp(normRule.slice(0, 4) + "-?" + normRule.slice(4, 8) + "-?" + normRule.slice(8, 12));
+                const m = sample.match(re);
+                if (m) { matched = true; matchedText = m[0] + " (normalized: " + normRule + ")"; }
+              }
+            }
+            if (!matched && sample.toLowerCase().includes(rule.toLowerCase())) {
+              matched = true;
+              matchedText = rule;
+            }
+          }
+
+          prevEl.className = "banner-preview " + (matched ? "banner-prod" : "banner-safe");
+          prevEl.textContent = matched
+            ? "PRODUCTION (" + provider.toUpperCase() + ") — Matched: " + matchedText
+            : "No production rule matched for " + provider.toUpperCase();
+          detEl.textContent = matched
+            ? "Prod Guard displays a persistent top banner and (in Lifetime mode) prompts type-to-confirm before destructive clicks."
+            : "Adjust the rule or sample URL/account text above to test matching.";
+        }
+
+        document.querySelectorAll("[data-p]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const p = PRESETS[btn.getAttribute("data-p")];
+            provEl.value = p.provider; ruleEl.value = p.rule; sampleEl.value = p.sample;
+            evaluate();
+          });
+        });
+        [provEl, ruleEl, sampleEl].forEach(el => el.addEventListener("input", evaluate));
+        evaluate();
+      })();
+    </script>
+  </body>
+</html>

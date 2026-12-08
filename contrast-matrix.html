@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Free Multi-Mode WCAG 2.2 Contrast Matrix Calculator · Clearline Tools</title>
+    <meta name="description" content="Check WCAG 2.2 text contrast across multiple design-system theme modes (Light, Dark, High-Contrast) simultaneously. Runs 100% locally in your browser with zero network requests.">
+    <link rel="canonical" href="https://clearlinetools.github.io/contrast-matrix.html">
+    <link rel="stylesheet" href="site.css">
+    <style>
+      .tool-box { background:#fff; border:1px solid #d7ded4; border-radius:12px; padding:20px; margin:20px 0; }
+      .row-grid { display:grid; grid-template-columns:1.2fr 1fr 1fr auto; gap:10px; align-items:center; margin-bottom:10px; }
+      .row-grid input[type="text"] { width:100%; padding:8px 10px; border:1px solid #c5cfc2; border-radius:6px; font:14px ui-monospace,SFMono-Regular,Menlo,monospace; }
+      .row-grid .hex-wrap { display:flex; align-items:center; gap:6px; }
+      .row-grid input[type="color"] { width:34px; height:34px; border:1px solid #c5cfc2; border-radius:6px; padding:2px; background:#fff; cursor:pointer; }
+      .preset-bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+      .preset-bar button, .small-btn { padding:7px 12px; border:1px solid #182d28; border-radius:6px; background:#f5f7f3; color:#182d28; cursor:pointer; font:600 13px system-ui,sans-serif; }
+      .preset-bar button:hover, .small-btn:hover { background:#e6efe0; }
+      table.res { width:100%; border-collapse:collapse; margin-top:16px; font-size:14px; }
+      table.res th, table.res td { text-align:left; padding:10px 8px; border-bottom:1px solid #e1e7de; }
+      .swatch { display:inline-block; padding:4px 10px; border-radius:6px; font-weight:700; min-width:54px; text-align:center; border:1px solid rgba(0,0,0,.12); }
+      .badge-pass { background:#e3f5e7; color:#115e2a; padding:2px 8px; border-radius:999px; font-weight:700; font-size:12px; }
+      .badge-fail { background:#fde8e8; color:#9b1c1c; padding:2px 8px; border-radius:999px; font-weight:700; font-size:12px; }
+      .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+      .cta-box { background:#f2f6ee; border:1px solid #cad6c3; border-radius:12px; padding:18px 20px; margin:24px 0; }
+      @media (max-width: 720px) { .row-grid { grid-template-columns:1fr 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Tools</a>
+        <a href="prod-guard.html">Prod Guard</a>
+        <a href="mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <span class="tag">Free Browser Utility · 100% Client-Side · Zero Telemetry</span>
+      <h1>Multi-Mode WCAG 2.2 Contrast Matrix</h1>
+      <p class="lead">Test a foreground/background token pair across multiple theme modes at once. Catch pairs that pass on Light mode but silently fail in Dark or High-Contrast modes—computed locally in your browser.</p>
+
+      <div class="tool-box">
+        <div class="preset-bar">
+          <button type="button" id="preset-carbon">Load 4-Mode Badge Example</button>
+          <button type="button" id="preset-brand">Load 3-Theme Surface Example</button>
+          <button type="button" id="add-mode">+ Add Mode</button>
+        </div>
+        <div class="row-grid" style="font-weight:600;font-size:13px;color:#4a5e4e">
+          <div>Mode Name</div><div>Foreground Hex</div><div>Background Hex</div><div></div>
+        </div>
+        <div id="mode-rows"></div>
+        <table class="res" aria-label="Contrast results">
+          <thead>
+            <tr><th>Mode</th><th>Preview</th><th>Ratio (unrounded)</th><th>Normal (4.5:1)</th><th>Large (3.0:1)</th></tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+
+      <div class="cta-box">
+        <h2>Need to audit an entire Figma page across up to 64 variable mode combinations?</h2>
+        <p><strong>Mode Contrast Audit</strong> scans every text layer in your Figma selection or page automatically across Theme &times; Brand &times; Surface collections—100% locally with zero network access.</p>
+        <div class="actions">
+          <a class="btn" href="mode-contrast-audit.html">Explore Mode Contrast Audit</a>
+          <a class="btn btn-sec" href="mode-safe-swap.html">Explore Mode-Safe Swap</a>
+        </div>
+      </div>
+
+      <p><small>Checks text color contrast across modes using the WCAG 2.2 relative luminance formula; does not certify accessibility. Runs 100% client-side with zero data transmitted.</small></p>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="index.html">All tools</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </footer>
+    <script>
+      (function () {
+        const PRESETS = {
+          carbon: [
+            { name: "white", fg: "#FFFFFF", bg: "#DA1E28" },
+            { name: "g10", fg: "#FFFFFF", bg: "#DA1E28" },
+            { name: "g90", fg: "#FFFFFF", bg: "#FF8389" },
+            { name: "g100", fg: "#FFFFFF", bg: "#FA4D56" }
+          ],
+          brand: [
+            { name: "Light / Brand B / Default", fg: "#767676", bg: "#FFFFFF" },
+            { name: "Dark / Brand B / Default", fg: "#E2E8F0", bg: "#1E293B" },
+            { name: "g100 / Brand B / Raised", fg: "#767676", bg: "#DDDDDD" }
+          ]
+        };
+
+        let modes = PRESETS.carbon.map(m => ({ ...m }));
+
+        function parseHex(str) {
+          const clean = String(str || "").trim().replace(/^#/, "");
+          if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+            return [0, 1, 2].map(i => parseInt(clean[i] + clean[i], 16) / 255);
+          }
+          if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+            return [0, 2, 4].map(i => parseInt(clean.slice(i, i + 2), 16) / 255);
+          }
+          return null;
+        }
+
+        function srgbToLinear(c) {
+          return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        }
+
+        function luminance(rgb) {
+          return 0.2126 * srgbToLinear(rgb[0]) + 0.7152 * srgbToLinear(rgb[1]) + 0.0722 * srgbToLinear(rgb[2]);
+        }
+
+        function contrastRatio(fgRgb, bgRgb) {
+          const l1 = luminance(fgRgb), l2 = luminance(bgRgb);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        }
+
+        function renderResults() {
+          const tbody = document.getElementById("results-body");
+          tbody.textContent = "";
+          modes.forEach(m => {
+            const tr = document.createElement("tr");
+            const fg = parseHex(m.fg), bg = parseHex(m.bg);
+            const tdName = document.createElement("td");
+            tdName.textContent = m.name || "(unnamed)";
+            const tdPrev = document.createElement("td");
+            const sw = document.createElement("span");
+            sw.className = "swatch";
+            sw.textContent = "Aa";
+            if (fg && bg) { sw.style.color = m.fg; sw.style.background = m.bg; }
+            tdPrev.appendChild(sw);
+
+            const tdRatio = document.createElement("td");
+            tdRatio.className = "mono";
+            const tdNorm = document.createElement("td");
+            const tdLarge = document.createElement("td");
+            if (fg && bg) {
+              const r = contrastRatio(fg, bg);
+              tdRatio.textContent = r.toFixed(3) + ":1";
+              const b1 = document.createElement("span");
+              b1.className = r >= 4.5 ? "badge-pass" : "badge-fail";
+              b1.textContent = r >= 4.5 ? "PASS" : "FAIL";
+              tdNorm.appendChild(b1);
+              const b2 = document.createElement("span");
+              b2.className = r >= 3.0 ? "badge-pass" : "badge-fail";
+              b2.textContent = r >= 3.0 ? "PASS" : "FAIL";
+              tdLarge.appendChild(b2);
+            } else {
+              tdRatio.textContent = "Invalid hex";
+              tdNorm.textContent = "—";
+              tdLarge.textContent = "—";
+            }
+            tr.append(tdName, tdPrev, tdRatio, tdNorm, tdLarge);
+            tbody.appendChild(tr);
+          });
+        }
+
+        function renderInputs() {
+          const box = document.getElementById("mode-rows");
+          box.textContent = "";
+          modes.forEach((m, idx) => {
+            const row = document.createElement("div");
+            row.className = "row-grid";
+
+            const nameIn = document.createElement("input");
+            nameIn.type = "text";
+            nameIn.value = m.name;
+            nameIn.setAttribute("aria-label", "Mode name");
+            nameIn.addEventListener("input", () => { m.name = nameIn.value; renderResults(); });
+
+            function makeHex(field, label) {
+              const wrap = document.createElement("div");
+              wrap.className = "hex-wrap";
+              const pick = document.createElement("input");
+              pick.type = "color";
+              pick.value = /^#[0-9a-fA-F]{6}$/.test(m[field]) ? m[field] : "#000000";
+              pick.setAttribute("aria-label", label + " color picker");
+              const txt = document.createElement("input");
+              txt.type = "text";
+              txt.value = m[field];
+              txt.setAttribute("aria-label", label + " hex");
+              pick.addEventListener("input", () => { m[field] = pick.value.toUpperCase(); txt.value = m[field]; renderResults(); });
+              txt.addEventListener("input", () => {
+                m[field] = txt.value;
+                if (/^#[0-9a-fA-F]{6}$/.test(txt.value.trim())) pick.value = txt.value.trim();
+                renderResults();
+              });
+              wrap.append(pick, txt);
+              return wrap;
+            }
+
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "small-btn";
+            del.textContent = "Remove";
+            del.disabled = modes.length <= 1;
+            del.addEventListener("click", () => { modes.splice(idx, 1); renderInputs(); renderResults(); });
+
+            row.append(nameIn, makeHex("fg", "Foreground"), makeHex("bg", "Background"), del);
+            box.appendChild(row);
+          });
+        }
+
+        document.getElementById("preset-carbon").addEventListener("click", () => {
+          modes = PRESETS.carbon.map(m => ({ ...m }));
+          renderInputs(); renderResults();
+        });
+        document.getElementById("preset-brand").addEventListener("click", () => {
+          modes = PRESETS.brand.map(m => ({ ...m }));
+          renderInputs(); renderResults();
+        });
+        document.getElementById("add-mode").addEventListener("click", () => {
+          modes.push({ name: "Mode " + (modes.length + 1), fg: "#111827", bg: "#FFFFFF" });
+          renderInputs(); renderResults();
+        });
+
+        renderInputs();
+        renderResults();
+      })();
+    </script>
+  </body>
+</html>
