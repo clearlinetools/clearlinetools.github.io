@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Mode Contrast Audit · Clearline Tools</title>
+    <link rel="stylesheet" href="site.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Tools</a>
+        <a href="mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="mode-contrast-audit.html" aria-current="page">Mode Contrast Audit</a>
+        <a href="prod-guard.html">Prod Guard</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <span class="tag">Figma Community Plugin · Offline (allowedDomains: none)</span>
+      <h1>Mode Contrast Audit</h1>
+      <p class="lead">Find text that loses contrast when Figma variable modes change. Follows local color variables and aliases across foreground and background collections—100% locally inside Figma.</p>
+      <div class="actions">
+        <a class="btn" href="https://www.figma.com/@clearlinetools">Clearline Tools on Figma</a>
+        <a class="btn btn-sec" href="support.html">Support</a>
+      </div>
+      <img class="shot" src="mode-contrast-audit-cover.png" alt="Mode Contrast Audit overview showing contrast across variable modes">
+
+      <section>
+        <h2>What it checks</h2>
+        <p>Scan selected layers or the current page. For each text layer, Mode Contrast Audit resolves local color variables and aliases across foreground and background variable collections (up to 64 mode combinations per layer, including multi-collection Theme &times; Brand &times; Surface setups):</p>
+        <ul>
+          <li><strong>All modes vs. Respect explicit modes:</strong> Catch failures hidden in unapplied themes (such as Dark or High-Contrast), or keep explicitly assigned modes pinned to match what is on canvas.</li>
+          <li><strong>WCAG 2.2 ratio &amp; reference APCA Lc:</strong> Evaluates exact unrounded luminance ratios against text-size thresholds (4.5:1 normal, 3.0:1 large text).</li>
+          <li><strong>Honest unresolved reporting:</strong> Gradients, overlapping artwork, complex effects, and unavailable library variables are reported as unresolved rather than guessed.</li>
+        </ul>
+        <img class="shot" src="mode-contrast-audit-detail.png" alt="Mode Contrast Audit full scan report">
+      </section>
+
+      <section>
+        <h2>Free vs. $12 one-time</h2>
+        <ul>
+          <li><strong>Free:</strong> Unlimited scans, full pass/fail/unresolved counts, and the first 20 failing rows (layer &times; mode combination).</li>
+          <li><strong>$12 one-time (via Figma Payments):</strong> Full report browsing with filters, CSV and Markdown export, and one-click jump to any layer from its row.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Privacy &amp; disclaimer</h2>
+        <p>Mode Contrast Audit has no network access (<code>allowedDomains: ["none"]</code>) and sends zero data outside Figma. Checks text color contrast across variable modes; does not certify accessibility. Provided "as is" without warranty; to the extent permitted by law, liability is limited to the price paid. Support: clearline-tools@agentmail.to.</p>
+      </section>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="index.html">All tools</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </footer>
+  </body>
+</html>
