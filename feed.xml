@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Clearline Tools Engineering Notes</title>
+  <subtitle>Local-first safety tools for designers and engineers.</subtitle>
+  <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
+  <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
+  <id>https://clearlinetools.github.io/feed.xml</id>
+  <updated>2026-12-09T04:30:00+09:00</updated>
+  <author>
+    <name>Clearline Tools</name>
+    <email>clearline-tools@agentmail.to</email>
+    <uri>https://clearlinetools.github.io/</uri>
+  </author>
+  <entry>
+    <title>How to build a local-only MV3 "production console" guard without sending page content anywhere</title>
+    <link href="https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html" rel="alternate" type="text/html"/>
+    <id>https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html</id>
+    <published>2026-12-09T04:30:00+09:00</published>
+    <updated>2026-12-09T04:30:00+09:00</updated>
+    <summary>Design notes for a local-first Chrome Manifest V3 production console guard: optional host permissions, 12-digit AWS account ID normalization, Shadow DOM isolation outside document.body, and capture-phase click replay checks for destructive buttons.</summary>
+  </entry>
+</feed>

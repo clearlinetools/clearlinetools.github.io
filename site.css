@@ -26,3 +26,11 @@ p:last-child { margin-bottom: 0; }
 ul { margin: .25rem 0 .85rem; padding-left: 1.25rem; }
 li { margin-bottom: .35rem; }
 footer { max-width: 56rem; margin: 0 auto; padding: 1.5rem clamp(1rem,4vw,3rem) 3rem; border-top: 1px solid #ccd3d0; font-size: .9rem; color: #546160; }
+pre { background: #151c1a; color: #f2f5f3; padding: 1rem 1.15rem; border-radius: .5rem; overflow-x: auto; font-size: .88rem; line-height: 1.55; margin: .85rem 0 1.15rem; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .9em; }
+p code, li code { background: #e8ecea; padding: .1rem .32rem; border-radius: .28rem; color: #151c1a; }
+.meta { font-size: .9rem; color: #546160; margin: -.4rem 0 1.5rem; }
+.disclosure { background: #ffffff; border-left: 3px solid #b62932; padding: .85rem 1rem; border-radius: .35rem; font-size: .92rem; color: #303b3a; margin: 0 0 1.5rem; }
+.post-list { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 1.25rem; }
+.post-card { background: #ffffff; border: 1px solid #d4dad7; border-radius: .65rem; padding: 1.25rem; }
+.post-card h2 { margin: .35rem 0 .45rem; font-size: 1.25rem; }

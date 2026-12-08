@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>How to build a local-only MV3 "production console" guard without sending page content anywhere · Clearline Tools</title>
+    <meta name="description" content="Design notes for a local-first Chrome Manifest V3 production console guard: optional host permissions, 12-digit AWS account ID normalization, Shadow DOM self-match prevention, and capture-phase destructive-button confirmation.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="https://clearlinetools.github.io/feed.xml">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to build a local-only MV3 \"production console\" guard without sending page content anywhere", "datePublished": "2026-12-09", "dateModified": "2026-12-09", "author": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearlinetools.github.io/"}, "publisher": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearlinetools.github.io/"}, "mainEntityOfPage": "https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html", "keywords": ["chrome-extension", "manifest-v3", "aws-console", "devops", "security"]}</script>
+    <link rel="stylesheet" href="../site.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html" aria-current="page">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <span class="tag">Engineering Note · Chrome MV3 · Cloud Ops</span>
+      <h1>How to build a local-only MV3 "production console" guard without sending page content anywhere</h1>
+      <p class="meta">Published 2026-12-09 by Clearline Tools · Tags: chrome-extension, javascript, devops, security</p>
+      <div class="disclosure">
+        <strong>Disclosure:</strong> Clearline Tools is the publisher of <a href="../prod-guard.html">Prod Guard</a>, the Chrome extension these snippets are drawn from (free for one AWS account; paid tier mentioned at the end). This article was drafted with AI assistance and checked line-by-line against the source code and tests.
+      </div>
+
+      <p>Most "is this prod?" helpers for cloud consoles work the same way: read some text off the page, compare it with something you configured, and paint the screen. The interesting part is doing that <strong>without exfiltrating anything</strong>, without asking for more permissions than you need, and without the guard itself causing false positives. Here is the design we ended up with in a Manifest V3 extension.</p>
+
+      <section>
+        <h2>1. Keep the install-time permission list boring</h2>
+        <p>The manifest requests only <code>storage</code> and <code>scripting</code>, plus host access to the AWS console (<code>https://console.aws.amazon.com/*</code> and <code>https://*.console.aws.amazon.com/*</code>). Other consoles (Google Cloud, Azure, Cloudflare), and even the license-validation endpoint, are <strong>optional host permissions</strong>. When the user turns one on, the service worker registers the same content script for that origin at runtime:</p>
+<pre><code>await chrome.scripting.registerContentScripts([
+  { id: 'prod-guard-' + host, matches: [origin], js: ['main.js'], runAt: 'document_idle' },
+]);</code></pre>
+        <p>If the user revokes the permission later, <code>chrome.permissions.onRemoved</code> triggers a resync that unregisters any script whose permission has gone. The install prompt therefore mentions one console, not four.</p>
+      </section>
+
+      <section>
+        <h2>2. Decide what "the page" means</h2>
+        <p>The content script builds one string to match against:</p>
+<pre><code>export function makeSubject(href: string, title: string, bodyText: string) {
+  return href + '\n' + title + '\n' + bodyText.slice(0, 5000);
+}</code></pre>
+        <p>URL and title are cheap and stable. Visible text (<code>document.body.innerText</code>) catches account names and IDs that consoles render in headers. Capping it at 5,000 characters keeps each pass bounded on very large dashboards.</p>
+        <p>Single-page consoles change without navigation, so a <code>MutationObserver</code> re-runs the match with a 500 ms debounce, capped so that a ticking counter cannot postpone it forever (each batch is evaluated within 750 ms). A 100 ms interval also catches <code>pushState</code> URL changes, and when a banner is showing, a faster 100 ms check removes it promptly if the page stops matching.</p>
+      </section>
+
+      <section>
+        <h2>3. Account IDs are formatted three ways</h2>
+        <p>AWS account IDs are 12 digits, and people (and pages) write them as <code>123456789012</code> or <code>1234-5678-9012</code>; the matcher also accepts <code>1234 5678 9012</code>. A naive <code>includes()</code> only finds the exact format you typed. So when a rule looks like an account ID, both sides are normalized first:</p>
+<pre><code>export function normalizeDigits(text: string) {
+  return text.replace(/(?&lt;!\d)(\d{4})[-\s]?(\d{4})[-\s]?(\d{4})(?!\d)/g, '$1$2$3');
+}
+// then collect every standalone 12-digit token:
+for (const m of normalizeDigits(text).matchAll(/(?&lt;!\d)\d{12}(?!\d)/g)) ids.add(m[0]);</code></pre>
+        <p>The lookbehind and lookahead matter. Without them, a 13-digit order number or a timestamp could contain a "matching" 12-digit slice. With them, the token must stand alone. Rules that aren't ID-shaped fall back to a case-insensitive substring match. When several rules match, the oldest one wins, so the banner doesn't flicker between labels.</p>
+        <p>The popup reuses the same extractor to offer up to three ID candidates from the active AWS tab. You click one instead of copying it by hand, and nothing leaves the browser in the process.</p>
+      </section>
+
+      <section>
+        <h2>4. Don't let the guard match itself</h2>
+        <p>The banner and the confirmation dialog contain the label of your production rule. If they lived inside <code>document.body</code>, the next <code>innerText</code> pass would read the label back and could keep a banner alive on a page that no longer matches. Two measures prevent this:</p>
+        <ul>
+          <li>The banner (closed shadow root) and the dialog (open shadow root) are attached to elements under <code>document.documentElement</code>, <strong>outside</strong> <code>body</code>.</li>
+          <li>Fixed markup goes through <code>innerHTML</code>. Anything derived from user rules or page text is set with <code>textContent</code>, so nothing from the page is parsed as HTML.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>5. Type-to-confirm on destructive buttons</h2>
+        <p>Interception happens in the <strong>capture phase</strong>, before the console's own handlers run:</p>
+<pre><code>document.addEventListener('click', event =&gt; {
+  const el = event.composedPath()
+    .find(n =&gt; n instanceof Element &amp;&amp; n.matches('button,[role=button],a,input[type=submit]'));
+  // ...label check, then:
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);</code></pre>
+        <p><code>composedPath()</code> is what makes clicks on icons inside shadow DOM or slots resolve to the real button. A label counts as destructive if it is on a fixed list ("delete bucket", "terminate instance"…) or if it has four words or fewer and starts with <code>delete</code>, <code>terminate</code>, <code>destroy</code>, <code>drop</code>, <code>empty</code> or <code>purge</code>. Trailing counts such as "Delete (3)" are stripped before the check.</p>
+        <p>The dialog keeps <strong>Confirm</strong> disabled until the typed text equals the rule label exactly. On confirm, the original click is replayed only if nothing has drifted since the dialog opened:</p>
+        <ul>
+          <li>the URL is unchanged;</li>
+          <li>the same rule still matches, with the same label and confirmation setting;</li>
+          <li>the element is still connected and visible;</li>
+          <li>its label is unchanged (so "Delete (3)" becoming "Delete (5)" cancels the replay).</li>
+        </ul>
+        <p>The replayed element is allowed through for 5 seconds via a <code>WeakSet</code>, then needs confirmation again.</p>
+      </section>
+
+      <section>
+        <h2>6. The only network call, and how it is constrained</h2>
+        <p>Matching never needs the network. The one exception is license validation for the paid tier, which goes to the payment provider's API:</p>
+<pre><code>await fetch(LICENSE_VALIDATE_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ key, organization_id: STORE_ID }),
+  credentials: 'omit', redirect: 'error', cache: 'no-store',
+  referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8_000),
+});</code></pre>
+        <p>The body carries the key and the store ID, nothing from any page. With no key entered, no request is made at all. Revalidation happens every 30 days, with a 30-day offline grace period. A transient failure keeps the previous state rather than locking the user out. If the license eventually lapses, rules beyond the free tier pause and the toolbar badge shows <code>!</code>, so nothing turns off silently.</p>
+      </section>
+
+      <section>
+        <h2>7. What this pattern cannot do</h2>
+        <p>It is a <strong>visual aid at the browser layer</strong>. It cannot see or stop CLI, SDK, Terraform or API calls, other browsers, or other profiles. Treat it as one thin layer on top of IAM boundaries, separate accounts and review, not a replacement for them. AWS also offers a native account color (since August 2025) that administrators set per account. Where you control that setting, it covers part of the same need.</p>
+      </section>
+
+      <section>
+        <h2>Testing notes</h2>
+        <p>Rule matching, licensing and the confirmation logic are covered by unit tests with 100% line coverage of the core module (149/149 passing). The dialog, the replay checks and the banner placement are also exercised end to end in Chromium against a synthetic console page, so the tests never touch a real cloud account. You can also try the local matching rules interactively in our <a href="../prod-guard-tester.html">Rule Tester</a>.</p>
+      </section>
+
+      <section>
+        <h2>Try Prod Guard</h2>
+        <p>Prod Guard is available on the <a href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg">Chrome Web Store</a>. It is free for one production AWS account; a $12 one-time license adds unlimited rules, Google Cloud / Azure / Cloudflare, and type-to-confirm destructive action prompts.</p>
+        <div class="actions">
+          <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg">Install from Chrome Web Store</a>
+          <a class="btn btn-sec" href="../prod-guard.html">Product Overview</a>
+          <a class="btn btn-sec" href="../prod-guard-tester.html">Try Rule Tester</a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="index.html">All posts</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../index.html">All tools</a></p>
+    </footer>
+  </body>
+</html>
