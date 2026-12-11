@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Telling your production Cloudflare account apart in the dashboard (before you delete something) · Clearline Tools</title>
+    <meta name="description" content="Cloudflare has no built-in &quot;this is production&quot; marker in the dashboard. What you can do natively (names, separate accounts, roles, pinned account IDs) and how to add a visible banner and a typed confirmation in your own browser.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/cloudflare-production-account.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="https://clearlinetools.github.io/feed.xml">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Telling your production Cloudflare account apart in the dashboard (before you delete something)", "datePublished": "2026-12-11", "dateModified": "2026-12-11", "author": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearlinetools.github.io/"}, "publisher": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearlinetools.github.io/"}, "mainEntityOfPage": "https://clearlinetools.github.io/blog/cloudflare-production-account.html", "keywords": ["cloudflare", "devops", "security", "chrome-extension"]}</script>
+        <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Clearline Tools">
+    <meta property="og:image" content="https://clearlinetools.github.io/og-card.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Clearlinetools">
+    <meta name="twitter:image" content="https://clearlinetools.github.io/og-card.png">
+    <link rel="stylesheet" href="../site.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html" aria-current="page">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <span class="tag">Guide · Cloudflare · Cloud Ops</span>
+      <h1>Telling your production Cloudflare account apart in the dashboard (before you delete something)</h1>
+      <p class="meta">Published 2026-12-11 by Clearline Tools · Tags: cloudflare, devops, security</p>
+      <div class="disclosure">
+        <strong>Disclosure:</strong> Clearline Tools is the publisher of <a href="../prod-guard.html">Prod Guard</a>, the extension mentioned in the second half. Its Cloudflare support is part of a $12 one-time license. This article was drafted with AI assistance and checked against Cloudflare's documentation and a test on a real Cloudflare dashboard.
+      </div>
+
+        <p>If you manage more than one Cloudflare account — a personal one, a staging one, a client's, the company's production account — they all look the same once you are inside the dashboard. The only thing that tells them apart is the account name in the account switcher at the top left. Deleting a KV namespace, a Worker or a DNS record takes a couple of clicks.</p>
+        <p>AWS and Google Cloud have added ways to mark environments (AWS account colors in 2025, Google Cloud environment tags). As far as we can find, Cloudflare's dashboard has no equivalent: there is no setting that marks an account as "production" and changes how its pages look. Here is what you can do with what Cloudflare provides, and where a browser-side guard fits.</p>
+      <section>
+        <h2>1. What Cloudflare gives you natively</h2>
+        <p><strong>Rename the account so the name says what it is.</strong> Account names can be changed under <strong>Manage Account → Configurations</strong>, and Cloudflare's docs mention customizing the name to show the account's purpose. A name like <code>PROD – Acme main</code> is a cheap first step. It still shows up only as small text in the account switcher, so it helps when you look and not when you don't.</p>
+        <p><strong>Keep production in its own account.</strong> The strongest protection is structural: production lives in a separate account, and only the people who need it are members. Everyone else simply can't open it by mistake.</p>
+        <p><strong>Use member roles.</strong> Within an account, give people the narrowest role that works. Someone who only manages DNS doesn't need permission to delete Workers or storage.</p>
+        <p><strong>Pin the account in your deploy config.</strong> Mistakes don't only happen in the dashboard. With Wrangler, set <code>account_id</code> in each project's configuration so a deploy goes to the account you intended, and scope API tokens to a single account.</p>
+        <p><strong>Enterprise: Organizations.</strong> On Enterprise plans, Cloudflare's Organizations feature groups accounts and adds an organization-aware account switcher. It is not available on the free or pay-as-you-go plans most small teams use.</p>
+      </section>
+      <section>
+        <h2>2. The gap that's left</h2>
+        <p>All of the above reduces who <em>can</em> delete things and where deploys go. None of it changes what the dashboard looks like when you are in production. If you have legitimate access to both accounts, the production KV page and the staging KV page look the same, and the delete dialog looks the same too.</p>
+        <p>So the remaining risk is the person with access to both accounts, working quickly, in the wrong tab.</p>
+      </section>
+      <section>
+        <h2>3. A banner and a typed confirmation, in your own browser</h2>
+        <p>This is the part Prod Guard does. It's a Chrome extension that runs only in your browser, with no change to the Cloudflare account and no admin rights needed:</p>
+        <ul><li><strong>A color banner with your own label</strong> — for example <code>PRODUCTION – Acme main</code> — at the top of every page in that account. You choose the rule: the Cloudflare account ID from the dashboard URL (<code>dash.cloudflare.com/&lt;account id&gt;/…</code>), or any text on the page. The banner also shows what matched, so you can see why it's there.</li><li><strong>Type-to-confirm on destructive buttons.</strong> With confirmation turned on for a rule, clicking a supported Delete button first asks you to type that rule's label. Cancel, and nothing happens. Type the label, and the dashboard's own confirmation dialog continues as usual.</li></ul>
+        <p>On a real Cloudflare dashboard (11 December 2026), we deleted a test KV namespace (Settings → Delete). The banner appeared on every page of the account, Cancel stopped the delete, and typing the label went on to Cloudflare's own "Delete namespace" dialog. On the Cloudflare dashboard the banner currently overlaps the top of the dashboard's header bar. A layout fix is in progress.</p>
+        <p>What it is not: Prod Guard is a visual aid. It can't stop changes made through the API, Wrangler, Terraform or another browser, and it doesn't guarantee that mistakes won't happen. It stores your rules locally and doesn't send page content anywhere. The only network request is license verification with the payment provider.</p>
+        <p><strong>Pricing.</strong> The free version covers one production account on AWS. Cloudflare, Azure and Google Cloud, unlimited rules and type-to-confirm need the $12 one-time license (no subscription, 14-day refund).</p>
+      </section>
+      <section>
+        <h2>A short checklist</h2>
+        <ol><li>Rename production accounts so the name says "production".</li><li>Keep production in a separate account with only the members who need it.</li><li>Give members the narrowest role that works.</li><li>Pin <code>account_id</code> in Wrangler configs and scope API tokens to one account.</li><li>If you still switch between production and non-production accounts in the same browser, add a visible banner and a typed confirmation for deletes.</li></ol>
+      </section>
+      <section>
+        <h2>Try Prod Guard</h2>
+        <div class="actions">
+          <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=blog&utm_medium=article&utm_campaign=e002_cloudflare">Install from Chrome Web Store</a>
+          <a class="btn btn-sec" href="../prod-guard.html">Product Overview</a>
+          <a class="btn btn-sec" href="../prod-guard-tester.html">Try Rule Tester</a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="index.html">All posts</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../index.html">All tools</a></p>
+    </footer>
+  </body>
+</html>

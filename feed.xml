@@ -5,12 +5,20 @@
   <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
   <id>https://clearlinetools.github.io/feed.xml</id>
-  <updated>2026-12-09T04:30:00+09:00</updated>
+  <updated>2026-12-11T15:30:00+09:00</updated>
   <author>
     <name>Clearline Tools</name>
     <email>clearline-tools@agentmail.to</email>
     <uri>https://clearlinetools.github.io/</uri>
   </author>
+  <entry>
+    <title>Telling your production Cloudflare account apart in the dashboard (before you delete something)</title>
+    <link href="https://clearlinetools.github.io/blog/cloudflare-production-account.html" rel="alternate" type="text/html"/>
+    <id>https://clearlinetools.github.io/blog/cloudflare-production-account.html</id>
+    <published>2026-12-11T15:30:00+09:00</published>
+    <updated>2026-12-11T15:30:00+09:00</updated>
+    <summary>Cloudflare has no built-in "this is production" marker in the dashboard. What you can do natively (names, separate accounts, roles, pinned account IDs) and how to add a visible banner and a typed confirmation in your own browser.</summary>
+  </entry>
   <entry>
     <title>How to build a local-only MV3 "production console" guard without sending page content anywhere</title>
     <link href="https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html" rel="alternate" type="text/html"/>
