@@ -27,9 +27,14 @@
         <p>Open Prod Guard in Chrome, expand <strong>License</strong> and select <strong>Activate</strong> after entering your key. If asked, allow access to Polar for verification. Look for <strong>Valid license</strong>. For an optional console, enable it under <strong>Console access</strong> before adding a rule.</p>
         <p>If you have already paid and cannot activate, email clearline-tools@agentmail.to with the error message and Chrome version. Remove account details, keys and private URLs. There is no need to buy again.</p>
       </section>
-      <section>
-        <h2>Missing a label?</h2>
-        <p>Open the popup and confirm that the rule matches text visible in the console, the page title or the URL. Open or reload the console tab after installation. For an optional console, enable its site access first.</p>
+      <section id="check-label">
+        <h2>How to check a saved rule</h2>
+        <p>After saving a rule, reload the intended console page. Look for a line at the top of the page and your label at the bottom. Try an unrelated account too. The label should disappear.</p>
+        <ul>
+          <li><strong>AWS</strong> — Open the popup on the console tab. If it says <strong>No matching rule</strong>, check the 12-digit account ID you used as the pattern.</li>
+          <li><strong>Google Cloud, Azure or Cloudflare</strong> — Turn on the site under <strong>Console access</strong>, then reload the console. In version 0.1.2 the popup’s <strong>This tab</strong> message only checks AWS. You can ignore “Open an AWS console tab” for these three consoles.</li>
+        </ul>
+        <p>If the label is missing, check that the rule uses the right console and that the pattern appears in its URL, page title or visible text. If the wrong account matches, use a more specific pattern. Keep account details private when asking for help.</p>
       </section>
       <section>
         <h2>Refund requests</h2>
