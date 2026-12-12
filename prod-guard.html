@@ -36,22 +36,28 @@
     <main>
       <span class="tag">Chrome MV3 Extension · Local-Only</span>
       <h1>Prod Guard</h1>
-      <p class="lead">Color-coded production banners and type-to-confirm destructive action safeguards for AWS, Google Cloud, Azure, and Cloudflare consoles.</p>
+      <p class="lead">Mark one AWS account for free. A $12 one-time license adds Cloudflare, Azure, Google Cloud, unlimited rules and typed confirmation for supported actions.</p>
       <div class="actions">
-        <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg">Chrome Web Store</a>
-        <a class="btn btn-sec" href="https://buy.polar.sh/polar_cl_XllxBzaBSasXnvsc4oXLRWSVw35cptS3qfWe03tn9CU">Buy Lifetime License ($12)</a>
-        <a class="btn btn-sec" href="prod-guard-tester.html">Try Rule Tester</a>
+        <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=prod_guard">Install free on Chrome</a>
+        <a class="btn btn-sec" href="https://buy.polar.sh/polar_cl_XllxBzaBSasXnvsc4oXLRWSVw35cptS3qfWe03tn9CU">Buy a license ($12)</a>
+        <a class="btn btn-sec" href="prod-guard-tester.html">Test a rule first</a>
       </div>
-      <img class="shot" src="prod-guard-1.png" alt="Prod Guard production banner in AWS Console">
+      <img class="shot" src="prod-guard-1.png?v=012" alt="Example AWS account with a red line at the top and a production label at the bottom">
 
       <section>
-        <h2>How it protects production</h2>
+        <h2>What changes in your browser</h2>
         <ul>
-          <li><strong>Instant visual context:</strong> Match your production account ID (with or without hyphens), URL, title, or visible page text to display a clear color-coded banner across the top of the tab.</li>
-          <li><strong>Type-to-confirm safeguards:</strong> When enabled on a rule, clicking supported destructive buttons (Delete, Terminate, Destroy, Drop, Empty) prompts you to type the rule label before proceeding.</li>
+          <li><strong>Instant visual context:</strong> When a rule matches, version 0.1.2 shows a thin line at the top and your label with the matched pattern at the bottom. Earlier versions put the label at the top.</li>
+          <li><strong>Type-to-confirm safeguards:</strong> With a license and confirmation enabled, clicking supported destructive buttons (Delete, Terminate, Destroy, Drop, Empty) prompts you to type the rule label before proceeding.</li>
           <li><strong>Strict privacy:</strong> Rules stay in Chrome local storage. Only your license key and store ID are sent to Polar for verification; zero console content or browsing history is ever transmitted.</li>
         </ul>
-        <img class="shot" src="prod-guard-4.png" alt="Prod Guard type-to-confirm destructive action prompt">
+        <img class="shot" src="prod-guard-3.png" alt="Prod Guard type-to-confirm destructive action prompt">
+      </section>
+
+      <section>
+        <h2>Try a rule before installing</h2>
+        <p>Choose a sample account and change one digit to see when the label appears. The <a href="prod-guard-tester.html">rule tester</a> runs in your browser. Use sample values only.</p>
+        <p>Working in Cloudflare? <a href="blog/cloudflare-production-account.html">Compare built-in account settings and the optional label</a> before deciding whether you need a license.</p>
       </section>
 
       <section>
