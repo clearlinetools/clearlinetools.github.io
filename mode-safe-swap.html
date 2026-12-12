@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Mode-Safe Swap · Clearline Tools</title>
-    <meta name="description" content="Check which Figma layers silently break across Light, Dark, or Compact variable modes before swapping or binding a variable. 100% offline plugin.">
+    <title>Mode-Safe Swap · Compare Figma variables across modes</title>
+    <meta name="description" content="See which layer properties change when you replace a variable or bind by value. Compare resolved values across modes before applying a change.">
     <link rel="canonical" href="https://clearlinetools.github.io/mode-safe-swap.html">
         <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -25,43 +25,61 @@
       <nav aria-label="Main navigation">
         <a href="index.html">Tools</a>
         <a href="mode-safe-swap.html" aria-current="page">Mode-Safe Swap</a>
+        <a href="mode-contrast-audit.html">Mode Contrast Audit</a>
         <a href="prod-guard.html">Prod Guard</a>
         <a href="privacy.html">Privacy</a>
         <a href="support.html">Support</a>
       </nav>
     </header>
     <main>
-      <span class="tag">Figma Community Plugin · Offline (allowedDomains: none)</span>
+      <span class="tag">Figma plugin · Preview</span>
       <h1>Mode-Safe Swap</h1>
-      <p class="lead">See which layers change in other modes before you swap or bind a variable. Runs 100% locally inside Figma with zero network access.</p>
+      <p class="lead">See which layer properties change when you replace a variable or bind by value. Compare resolved values across modes before applying a change.</p>
+      <p class="disclosure">Submitted to Figma. We haven’t confirmed public availability. The examples below work without Figma.</p>
       <div class="actions">
-        <a class="btn" href="https://www.figma.com/community/plugin/1711910788839086644">Open on Figma Community</a>
-        <a class="btn btn-sec" href="https://www.figma.com/@clearlinetools">Clearline Tools on Figma</a>
+        <a class="btn" href="#example">Compare three modes</a>
+        <a class="btn btn-sec" href="mailto:clearline-tools@agentmail.to?subject=Mode-Safe%20Swap%20availability">Ask about availability</a>
       </div>
+      <section id="example">
+        <h2>Would you swap this corner radius?</h2>
+        <p>In this sample, the same Card has a radius of 8 px in Light either way. The same replacement changes both Dark and Compact.</p>
+        <table class="values">
+          <caption>Card corner radius in pixels · sample data</caption>
+          <thead><tr><th scope="col">Mode</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Light</th><td>8</td><td>8</td><td>None</td></tr>
+            <tr><th scope="row">Dark</th><td>8</td><td>4</td><td>−4</td></tr>
+            <tr><th scope="row">Compact</th><td>2</td><td>3</td><td>+1</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Keep the original binding.</strong> Two modes would change, so this property is excluded from automatic application. To reproduce the check, create two local number variables with these values and bind each to a copy of the Card.</p>
+        <p><a href="variable-swap-example.csv" download>Download the comparison worksheet (CSV)</a></p>
+      </section>
       <img class="shot" src="mode-safe-swap-cover.png" alt="Mode-Safe Swap overview">
 
       <section>
         <h2>What it checks</h2>
-        <p>Before you swap one variable for another — or bind layers to a variable by value — Mode-Safe Swap resolves values across all variable collections and mode combinations (Light, Dark, Compact, Brand, etc.) and classifies every layer × property into:</p>
+        <p>For each supported layer property, the plugin checks up to 64 combinations of the relevant modes. Its report separates four outcomes.</p>
         <ul>
-          <li><strong>Same in all modes:</strong> Safe to swap without visual regressions in any mode.</li>
-          <li><strong>Changes in modes:</strong> Shows exact before/after values in the modes that differ, with one-click jump to the layer.</li>
-          <li><strong>Unresolved:</strong> External library variables that cannot be resolved locally are reported transparently instead of guessed.</li>
+          <li><strong>Same in all modes.</strong> Both sides resolve to matching values in every checked combination.</li>
+          <li><strong>Changes in modes.</strong> The proposed change would alter a value in at least one mode.</li>
+          <li><strong>Coincidental match.</strong> An existing binding matches the proposed value in the current mode but differs in every other checked mode.</li>
+          <li><strong>Unresolved.</strong> A missing value, unavailable variable or combination limit prevents a complete comparison.</li>
         </ul>
         <img class="shot" src="mode-safe-swap-detail.png" alt="Mode-Safe Swap per-mode breakdown">
       </section>
 
       <section>
-        <h2>Free vs. $19 one-time</h2>
+        <h2>Planned pricing · Free or $19 once</h2>
         <ul>
           <li><strong>Free:</strong> Unlimited checks, full summary counts, and the first 20 results (layer × property).</li>
-          <li><strong>$19 one-time (via Figma Payments):</strong> Full result list, CSV export, and "apply to same-in-all-modes layers only" with single-step Cmd+Z undo.</li>
+          <li><strong>$19 one-time (via Figma Payments):</strong> Full result list, CSV export and the option to apply only to properties that match in all modes.</li>
         </ul>
       </section>
 
       <section>
         <h2>Privacy &amp; disclaimer</h2>
-        <p>Mode-Safe Swap has no network access (<code>allowedDomains: ["none"]</code>) and sends zero data outside Figma. It is a review aid provided "as is" without warranty; to the extent permitted by law, liability is limited to the price paid. Support: clearline-tools@agentmail.to.</p>
+        <p>Mode-Safe Swap runs locally inside Figma with plugin network access disabled. It is a review aid provided "as is" without warranty. To the extent permitted by law, liability is limited to the price paid. Support: clearline-tools@agentmail.to.</p>
       </section>
     </main>
     <footer>

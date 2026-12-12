@@ -43,6 +43,7 @@
       <nav aria-label="Main navigation">
         <a href="index.html">Tools</a>
         <a href="prod-guard.html">Prod Guard</a>
+        <a href="prod-guard-tester.html" aria-current="page">Rule tester</a>
         <a href="mode-safe-swap.html">Mode-Safe Swap</a>
         <a href="mode-contrast-audit.html">Mode Contrast Audit</a>
         <a href="support.html">Support</a>
@@ -82,12 +83,13 @@
       </div>
 
       <div class="cta-box">
-        <h2>Use your rule in Chrome</h2>
-        <p>Mark one AWS production account for free. Unlock GCP, Azure, Cloudflare, unlimited rules, and type-to-confirm destructive action safeguards for <strong>$12 one-time</strong>.</p>
+        <h2 id="plan-title">Use your rule in Chrome</h2>
+        <p id="plan-copy" role="status">One AWS rule is free. A license adds more rules, three other consoles and optional typed confirmation.</p>
         <div class="actions">
-          <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=rule_tester">Install from Chrome Web Store</a>
-          <a class="btn btn-sec" href="prod-guard.html">Learn more about Prod Guard</a>
+          <a id="install" class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=rule_tester">Install free in Chrome</a>
+          <a class="btn btn-sec" id="compare" href="prod-guard.html#from-tester">Compare features</a>
         </div>
+        <p class="note"><a href="prod-guard.html#activate">How activation works</a> · <a href="terms.html">14-day refund policy</a></p>
       </div>
 
       <p><small>The extension checks the URL, page title and first 5,000 characters of visible body text on supported consoles. It cannot intercept CLI or API calls.</small></p>
@@ -109,6 +111,12 @@
         const prevEl = document.getElementById("preview");
         const detEl = document.getElementById("detail");
 
+        const plans = {
+          aws: "Use one AWS rule for free. A $12 one-time license adds unlimited rules, more consoles and optional typed confirmation.",
+          gcp: "Google Cloud",
+          azure: "Azure",
+          cloudflare: "Cloudflare"
+        };
         // Match the extension's normalizeDigits and matchRule in src/core/rules.ts.
         function normalizeDigits(text) {
           return text.replace(/(?<!\d)(\d{4})[-\s]?(\d{4})[-\s]?(\d{4})(?!\d)/g, "$1$2$3");
@@ -124,6 +132,21 @@
             ? (normalizeDigits(sample).match(/(?<!\d)\d{12}(?!\d)/g) || []).includes(matchedText)
             : rule.length > 0 && sample.toLowerCase().includes(rule.toLowerCase());
 
+          const paidConsole = provider !== "aws";
+          document.getElementById("plan-title").textContent = matched
+            ? (paidConsole ? plans[provider] + " requires a license" : "One AWS rule is free")
+            : "Adjust the rule before installing";
+          document.getElementById("plan-copy").textContent = !matched
+            ? "Try a preset above, then change just one character to see what matches."
+            : paidConsole
+              ? "The preview is free. To use this console in Chrome, install Prod Guard, activate a $12 one-time license and grant site access. The free version covers one AWS rule."
+              : plans.aws;
+          const compare = document.getElementById("compare");
+          compare.textContent = matched && paidConsole ? "See license and setup · $12 once" : "Compare features";
+          compare.classList.toggle("btn-sec", !matched || !paidConsole);
+          document.getElementById("install").hidden = !matched;
+          document.getElementById("install").textContent = paidConsole ? "Get the extension" : "Install free in Chrome";
+          document.getElementById("install").classList.toggle("btn-sec", paidConsole);
           prevEl.className = "banner-preview " + (matched ? "banner-prod" : "banner-safe");
           prevEl.textContent = matched
             ? "PRODUCTION (" + provider.toUpperCase() + ") — Matched: " + matchedText
@@ -141,7 +164,12 @@
           });
         });
         [provEl, ruleEl, sampleEl].forEach(el => el.addEventListener("input", evaluate));
-        evaluate();
+        const example = location.hash.slice(1);
+        if (Object.hasOwn(PRESETS, example)) {
+          document.querySelector('[data-p="' + example + '"]').click();
+        } else {
+          evaluate();
+        }
       })();
     </script>
   </body>

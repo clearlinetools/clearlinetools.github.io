@@ -14,7 +14,7 @@ section { padding: 1.5rem 0; border-top: 1px solid #ccd3d0; }
 h2 { font-size: 1.2rem; margin: 0 0 .6rem; }
 p { margin: 0 0 .85rem; }
 p:last-child { margin-bottom: 0; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; margin: 1.5rem 0 2rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem; margin: 1.5rem 0 2rem; }
 .card { background: #ffffff; border: 1px solid #d4dad7; border-radius: .65rem; padding: 1.35rem; display: flex; flex-direction: column; gap: .75rem; }
 .card img { width: 100%; height: auto; border-radius: .4rem; border: 1px solid #e2e6e4; display: block; }
 .tag { display: inline-block; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #546160; }
@@ -34,3 +34,30 @@ p code, li code { background: #e8ecea; padding: .1rem .32rem; border-radius: .28
 .post-list { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 1.25rem; }
 .post-card { background: #ffffff; border: 1px solid #d4dad7; border-radius: .65rem; padding: 1.25rem; }
 .post-card h2 { margin: .35rem 0 .45rem; font-size: 1.25rem; }
+[hidden] { display: none !important; }
+.card, .actions, .featured > div { min-width: 0; }
+.card h3 { font-size: 1.12rem; margin: 0; line-height: 1.35; }
+.card .actions { align-items: center; margin-top: auto; }
+.featured { margin: 2rem 0; padding: clamp(1rem, 3vw, 1.6rem); }
+.featured h2 { font-size: 1.75rem; margin-top: .35rem; }
+.featured > a { align-self: center; min-width: 0; }
+@media (min-width: 48rem) {
+  .featured { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.25rem; }
+  .featured .actions { grid-column: 1 / -1; }
+}
+.actions { align-items: center; margin-bottom: 1rem; }
+.card .actions { margin-bottom: 0; }
+.note { font-size: .92rem; color: #434e4d; }
+.values { border-collapse: collapse; width: 100%; margin: 1.25rem 0; font-variant-numeric: tabular-nums; }
+.values caption { text-align: left; font-size: .95rem; margin: 0 0 .5rem; }
+.values th, .values td { padding: .5rem clamp(.15rem,1vw,.65rem); text-align: right; border-bottom: 1px solid #ccd3d0; }
+.values th:first-child { text-align: left; }
+.values thead { background: #e8ecea; }
+:focus-visible { outline: 3px solid #035b9b; outline-offset: 3px; }
+main, footer, .actions a { overflow-wrap: anywhere; }
+@media (max-width: 36rem) {
+  nav { gap: .5rem 1rem; font-size: .93rem; }
+  .values { font-size: .9rem; }
+}
+#plans > span[id] { display: block; scroll-margin-top: 1.5rem; }
+h1 { text-wrap: balance; }

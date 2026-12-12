@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Clearline Tools · Local-First Safety Tools for Designers & Engineers</title>
-    <meta name="description" content="Clearline Tools builds local-first, zero-telemetry safety tools for Figma design systems and AWS/GCP/Azure/Cloudflare cloud consoles.">
+    <title>Clearline Tools · Production account labels and design checks</title>
+    <meta name="description" content="Mark production accounts in Chrome, test a sample rule, or compare text contrast and variable changes across design modes. Try the examples in your browser.">
     <link rel="canonical" href="https://clearlinetools.github.io/">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="https://clearlinetools.github.io/feed.xml">
         <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -34,64 +34,58 @@
       </nav>
     </header>
     <main>
-      <h1>Local-first safety tools that catch costly mistakes before they happen.</h1>
-      <p class="lead">Clearline Tools builds focused, zero-telemetry utilities for design systems and cloud operations. No accounts to create, no subscriptions, and your work never leaves your browser or Figma file.</p>
-
-      <div class="grid">
-        <article class="card">
-          <span class="tag">Figma Plugin · Zero Network Access</span>
-          <h2>Mode-Safe Swap</h2>
-          <img src="mode-safe-swap-cover.png" alt="Mode-Safe Swap variable comparison preview">
-          <p>See which layers stay identical across every variable mode — and which ones silently break in Dark, Compact, or other modes — before you swap or bind a variable.</p>
-          <p class="price">Free unlimited checks · $19 one-time for full list, CSV & safe apply</p>
-          <div class="actions">
-            <a class="btn" href="mode-safe-swap.html">Learn more</a>
-            <a class="btn btn-sec" href="https://www.figma.com/@clearlinetools">Figma profile</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <span class="tag">Chrome Extension · Live on Chrome Web Store</span>
-          <h2>Prod Guard</h2>
-          <img src="prod-guard-1.png?v=012" alt="Prod Guard production account banner on AWS Console">
-          <p>Mark one production AWS account for free. A license adds more rules, Cloudflare, Azure, Google Cloud and typed confirmation for supported actions.</p>
-          <p class="price">Free for 1 AWS account · $12 one-time lifetime license</p>
-          <div class="actions">
-            <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=home">Chrome Web Store</a>
-            <a class="btn btn-sec" href="prod-guard.html">Learn more</a>
-            <a class="btn btn-sec" href="https://buy.polar.sh/polar_cl_XllxBzaBSasXnvsc4oXLRWSVw35cptS3qfWe03tn9CU">Buy license ($12)</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <span class="tag">Figma Plugin · Zero Network Access</span>
-          <h2>Mode Contrast Audit</h2>
-          <img src="mode-contrast-audit-cover.png" alt="Mode Contrast Audit contrast check across Figma variable modes">
-          <p>Find text layers that pass on the current canvas but fail WCAG 2.2 contrast in Dark, High-Contrast, or multi-collection variable modes.</p>
-          <p class="price">Free unlimited scans · $12 one-time for full report, CSV/Markdown &amp; jump to layer</p>
-          <div class="actions">
-            <a class="btn" href="mode-contrast-audit.html">Learn more</a>
-            <a class="btn btn-sec" href="https://www.figma.com/@clearlinetools">Figma profile</a>
-          </div>
-        </article>
+      <h1>Check your cloud account or design tokens.</h1>
+      <p class="lead">Try a production label or compare text contrast across themes. The examples run in this tab without signing in.</p>
+      <div class="actions">
+        <a class="btn" href="prod-guard-tester.html">Test a console rule</a>
+        <a class="btn btn-sec" href="contrast-matrix.html#layers">Check contrast across themes</a>
       </div>
 
+      <article class="card featured">
+        <div>
+          <span class="tag">Available on the Chrome Web Store</span>
+          <h2>Prod Guard</h2>
+          <p>Keep a production label in view while you switch cloud accounts. Start with one AWS rule for free.</p>
+          <p>For $12 once, add unlimited rules, Google Cloud, Azure, Cloudflare and optional typed confirmation for supported actions.</p>
+        </div>
+        <a href="prod-guard.html"><img src="prod-guard-1.png?v=012" alt="See how the red line and production label look in Prod Guard"></a>
+        <div class="actions">
+          <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=home">Install free in Chrome</a>
+          <a class="btn btn-sec" href="prod-guard.html#from-home">Compare features and setup</a>
+        </div>
+      </article>
 
       <section>
-        <h2>Free browser utilities (zero signup, 100% client-side)</h2>
+        <h2>Cloud console guides</h2>
         <ul>
-          <li><a href="contrast-matrix.html"><strong>Multi-Mode WCAG 2.2 Contrast Matrix Calculator</strong></a> — Test a foreground/background token pair across Light, Dark, and High-Contrast modes simultaneously.</li>
-          <li><a href="prod-guard-tester.html"><strong>Cloud Console Production Rule Tester</strong></a> — Preview hyphenated AWS 12-digit account ID normalization and GCP/Azure/Cloudflare console rule matches locally.</li>
+          <li><a href="blog/cloudflare-production-account.html">Tell Cloudflare accounts apart in the dashboard</a></li>
+          <li><a href="blog/aws-console-prod-guard-mv3.html">Build a local production marker for the AWS console</a></li>
         </ul>
       </section>
 
       <section>
-        <h2>Our principles</h2>
-        <ul>
-          <li><strong>Local-first by default:</strong> No page content, design files, or usage analytics are collected or transmitted.</li>
-          <li><strong>Try the core check for free:</strong> Verify the tool works on your real files or consoles before paying a cent.</li>
-          <li><strong>Simple one-time pricing:</strong> Pay once with transparent terms and a straightforward refund policy.</li>
-        </ul>
+        <h2>Design checks for Figma variables</h2>
+        <p>Both plugins have been submitted to Figma. Public availability is unconfirmed. Try the examples here while you wait.</p>
+        <div class="grid">
+          <article class="card">
+            <span class="tag">Text contrast</span>
+            <h3>Mode Contrast Audit</h3>
+            <p>See why a link passes on three surfaces and fails on the fourth. Explore the numbers in a free, editable example.</p>
+            <div class="actions">
+              <a class="btn" href="contrast-matrix.html#layers">Try four color pairs</a>
+              <a href="mode-contrast-audit.html">Plugin details</a>
+            </div>
+          </article>
+          <article class="card">
+            <span class="tag">Variable changes</span>
+            <h3>Mode-Safe Swap</h3>
+            <p>Two corner radii look identical in Light. Compare them in Dark and Compact before deciding which to replace.</p>
+            <div class="actions">
+              <a class="btn" href="mode-safe-swap.html#example">Compare three modes</a>
+              <a href="mode-safe-swap.html">Plugin details</a>
+            </div>
+          </article>
+        </div>
       </section>
     </main>
     <footer>

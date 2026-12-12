@@ -1,0 +1,11 @@
+Example,Mode,Text sRGB hex,Background sRGB hex,Contrast (to 3 decimals),AA normal text,AA large text
+link,Light,#0f62fe,#ffffff,5.002,PASS,PASS
+link,Gray 10,#0f62fe,#f4f4f4,4.548,PASS,PASS
+link,Gray 90,#0f62fe,#262626,3.026,FAIL,PASS
+link,Gray 100,#0f62fe,#161616,3.618,FAIL,PASS
+layers,Light x Brand A x Base,#1e40af,#ffffff,8.722,PASS,PASS
+layers,Light x Brand B x Raised,#9a3412,#f8fafc,6.984,PASS,PASS
+layers,Dark x Brand A x Base,#93c5fd,#111827,9.838,PASS,PASS
+layers,Dark x Brand B x Raised,#ea580c,#27272a,4.184,FAIL,PASS
+alpha,Light,#000000a6,#ffffff,7.005,PASS,PASS
+alpha,Dark,#ffffff73,#1f2937,4.193,FAIL,PASS

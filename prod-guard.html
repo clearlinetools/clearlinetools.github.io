@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Prod Guard · Clearline Tools</title>
-    <meta name="description" content="Color-coded production banners and type-to-confirm destructive action safeguards for AWS, GCP, Azure, and Cloudflare consoles. Local-only Chrome extension.">
+    <title>Prod Guard · Mark production accounts in Chrome</title>
+    <meta name="description" content="Label one AWS account free. Compare rules for AWS, Google Cloud, Azure and Cloudflare. A $12 one-time license unlocks multiple rules and optional typed confirmation.">
     <link rel="canonical" href="https://clearlinetools.github.io/prod-guard.html">
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Prod Guard", "operatingSystem": "Chrome", "applicationCategory": "DeveloperApplication", "offers": {"@type": "Offer", "price": "12.00", "priceCurrency": "USD"}, "url": "https://clearlinetools.github.io/prod-guard.html", "downloadUrl": "https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg"}</script>
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="https://clearlinetools.github.io/feed.xml">
@@ -27,6 +27,7 @@
       <nav aria-label="Main navigation">
         <a href="index.html">Tools</a>
         <a href="mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="mode-contrast-audit.html">Mode Contrast Audit</a>
         <a href="prod-guard.html" aria-current="page">Prod Guard</a>
         <a href="blog/index.html">Blog</a>
         <a href="privacy.html">Privacy</a>
@@ -39,7 +40,7 @@
       <p class="lead">Mark one AWS account for free. A $12 one-time license adds Cloudflare, Azure, Google Cloud, unlimited rules and typed confirmation for supported actions.</p>
       <div class="actions">
         <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=prod_guard">Install free on Chrome</a>
-        <a class="btn btn-sec" href="https://buy.polar.sh/polar_cl_XllxBzaBSasXnvsc4oXLRWSVw35cptS3qfWe03tn9CU">Buy a license ($12)</a>
+        <a class="btn btn-sec" href="#from-product">Compare features and setup</a>
         <a class="btn btn-sec" href="prod-guard-tester.html">Test a rule first</a>
       </div>
       <img class="shot" src="prod-guard-1.png?v=012" alt="Example AWS account with a red line at the top and a production label at the bottom">
@@ -47,9 +48,9 @@
       <section>
         <h2>What changes in your browser</h2>
         <ul>
-          <li><strong>Instant visual context:</strong> When a rule matches, version 0.1.2 shows a thin line at the top and your label with the matched pattern at the bottom. Earlier versions put the label at the top.</li>
-          <li><strong>Type-to-confirm safeguards:</strong> With a license and confirmation enabled, clicking supported destructive buttons (Delete, Terminate, Destroy, Drop, Empty) prompts you to type the rule label before proceeding.</li>
-          <li><strong>Strict privacy:</strong> Rules stay in Chrome local storage. Only your license key and store ID are sent to Polar for verification; zero console content or browsing history is ever transmitted.</li>
+          <li>When a rule matches, a thin line marks the top of the page. Your label and the matching pattern appear at the bottom.</li>
+          <li>With confirmation enabled, supported actions such as Delete or Terminate prompt you to type the rule label.</li>
+          <li>Rules stay in Chrome local storage. License verification sends the key and store ID to Polar. Console content and browsing history stay in your browser.</li>
         </ul>
         <img class="shot" src="prod-guard-3.png" alt="Prod Guard type-to-confirm destructive action prompt">
       </section>
@@ -60,12 +61,39 @@
         <p>Working in Cloudflare? <a href="blog/cloudflare-production-account.html">Compare built-in account settings and the optional label</a> before deciding whether you need a license.</p>
       </section>
 
+      <section id="plans">
+        <span id="from-home"></span><span id="from-tester"></span><span id="from-product"></span>
+        <h2>Which version fits your work?</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>One AWS rule · Free</h3>
+            <p>Choose this if you only need a visual reminder for one AWS production account. Install the extension and add the account ID. No key required.</p>
+            <div class="actions"><a class="btn btn-sec" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=prod_guard_plans">Install free in Chrome</a></div>
+          </div>
+          <div class="card">
+            <h3>Multiple rules or typed confirmation · $12 once</h3>
+            <p>Mark more than one AWS account or use Google Cloud, Azure or Cloudflare. Optionally require typing the label on supported buttons.</p>
+            <p>One-time license. Full refund on request within 14 days. No subscription.</p>
+            <div class="actions"><a class="btn btn-sec" id="license-link" href="https://buy.polar.sh/polar_cl_XllxBzaBSasXnvsc4oXLRWSVw35cptS3qfWe03tn9CU?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=prod_guard&amp;utm_content=plan_comparison" rel="noreferrer">Get a license on Polar · $12</a></div>
+          </div>
+        </div>
+        <p>Try a sample for <a href="prod-guard-tester.html#aws">AWS</a>, <a href="prod-guard-tester.html#gcp">Google Cloud</a>, <a href="prod-guard-tester.html#azure">Azure</a> or <a href="prod-guard-tester.html#cf">Cloudflare</a>. The preview checks text matching only. Console layouts change, and Prod Guard cannot catch every action or cover CLI and API calls.</p>
+      </section>
+
       <section>
-        <h2>Free vs. $12 one-time</h2>
-        <ul>
-          <li><strong>Free:</strong> One production account rule on AWS Console.</li>
-          <li><strong>$12 one-time (no subscription):</strong> Unlimited rules, optional Google Cloud, Azure, and Cloudflare console support, and type-to-confirm destructive button protection. 14-day no-questions refund.</li>
-        </ul>
+        <h2>Set up a free AWS label</h2>
+        <p>Install the extension and open it in Chrome. Select AWS, choose a label such as PRODUCTION and enter the 12-digit account ID in <strong>Pattern</strong>. Select <strong>Add rule</strong>, reload the console and check a different account to make sure the label disappears.</p>
+        <p>For a practice run, use the <a href="prod-guard-tester.html#aws">fictitious AWS account</a>. A change to a single digit should remove the match. Avoid broad words such as “prod” that may also appear on unrelated pages.</p>
+      </section>
+
+      <section id="activate">
+        <h2>Activate a license</h2>
+        <ol>
+          <li>Install Prod Guard in Chrome. Open the extension, expand <strong>License</strong>, enter your license key and select <strong>Activate</strong>. Allow the connection to Polar for verification.</li>
+          <li>For Google Cloud, Azure or Cloudflare, enable the site under <strong>Console access</strong>. Choose the console, enter a label and a specific pattern, then select <strong>Add rule</strong>.</li>
+          <li>Reload the console tab. Check that the label appears on the intended account and disappears on an unrelated account before relying on the rule.</li>
+        </ol>
+        <p><a href="support.html#activation">Need help with a license?</a> Keep your key and account details private.</p>
       </section>
 
       <section>
@@ -77,5 +105,21 @@
       <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="index.html">All tools</a> · <a href="blog/index.html">Blog</a>
         <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
     </footer>
+    <script>
+      // Only fixed section names can change the link label. No storage or tracking calls.
+      const license = document.getElementById("license-link");
+      const baseLink = license.href;
+      function labelSource() {
+        const url = new URL(baseLink);
+        switch (location.hash) {
+          case "#from-home": url.searchParams.set("utm_content", "home"); break;
+          case "#from-tester": url.searchParams.set("utm_content", "rule_tester"); break;
+          case "#from-product": url.searchParams.set("utm_content", "product_top"); break;
+        }
+        license.href = url.href;
+      }
+      window.addEventListener("hashchange", labelSource);
+      labelSource();
+    </script>
   </body>
 </html>

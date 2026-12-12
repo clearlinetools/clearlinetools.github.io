@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Mode Contrast Audit · Clearline Tools</title>
-    <meta name="description" content="Find Figma text layers that pass on canvas but fail WCAG 2.2 contrast in Dark, High-Contrast, or multi-collection variable modes. 100% offline plugin.">
+    <title>Mode Contrast Audit · Check Figma text across variable modes</title>
+    <meta name="description" content="Find text that loses contrast when Figma modes change. The plugin resolves text and background colors across local collections, including aliases.">
     <link rel="canonical" href="https://clearlinetools.github.io/mode-contrast-audit.html">
         <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -32,14 +32,20 @@
       </nav>
     </header>
     <main>
-      <span class="tag">Figma Community Plugin · Offline (allowedDomains: none)</span>
+      <span class="tag">Figma plugin · Preview</span>
       <h1>Mode Contrast Audit</h1>
-      <p class="lead">Find text that loses contrast when Figma variable modes change. Follows local color variables and aliases across foreground and background collections—100% locally inside Figma.</p>
+      <p class="lead">Find text that loses contrast when Figma modes change. The plugin resolves text and background colors across local collections, including aliases.</p>
+      <p class="disclosure">Submitted to Figma. We haven’t confirmed public availability. The examples below work without Figma.</p>
       <div class="actions">
-        <a class="btn" href="https://www.figma.com/community/plugin/1712044685212148533">Open on Figma Community</a>
-        <a class="btn btn-sec" href="https://www.figma.com/@clearlinetools">Clearline Tools on Figma</a>
-        <a class="btn btn-sec" href="contrast-matrix.html">Try Free Contrast Matrix</a>
+        <a class="btn" href="contrast-matrix.html#layers">Try four color pairs</a>
+        <a class="btn btn-sec" href="mailto:clearline-tools@agentmail.to?subject=Mode%20Contrast%20Audit%20availability">Ask about availability</a>
       </div>
+      <section id="example">
+        <h2>Find the failure hidden in a dark theme</h2>
+        <p>In this example, a normal-size link meets the 4.5:1 contrast threshold in three of four samples. On Dark × Brand B × Raised, orange text on charcoal drops to 4.184:1.</p>
+        <p><a href="contrast-matrix.html#layers">Open the editable color pairs</a>. Change the last foreground color from <code>#EA580C</code> to <code>#FB923C</code> and check the new ratio. The calculator uses the pairs you enter. The plugin checks supported text layers in a Figma file.</p>
+        <p><a href="contrast-examples.csv" download>Download all ten sample pairs and results (CSV)</a></p>
+      </section>
       <img class="shot" src="mode-contrast-audit-cover.png" alt="Mode Contrast Audit overview showing contrast across variable modes">
 
       <section>
@@ -54,7 +60,7 @@
       </section>
 
       <section>
-        <h2>Free vs. $12 one-time</h2>
+        <h2>Planned pricing · Free or $12 once</h2>
         <ul>
           <li><strong>Free:</strong> Unlimited scans, full pass/fail/unresolved counts, and the first 20 failing rows (layer &times; mode combination).</li>
           <li><strong>$12 one-time (via Figma Payments):</strong> Full report browsing with filters, CSV and Markdown export, and one-click jump to any layer from its row.</li>
@@ -63,7 +69,7 @@
 
       <section>
         <h2>Privacy &amp; disclaimer</h2>
-        <p>Mode Contrast Audit has no network access (<code>allowedDomains: ["none"]</code>) and sends zero data outside Figma. Checks text color contrast across variable modes; does not certify accessibility. Provided "as is" without warranty; to the extent permitted by law, liability is limited to the price paid. Support: clearline-tools@agentmail.to.</p>
+        <p>Mode Contrast Audit runs locally inside Figma with plugin network access disabled. Checks text color contrast across variable modes. It does not certify accessibility. Provided "as is" without warranty. To the extent permitted by law, liability is limited to the price paid. Support: clearline-tools@agentmail.to.</p>
       </section>
     </main>
     <footer>

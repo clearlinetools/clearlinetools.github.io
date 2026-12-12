@@ -1,0 +1,4 @@
+Layer,Property,Mode,Before (px),After (px),Difference (px)
+Card,Corner radius,Light,8,8,0
+Card,Corner radius,Dark,8,4,-4
+Card,Corner radius,Compact,2,3,1
