@@ -92,6 +92,7 @@
           <button type="button" id="preset-brand">Three surfaces</button>
           <button type="button" id="preset-link">Blue links</button>
           <button type="button" id="preset-layers">Theme × Brand × Surface</button>
+          <button type="button" id="preset-eight">All 8 combinations</button>
           <button type="button" id="preset-alpha">Translucent text</button>
         </div>
         <p><small>Use 3 or 6 hex digits for solid colors. For translucent text, add a final pair for opacity, as in <code>#FFFFFF73</code>. Use an opaque background. Loading an example replaces the rows.</small></p>
@@ -116,6 +117,7 @@
         <h2>Check a theme change</h2>
         <p>Choose <strong>Theme × Brand × Surface</strong>. The first three pairs pass for normal text. For the fourth, try <code>#FB923C</code> in place of <code>#EA580C</code>. Compare the ratio with 4.5:1. A passing pair still needs to work in other themes.</p>
         <p><a href="contrast-examples.csv" download>Download ten examples and expected results (CSV)</a> · <a href="https://github.com/clearlinetools/figma-mode-safety-fixtures">Run the MIT test cases</a></p>
+        <p>Choose <strong>All 8 combinations</strong> for the complete example. The same orange text appears twice. Try <code>#FB923C</code> on both Dark / B rows to check the effect of changing that shared color on two surfaces. Each row is independently editable.</p>
         <p><strong>Why can 4.500 show FAIL?</strong> Try <code>#006FFB</code> on <code>#FFFFFF</code>. The ratio is approximately 4.499888. The threshold uses the unrounded value.</p>
         <p><a href="https://github.com/clearlinetools/figma-mode-safety-fixtures/tree/main/modes">Practice with Light and Dark variable files</a> · Two sets of example JSON files with setup steps.</p>
         <p>Checking text layers in Figma? <a href="mode-contrast-audit.html">See the Mode Contrast Audit preview</a>.</p>
@@ -136,6 +138,16 @@
             { name: "Light / A / Base", fg: "#1E40AF", bg: "#FFFFFF" },
             { name: "Light / B / Raised", fg: "#9A3412", bg: "#F8FAFC" },
             { name: "Dark / A / Base", fg: "#93C5FD", bg: "#111827" },
+            { name: "Dark / B / Raised", fg: "#EA580C", bg: "#27272A" }
+          ],
+          eight: [
+            { name: "Light / A / Base", fg: "#1E40AF", bg: "#FFFFFF" },
+            { name: "Light / A / Raised", fg: "#1E40AF", bg: "#F8FAFC" },
+            { name: "Light / B / Base", fg: "#9A3412", bg: "#FFFFFF" },
+            { name: "Light / B / Raised", fg: "#9A3412", bg: "#F8FAFC" },
+            { name: "Dark / A / Base", fg: "#93C5FD", bg: "#111827" },
+            { name: "Dark / A / Raised", fg: "#93C5FD", bg: "#27272A" },
+            { name: "Dark / B / Base", fg: "#EA580C", bg: "#111827" },
             { name: "Dark / B / Raised", fg: "#EA580C", bg: "#27272A" }
           ],
           alpha: [

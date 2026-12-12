@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Mode Contrast Audit · Check Figma text across variable modes</title>
-    <meta name="description" content="Find text that loses contrast when Figma modes change. The plugin resolves text and background colors across local collections, including aliases.">
+    <meta name="description" content="Find text that fails only in a specific theme, brand and surface. Check up to 64 variable mode combinations per text layer without copying frames.">
     <link rel="canonical" href="https://clearlinetools.github.io/mode-contrast-audit.html">
         <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -34,16 +34,25 @@
     <main>
       <span class="tag">Figma plugin · Preview</span>
       <h1>Mode Contrast Audit</h1>
-      <p class="lead">Find text that loses contrast when Figma modes change. The plugin resolves text and background colors across local collections, including aliases.</p>
+      <p class="lead">Find text that fails only in a specific theme, brand and surface. Check up to 64 variable mode combinations per text layer without copying frames.</p>
       <p class="disclosure">Submitted to Figma. We haven’t confirmed public availability. The examples below work without Figma.</p>
       <div class="actions">
-        <a class="btn" href="contrast-matrix.html#layers">Try four color pairs</a>
+        <a class="btn" href="contrast-matrix.html#eight">Check all 8 combinations</a>
         <a class="btn btn-sec" href="mailto:clearline-tools@agentmail.to?subject=Mode%20Contrast%20Audit%20availability">Ask about availability</a>
       </div>
       <section id="example">
-        <h2>Find the failure hidden in a dark theme</h2>
-        <p>In this example, a normal-size link meets the 4.5:1 contrast threshold in three of four samples. On Dark × Brand B × Raised, orange text on charcoal drops to 4.184:1.</p>
-        <p><a href="contrast-matrix.html#layers">Open the editable color pairs</a>. Change the last foreground color from <code>#EA580C</code> to <code>#FB923C</code> and check the new ratio. The calculator uses the pairs you enter. The plugin checks supported text layers in a Figma file.</p>
+        <h2>One link, eight combinations, one failure</h2>
+        <p>One 16 px, regular-weight link looks fine in Light. Switch to Dark and Brand B and it still passes on Base at 4.984:1. Move it to Raised and the same orange falls to 4.184:1. Normal text needs 4.5:1.</p>
+        <p><a href="contrast-matrix.html#eight">Check all eight pairs</a>. Change the foreground in both Dark / B rows from <code>#EA580C</code> to <code>#FB923C</code>. Both now pass. The calculator uses separate color pairs. The plugin follows aliases from the text and its background in a Figma file.</p>
+        <div class="card">
+          <h3>Inspect the example report</h3>
+          <p>We ran synthetic layer data through the plugin’s reporting code. The free scan shows the one failure. The full export includes all seven passing combinations and the failure, with the applied mode marked.</p>
+          <div class="actions">
+            <a class="btn btn-sec" href="example-mode-contrast.csv" download>Sample report · CSV</a>
+            <a class="btn btn-sec" href="example-mode-contrast.md" download>Sample report · Markdown</a>
+          </div>
+        </div>
+        <p class="note"><a href="contrast-matrix.html#layers">Try just four representative pairs</a> if you prefer a shorter example.</p>
         <p><a href="contrast-examples.csv" download>Download all ten sample pairs and results (CSV)</a></p>
         <p><a href="https://github.com/clearlinetools/figma-mode-safety-fixtures/tree/main/modes">Try two text layers in Figma</a>. Use the Theme folder in a blank practice file to try a blue link and translucent text in Light and Dark. The sample JSON files have automated tests. Import in the editor is unverified.</p>
       </section>

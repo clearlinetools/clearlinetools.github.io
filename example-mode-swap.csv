@@ -1,0 +1,2 @@
+Node ID,Layer,Path,Field,Classification,Reason,Mode changes
+n,Card,Checkout / Card,cornerRadius,CHANGES_IN_MODES,,"[{""modeId"":""compact"",""modeName"":""Compact"",""before"":{""kind"":""float"",""v"":2},""after"":{""kind"":""float"",""v"":3}},{""modeId"":""dark"",""modeName"":""Dark"",""before"":{""kind"":""float"",""v"":8},""after"":{""kind"":""float"",""v"":4}}]"

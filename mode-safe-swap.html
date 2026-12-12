@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Mode-Safe Swap · Compare Figma variables across modes</title>
-    <meta name="description" content="See which layer properties change when you replace a variable or bind by value. Compare resolved values across modes before applying a change.">
+    <meta name="description" content="Compare a Figma variable swap across modes. Apply only to properties that match in every checked mode and review the differences in a CSV.">
     <link rel="canonical" href="https://clearlinetools.github.io/mode-safe-swap.html">
         <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -34,7 +34,7 @@
     <main>
       <span class="tag">Figma plugin · Preview</span>
       <h1>Mode-Safe Swap</h1>
-      <p class="lead">See which layer properties change when you replace a variable or bind by value. Compare resolved values across modes before applying a change.</p>
+      <p class="lead">Compare a Figma variable swap across modes. Apply only to properties that match in every checked mode and review the differences in a CSV.</p>
       <p class="disclosure">Submitted to Figma. We haven’t confirmed public availability. The examples below work without Figma.</p>
       <div class="actions">
         <a class="btn" href="#example">Compare three modes</a>
@@ -53,7 +53,14 @@
           </tbody>
         </table>
         <p><strong>Keep the original binding.</strong> Two modes would change, so this property is excluded from automatic application. To reproduce the check, create two local number variables with these values and bind each to a copy of the Card.</p>
-        <p><a href="variable-swap-example.csv" download>Download the comparison worksheet (CSV)</a></p>
+        <div class="card">
+          <h3>See exactly what the report flags</h3>
+          <p>In the full CSV, one row identifies the layer, the property and both changes. The readable worksheet above uses one row per mode. Both examples use synthetic data.</p>
+          <div class="actions">
+            <a class="btn btn-sec" href="example-mode-swap.csv" download>Sample plugin report · CSV</a>
+            <a href="variable-swap-example.csv" download>Worksheet · CSV</a>
+          </div>
+        </div>
         <p><a href="https://github.com/clearlinetools/figma-mode-safety-fixtures/tree/main/modes">Try the three radius modes in Figma</a>. Use the Layout folder in a blank practice file. You can identify both changes by comparing two rectangles. The sample JSON files have automated tests. Import in the editor is unverified.</p>
       </section>
       <img class="shot" src="mode-safe-swap-cover.png" alt="Mode-Safe Swap overview">
