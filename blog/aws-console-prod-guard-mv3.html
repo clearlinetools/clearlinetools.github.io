@@ -96,14 +96,15 @@ for (const m of normalizeDigits(text).matchAll(/(?&lt;!\d)\d{12}(?!\d)/g)) ids.a
   event.stopImmediatePropagation();
 }, true);</code></pre>
         <p><code>composedPath()</code> is what makes clicks on icons inside shadow DOM or slots resolve to the real button. A label counts as destructive if it is on a fixed list ("delete bucket", "terminate instance"…) or if it has four words or fewer and starts with <code>delete</code>, <code>terminate</code>, <code>destroy</code>, <code>drop</code>, <code>empty</code> or <code>purge</code>. Trailing counts such as "Delete (3)" are stripped before the check.</p>
-        <p>The dialog keeps <strong>Confirm</strong> disabled until the typed text equals the rule label exactly. On confirm, the original click is replayed only if nothing has drifted since the dialog opened:</p>
+        <p>The dialog keeps <strong>Confirm</strong> disabled until the typed text equals the rule label exactly. Before replaying the click, the extension checks the following conditions.</p>
         <ul>
-          <li>the URL is unchanged;</li>
-          <li>the same rule still matches, with the same label and confirmation setting;</li>
-          <li>the element is still connected and visible;</li>
-          <li>its label is unchanged (so "Delete (3)" becoming "Delete (5)" cancels the replay).</li>
+          <li>The URL is unchanged.</li>
+          <li>The same rule is selected with the same label, pattern and confirmation setting. The ordered list of matching rule IDs is unchanged, even if the match count stays the same.</li>
+          <li>The element is still connected, visible and a supported control.</li>
+          <li>Its normalized label is unchanged. A change from “Delete (3)” to “Delete (5)” cancels the replay.</li>
         </ul>
-        <p>The replayed element is allowed through for 5 seconds via a <code>WeakSet</code>, then needs confirmation again.</p>
+        <p>We keep the confirmed element in a <code>WeakSet</code> for up to five seconds so replaying the click can proceed. A second click on that element can also pass during this window.</p>
+        <p>If the original button was outside a dialog, one follow-up click in a console dialog can pass for up to 20 seconds on the same page and rule. This is a heuristic. The next dialog could concern a different action. Read it before continuing.</p>
       </section>
 
       <section>
