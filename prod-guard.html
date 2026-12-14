@@ -70,7 +70,7 @@
         <span id="from-home"></span><span id="from-tester"></span><span id="from-product"></span><span id="from-demo"></span>
         <h2>Which version fits your work?</h2>
         <p>Only need an account color for your AWS team? Your administrator can set an <a href="https://docs.aws.amazon.com/awsconsolehelpdocs/latest/gsg/uxc.html" rel="noreferrer">AWS account color</a> for everyone. Prod Guard adds a personal reminder in your Chrome profile.</p>
-        <p><strong>Working across accounts?</strong> A rule can match an ID mentioned elsewhere on the page. In 0.1.2, the oldest matching rule controls both the label and the prompt. <a href="support.html#overlap">Check how overlapping rules work</a> before choosing a plan.</p>
+        <p><strong>Working across accounts?</strong> A page can mention more than one account ID. When several rules match, 0.1.4 shows a count and gives priority to rules with confirmation on. <a href="support.html#overlap">See which rule wins</a> and always check the signed-in account in the console.</p>
         <div class="grid">
           <div class="card">
             <h3>One AWS rule · Free</h3>
@@ -100,7 +100,7 @@
           <li>For Google Cloud, Azure or Cloudflare, enable the site under <strong>Console access</strong>. Choose the console, enter a label and a specific pattern, then select <strong>Add rule</strong>.</li>
           <li>Reload the console tab. Check that the label appears on the intended account and disappears on an unrelated account before relying on the rule.</li>
         </ol>
-        <p>Seeing “Open an AWS console tab” while using another console? In version 0.1.2, <strong>This tab</strong> checks AWS only. Check the label at the bottom of the console itself. <a href="support.html#check-label">Check a saved rule</a>.</p>
+        <p>Open the popup on that console and check <strong>This tab</strong>. Version 0.1.4 checks AWS and each optional console you enabled. <a href="support.html#check-label">Check a saved rule</a>.</p>
         <p><a href="support.html#activation">Need help with a license?</a> Keep your key and account details private.</p>
       </section>
 

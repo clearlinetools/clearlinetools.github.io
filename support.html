@@ -32,18 +32,21 @@
         <p>After saving a rule, reload the intended console page. Look for a line at the top of the page and your label at the bottom. Try an unrelated account too. The label should disappear.</p>
         <ul>
           <li><strong>AWS</strong> — Open the popup on the console tab. If it says <strong>No matching rule</strong>, check the 12-digit account ID you used as the pattern.</li>
-          <li><strong>Google Cloud, Azure or Cloudflare</strong> — Turn on the site under <strong>Console access</strong>, then reload the console. In version 0.1.2 the popup’s <strong>This tab</strong> message only checks AWS. You can ignore “Open an AWS console tab” for these three consoles.</li>
+          <li><strong>Google Cloud, Azure or Cloudflare</strong> — With a valid license, turn on the site under <strong>Console access</strong>, then reload the console. In 0.1.4, open the popup and check <strong>This tab</strong> for the matching label.</li>
         </ul>
+        <p>Seeing “Open an AWS console tab” on another console? Check your version in Chrome’s extension list. In 0.1.2 the popup checks AWS only. Look for the label on the console page itself.</p>
         <p>If the label is missing, check that the rule uses the right console and that the pattern appears in its URL, page title or first 5,000 characters of visible body text. Keep account details private when asking for help.</p>
       </section>
       <section id="overlap">
         <h2>Why did a different rule appear?</h2>
         <p>Check the signed-in account in the console itself. Prod Guard looks for page text. Even a complete 12-digit account ID can refer to a different account, for example in a list of shared resources.</p>
-        <p>In version 0.1.2, the oldest matching rule controls the label and the confirmation setting. Suppose you saved LAB first with confirmation off, then PROD with confirmation on. A page that mentions both can display LAB and skip the extra prompt.</p>
+        <p>In 0.1.4, if several rules match, the label and popup show a count. Prod Guard picks the oldest matching rule with <strong>Confirm</strong> on. If none has it on, the oldest matching rule supplies the label only.</p>
+        <p>Suppose you saved LAB first with confirmation off, then PROD with confirmation on. If both match, 0.1.4 shows PROD and asks you to type PROD on supported clicks. If both require confirmation, LAB wins because you saved it first.</p>
+        <p><strong>Still on 0.1.2?</strong> The oldest match always wins. In the first example, LAB can hide the PROD prompt. Check your installed version in Chrome’s extension list.</p>
         <ol>
           <li>Compare the pattern on the bottom label with the account shown by the console.</li>
           <li>Check a page that lists more than one account. Look for a more specific pattern if a rule matches too broadly.</li>
-          <li>For a reminder on supported clicks, enable <strong>Confirm</strong> for every rule that could match that page. Check the account and your permissions independently.</li>
+          <li>For a reminder on supported clicks, enable <strong>Confirm</strong> on the relevant rule. If you still have 0.1.2, enable it for every rule that could match that page.</li>
         </ol>
         <p>To see a text match without accessing a console, try the <a href="prod-guard-tester.html#aws">sample AWS rule</a> and change the sample text to <code>Shared with 1234-5678-9012</code>. The rule still matches.</p>
       </section>

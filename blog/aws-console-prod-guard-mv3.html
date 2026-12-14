@@ -71,7 +71,8 @@
 }
 // then collect every standalone 12-digit token:
 for (const m of normalizeDigits(text).matchAll(/(?&lt;!\d)\d{12}(?!\d)/g)) ids.add(m[0]);</code></pre>
-        <p>The lookbehind and lookahead matter. Without them, a 13-digit order number or a timestamp could contain a "matching" 12-digit slice. With them, the token must stand alone. Rules that aren't ID-shaped fall back to a case-insensitive substring match. When several rules match, the oldest one wins, so the banner doesn't flicker between labels.</p>
+        <p>The lookbehind and lookahead matter. Without them, a 13-digit order number or a timestamp could contain a "matching" 12-digit slice. With them, the token must stand alone. Rules that aren't ID-shaped fall back to a case-insensitive substring match.</p>
+        <p>One page can list several accounts. In 0.1.2, the oldest matching rule won even if it only showed a label and a later rule asked for confirmation. In 0.1.4, the oldest match with confirmation on takes priority. If all matches are label-only, the oldest one supplies the label. We <a href="../support.html#overlap">show the match count</a> so you can check the signed-in account yourself.</p>
         <p>The popup reuses the same extractor to offer up to three ID candidates from the active AWS tab. You click one instead of copying it by hand, and nothing leaves the browser in the process.</p>
       </section>
 
