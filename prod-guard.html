@@ -41,7 +41,7 @@
       <div class="actions">
         <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=prod_guard">Install free on Chrome</a>
         <a class="btn btn-sec" href="#from-product">Compare features and setup</a>
-        <a class="btn btn-sec" href="prod-guard-tester.html">Test a rule first</a>
+        <a class="btn btn-sec" href="prod-guard-tester.html#confirm">Try typed confirmation</a>
       </div>
       <img class="shot" src="prod-guard-1.png?v=012" alt="Example AWS account with a red line at the top and a production label at the bottom">
 
@@ -57,12 +57,12 @@
 
       <section>
         <h2>Try a rule before installing</h2>
-        <p>Choose a sample account and change one digit to see when the label appears. The <a href="prod-guard-tester.html">rule tester</a> runs in your browser. Use sample values only.</p>
+        <p>Change one digit in a <a href="prod-guard-tester.html">sample AWS account</a> to see when the label appears. Then <a href="prod-guard-tester.html#confirm">try Delete bucket and Save changes</a> on a matching page. Only the first asks for the label. The demo runs in your browser and never connects to a cloud account.</p>
         <p>Working in Cloudflare? <a href="blog/cloudflare-production-account.html">Compare built-in account settings and the optional label</a> before deciding whether you need a license.</p>
       </section>
 
       <section id="plans">
-        <span id="from-home"></span><span id="from-tester"></span><span id="from-product"></span>
+        <span id="from-home"></span><span id="from-tester"></span><span id="from-product"></span><span id="from-demo"></span>
         <h2>Which version fits your work?</h2>
         <div class="grid">
           <div class="card">
@@ -77,7 +77,7 @@
             <div class="actions"><a class="btn btn-sec" id="license-link" href="https://buy.polar.sh/polar_cl_XllxBzaBSasXnvsc4oXLRWSVw35cptS3qfWe03tn9CU?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=prod_guard&amp;utm_content=plan_comparison" rel="noreferrer">Get a license on Polar · $12</a></div>
           </div>
         </div>
-        <p>Try a sample for <a href="prod-guard-tester.html#aws">AWS</a>, <a href="prod-guard-tester.html#gcp">Google Cloud</a>, <a href="prod-guard-tester.html#azure">Azure</a> or <a href="prod-guard-tester.html#cf">Cloudflare</a>. The preview checks text matching only. Console layouts change, and Prod Guard cannot catch every action or cover CLI and API calls.</p>
+        <p>Try a sample for <a href="prod-guard-tester.html#aws">AWS</a>, <a href="prod-guard-tester.html#gcp">Google Cloud</a>, <a href="prod-guard-tester.html#azure">Azure</a> or <a href="prod-guard-tester.html#cf">Cloudflare</a>. The demo checks sample text and the first click on a supported button. It cannot verify a live console. Layouts change, and Prod Guard can miss actions. CLI and API calls are outside its scope.</p>
       </section>
 
       <section>
@@ -122,6 +122,7 @@
         switch (location.hash) {
           case "#from-home": url.searchParams.set("utm_content", "home"); break;
           case "#from-tester": url.searchParams.set("utm_content", "rule_tester"); break;
+          case "#from-demo": url.searchParams.set("utm_content", "confirmation_demo"); break;
           case "#from-product": url.searchParams.set("utm_content", "product_top"); break;
         }
         license.href = url.href;

@@ -8,7 +8,7 @@
     <meta name="description" content="Design notes for a local-first Chrome Manifest V3 production console guard: optional host permissions, 12-digit AWS account ID normalization, Shadow DOM self-match prevention, and capture-phase destructive-button confirmation.">
     <link rel="canonical" href="https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="https://clearlinetools.github.io/feed.xml">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to build a local-only MV3 \"production console\" guard without sending page content anywhere", "datePublished": "2026-12-09", "dateModified": "2026-12-09", "author": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearlinetools.github.io/"}, "publisher": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearlinetools.github.io/"}, "mainEntityOfPage": "https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html", "keywords": ["chrome-extension", "manifest-v3", "aws-console", "devops", "security"]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to build a local-only MV3 \"production console\" guard without sending page content anywhere", "datePublished": "2026-12-09", "dateModified": "2026-12-14", "author": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearlinetools.github.io/"}, "publisher": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearlinetools.github.io/"}, "mainEntityOfPage": "https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html", "keywords": ["chrome-extension", "manifest-v3", "aws-console", "devops", "security"]}</script>
         <link rel="icon" type="image/svg+xml" href="../favicon.svg">
     <link rel="apple-touch-icon" href="../apple-touch-icon.png">
     <meta property="og:type" content="website">
@@ -37,7 +37,7 @@
     <main>
       <span class="tag">Engineering Note · Chrome MV3 · Cloud Ops</span>
       <h1>How to build a local-only MV3 "production console" guard without sending page content anywhere</h1>
-      <p class="meta">Published 2026-12-09 by Clearline Tools · Tags: chrome-extension, javascript, devops, security</p>
+      <p class="meta">Published 2026-12-09 by Clearline Tools · Updated 2026-12-14</p>
       <div class="disclosure">
         <strong>Disclosure:</strong> Clearline Tools is the publisher of <a href="../prod-guard.html">Prod Guard</a>, the Chrome extension these snippets are drawn from (free for one AWS account; paid tier mentioned at the end). This article was drafted with AI assistance and checked line-by-line against the source code and tests.
       </div>
@@ -125,16 +125,17 @@ for (const m of normalizeDigits(text).matchAll(/(?&lt;!\d)\d{12}(?!\d)/g)) ids.a
 
       <section>
         <h2>Testing notes</h2>
-        <p>Rule matching, licensing and the confirmation logic are covered by unit tests with 100% line coverage of the core module (149/149 passing). The dialog, the replay checks and the banner placement are also exercised end to end in Chromium against a synthetic console page, so the tests never touch a real cloud account. You can also try the local matching rules interactively in our <a href="../prod-guard-tester.html">Rule Tester</a>.</p>
+        <p>Try the <a href="../prod-guard-tester.html#confirm">first-click demo</a> on a sample account. Select the five-word example and remove the word “all” to see the prompt appear on the shorter label. This limit helps explain why a missing prompt tells you little about the effect of a click.</p>
+        <p>Run <code>npm test</code> in the <a href="https://github.com/clearlinetools/cloud-console-safety-patterns">MIT example project</a> to check 12 account samples and 24 button labels. We also test the extension’s dialog, replay checks and banner placement in Chromium on synthetic console pages.</p>
       </section>
 
       <section>
         <h2>Try Prod Guard</h2>
-        <p>Prod Guard is available on the <a href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg">Chrome Web Store</a>. It is free for one production AWS account; a $12 one-time license adds unlimited rules, Google Cloud / Azure / Cloudflare, and type-to-confirm destructive action prompts.</p>
+        <p>Prod Guard is available on the <a href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=blog&amp;utm_medium=article&amp;utm_campaign=e002_mv3">Chrome Web Store</a>. It is free for one production AWS account; a $12 one-time license adds unlimited rules, Google Cloud / Azure / Cloudflare, and type-to-confirm destructive action prompts.</p>
         <div class="actions">
-          <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg">Install from Chrome Web Store</a>
+          <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=blog&amp;utm_medium=article&amp;utm_campaign=e002_mv3">Install from Chrome Web Store</a>
           <a class="btn btn-sec" href="../prod-guard.html">Product Overview</a>
-          <a class="btn btn-sec" href="../prod-guard-tester.html">Try Rule Tester</a>
+          <a class="btn btn-sec" href="../prod-guard-tester.html#confirm">Try the confirmation demo</a>
         </div>
       </section>
     </main>

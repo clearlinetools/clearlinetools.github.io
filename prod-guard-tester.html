@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Free Cloud Console Production Rule Tester (AWS / GCP / Azure / Cloudflare) · Clearline Tools</title>
-    <meta name="description" content="Test AWS 12-digit account ID normalization, GCP project URLs, Azure tenant paths, and Cloudflare dashboard matches locally in your browser before installing Prod Guard.">
+    <title>Test an AWS account rule and a confirmation prompt · Prod Guard</title>
+    <meta name="description" content="Test a sample AWS, Google Cloud, Azure or Cloudflare rule. Try Delete bucket and Save changes to see which clicks prompt for a label. No cloud account needed.">
     <link rel="canonical" href="https://clearlinetools.github.io/prod-guard-tester.html">
-        <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Clearline Tools">
@@ -29,11 +29,44 @@
       .banner-prod { background:#b91c1c; color:#fff; }
       .banner-safe { background:#eef2ed; color:#334155; border:1px dashed #94a3b8; }
       .cta-box { background:#f2f6ee; border:1px solid #cad6c3; border-radius:12px; padding:18px 20px; margin:24px 0; }
+      [hidden] { display:none !important; }
+      #confirm, #account { scroll-margin-top:1.25rem; }
+      #confirm h2 { text-wrap:balance; }
+      #demo-plans { display:inline-block; max-width:100%; }
+      #confirm { padding:0; overflow-wrap:anywhere; }
+      #confirm h2 { font-size:clamp(1.4rem,3.2vw,1.8rem); line-height:1.2; letter-spacing:-.025em; margin:.35rem 0 .6rem; }
+      #confirm .stage { padding:clamp(.95rem,3vw,1.45rem); }
+      .stage-head { background:#193934; color:#fff; border-radius:11px 11px 0 0; }
+      .stage-head .tag { color:#c6e4d9; }
+      .stage-head p { color:#ecf4f2; max-width:42rem; }
+      .stage .context { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.35rem 1rem; margin:0 0 1.1rem; }
+      .stage .context strong { border-left:4px solid #b62932; padding-left:.65rem; }
+      .stage .context strong.missing { border-color:#778783; }
+      .stage .preset-bar button { min-height:40px; border-color:#b5c2c0; background:white; }
+      .stage .preset-bar button[aria-pressed=true] { background:#e6f2ee; color:#133b32; box-shadow:inset 0 0 0 1px #35675a; border-color:#35675a; }
+      .trial { display:flex; align-items:center; flex-wrap:wrap; gap:.8rem 1.1rem; }
+      .trial .btn, dialog .btn { font:650 .96rem/1.45 system-ui,sans-serif; cursor:pointer; min-height:44px; }
+      .trial .btn, dialog button[type=submit] { background:#193934; border:1px solid #193934; }
+      .trial p { flex:1 1 15rem; }
+      .evidence { border-top:1px solid #d7ded4; padding-top:1rem; margin-top:1.2rem; }
+      #prompt { width:min(26rem,calc(100% - 1.75rem)); border:1px solid #c5cbd1; border-radius:.85rem; padding:clamp(1.05rem,4vw,1.6rem); color:#182532; overflow-wrap:anywhere; }
+      #prompt::backdrop { background:rgb(16 25 34 / 55%); }
+      #prompt .tag { border-left:4px solid #b62932; padding-left:.6rem; }
+      #prompt .actions { justify-content:flex-end; }
+      #prompt button[type=submit]:disabled { background:#e6e8eb; border-color:#e6e8eb; color:#4d5c63; cursor:default; }
+      #prompt-state { margin:.35rem 0 0; }
       @media (max-width: 720px) {
         .tool-box { padding:14px; }
         .field input, .field select { font-size:16px; }
         .preset-bar button { max-width:100%; }
         .btn { overflow-wrap:anywhere; }
+        #confirm .stage { line-height:1.45; }
+        .stage .preset-bar { display:grid; grid-template-columns:1fr 1fr; }
+        .stage .preset-bar button { padding:.5rem .15rem; min-height:44px; }
+        .stage .context { margin-bottom:.8rem; }
+        .trial { gap:.55rem; }
+        .trial .btn { width:100%; }
+        .evidence { margin-top:.85rem; padding-top:.8rem; }
       }
     </style>
   </head>
@@ -50,11 +83,12 @@
       </nav>
     </header>
     <main>
-      <span class="tag">Free Browser Utility · 100% Client-Side · Zero Telemetry</span>
-      <h1>Cloud Console Production Rule Tester</h1>
-      <p class="lead">Test a rule against sample text in your browser. Try a console example or enter a fictitious ID. This tool checks the text you supply and assumes you are on the selected console.</p>
+      <span class="tag">Prod Guard · Free browser demo</span>
+      <h1>Test a cloud account rule</h1>
+      <p class="lead">Use sample text to see when a production label appears. Or <a href="#confirm">try a confirmation prompt</a> before installing anything. This demo runs in your browser and assumes the selected console is open.</p>
+      <noscript><p class="disclosure">Turn on JavaScript for the local demo, or read the <a href="prod-guard.html#plans">feature comparison</a> and <a href="https://github.com/clearlinetools/cloud-console-safety-patterns/blob/main/examples/first-click.json">sample results</a>.</p></noscript>
 
-      <div class="tool-box">
+      <div class="tool-box" id="account" hidden>
         <div class="preset-bar">
           <button type="button" data-p="aws">AWS Hyphenated Account ID</button>
           <button type="button" data-p="gcp">GCP Project Query</button>
@@ -71,16 +105,63 @@
           </select>
         </div>
         <div class="field">
-          <label for="rule">Your Production Rule (Account ID, Project ID, or Substring)</label>
-          <input id="rule" type="text" maxlength="200" value="123456789012">
+          <label for="rule">Sample rule (account ID, project ID or text)</label>
+          <input id="rule" type="text" maxlength="200" autocomplete="off" spellcheck="false" value="123456789012">
         </div>
         <div class="field">
           <label for="sample">Sample Console URL or Header Text</label>
-          <input id="sample" type="text" value="Account ID: 1234-5678-9012 · https://us-east-1.console.aws.amazon.com/rds/home">
+          <input id="sample" type="text" autocomplete="off" spellcheck="false" value="Account ID: 1234-5678-9012 · https://us-east-1.console.aws.amazon.com/rds/home">
         </div>
         <div id="preview" role="status" class="banner-preview banner-prod"></div>
         <p id="detail" style="margin-top:10px;font-size:13px;color:#475569"></p>
       </div>
+
+      <section class="tool-box" id="confirm" aria-labelledby="confirm-title">
+        <div class="stage stage-head">
+          <span class="tag">Prod Guard · Practice only</span>
+          <h2 id="confirm-title">Which click asks for PROD?</h2>
+          <p>Try <strong>Delete bucket</strong>, then <strong>Save changes</strong>. This first-click demo has no connection to a cloud account.</p>
+        </div>
+        <div class="stage" id="static-example">
+          <p>On a matching account, a first click on <strong>Delete bucket</strong> asks for the label. <strong>Save changes</strong> receives no extra prompt. The live example requires JavaScript and a browser that supports dialogs.</p>
+          <p>Read the <a href="https://github.com/clearlinetools/cloud-console-safety-patterns/blob/main/examples/first-click.json">sample results</a> or <a href="prod-guard.html#plans">compare features</a>.</p>
+        </div>
+        <div class="stage" id="live-example" hidden>
+          <div class="context note"><strong id="trial-account"></strong><a href="#account">Edit rule</a></div>
+          <div class="field">
+            <label for="action-label">Sample button text</label>
+            <input id="action-label" type="text" value="Delete bucket" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">
+          </div>
+          <div class="preset-bar" role="group" aria-label="Sample button labels">
+            <button type="button" data-action="Delete bucket">Delete bucket</button>
+            <button type="button" data-action="Save changes">Save changes</button>
+            <button type="button" data-action="Terminate instances (2)">Terminate (2)</button>
+            <button type="button" data-action="Delete all selected database snapshots">Five words</button>
+          </div>
+          <div class="trial">
+            <button class="btn" id="simulate" type="button">Try this click</button>
+            <p class="note" id="trial-outcome" role="status" aria-atomic="true"></p>
+          </div>
+          <p class="evidence note">One AWS rule is free. Turn on typed confirmation in Chrome with the <a id="demo-plans" href="prod-guard.html#from-demo">$12 one-time license</a>.</p>
+          <p class="note">This check can miss actions. It uses short English labels. <a href="https://github.com/clearlinetools/cloud-console-safety-patterns/blob/main/examples/first-click.json" rel="noreferrer">See all 36 test cases</a>.</p>
+        </div>
+        <dialog id="prompt" aria-labelledby="prompt-title" aria-describedby="prompt-help" hidden>
+          <form method="dialog" autocomplete="off">
+            <span class="tag">Prod Guard · Practice only</span>
+            <h2 id="prompt-title">Confirm the sample click</h2>
+            <p id="prompt-help">Type <strong>PROD</strong> to finish the demo. No real action will run.</p>
+            <div class="field">
+              <label for="typed-label">Account label</label>
+              <input type="text" id="typed-label" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="40" autofocus>
+              <p class="note" id="prompt-state" role="status">Use capital letters.</p>
+            </div>
+            <div class="actions">
+              <button class="btn btn-sec" type="button" id="cancel-demo">Cancel</button>
+              <button class="btn" type="submit" id="confirm-demo" disabled>Confirm</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
 
       <div class="cta-box">
         <h2 id="plan-title">Use your rule in Chrome</h2>
@@ -110,6 +191,78 @@
         const sampleEl = document.getElementById("sample");
         const prevEl = document.getElementById("preview");
         const detEl = document.getElementById("detail");
+        const trial = document.getElementById("confirm");
+        const context = document.getElementById("trial-account");
+        const buttonText = document.getElementById("action-label");
+        const samples = trial.querySelectorAll("[data-action]");
+        const outcome = document.getElementById("trial-outcome");
+        const dialog = document.getElementById("prompt");
+        const typed = document.getElementById("typed-label");
+        const submit = document.getElementById("confirm-demo");
+        const state = document.getElementById("prompt-state");
+        let ruleMatches = false;
+
+        // A local first-click example, with no connection to the selected console.
+        function previewClick(clicked) {
+          const label = buttonText.value.trim().toLowerCase().replace(/\s+/g, " ");
+          const words = label.replace(/\([^)]*\)/g, " ").trim().split(/\s+/);
+          const verb = ["delete", "terminate", "destroy", "drop", "empty", "purge"].includes(words[0]);
+          const recognized = words.join(" ") === "remove" || (verb && words.length <= 4);
+          for (const sample of samples) {
+            sample.setAttribute("aria-pressed", String(sample.dataset.action === buttonText.value));
+          }
+          const result = clicked ? "Sample complete. " : "";
+          if (!ruleMatches) {
+            outcome.textContent = result + "No prompt. The sample rule does not match this page.";
+          } else if (!recognized) {
+            outcome.textContent = result + (verb && words.length > 4
+              ? "No prompt. This label exceeds the four-word limit. Try a shorter label."
+              : "No prompt. This button text is outside the supported labels.");
+          } else if (!clicked) {
+            outcome.textContent = "A prompt would appear. Type PROD or cancel.";
+          } else {
+            document.getElementById("prompt-title").textContent = "Confirm " + label;
+            typed.value = "";
+            submit.disabled = true;
+            state.textContent = "Use capital letters.";
+            dialog.showModal();
+          }
+        }
+
+        document.getElementById("account").hidden = false;
+        if (typeof dialog.showModal === "function") {
+          document.getElementById("static-example").hidden = true;
+          document.getElementById("live-example").hidden = false;
+          dialog.hidden = false;
+          for (const sample of samples) {
+            sample.addEventListener("click", () => {
+              buttonText.value = sample.dataset.action;
+              previewClick(false);
+            });
+          }
+          buttonText.addEventListener("input", () => previewClick(false));
+          document.getElementById("simulate").addEventListener("click", () => previewClick(true));
+          typed.addEventListener("input", () => {
+            submit.disabled = typed.value !== "PROD";
+            state.textContent = !submit.disabled ? "Exact match." : "Enter PROD exactly, including capitals.";
+          });
+          dialog.querySelector("form").addEventListener("submit", event => {
+            event.preventDefault();
+            if (typed.value === "PROD") dialog.close("confirmed");
+          });
+          document.getElementById("cancel-demo").addEventListener("click", () => dialog.close("cancelled"));
+          dialog.addEventListener("cancel", event => {
+            event.preventDefault();
+            dialog.close("cancelled");
+          });
+          dialog.addEventListener("close", () => {
+            outcome.textContent = dialog.returnValue === "confirmed"
+              ? "Exact match. The demo ends here. No cloud action was taken."
+              : "Cancelled. No cloud action was taken.";
+            typed.value = "";
+            submit.disabled = true;
+          });
+        }
 
         const plans = {
           aws: "Use one AWS rule for free. A $12 one-time license adds unlimited rules, more consoles and optional typed confirmation.",
@@ -132,6 +285,11 @@
             ? (normalizeDigits(sample).match(/(?<!\d)\d{12}(?!\d)/g) || []).includes(matchedText)
             : rule.length > 0 && sample.toLowerCase().includes(rule.toLowerCase());
 
+          ruleMatches = matched;
+          context.textContent = (provider === "aws" ? "AWS" : plans[provider])
+            + (matched ? " · Match · PROD" : " · No matching rule");
+          context.classList.toggle("missing", !matched);
+          previewClick(false);
           const paidConsole = provider !== "aws";
           document.getElementById("plan-title").textContent = matched
             ? (paidConsole ? plans[provider] + " requires a license" : "One AWS rule is free")
@@ -152,7 +310,9 @@
             ? "PRODUCTION (" + provider.toUpperCase() + ") — Matched: " + matchedText
             : "No production rule matched for " + provider.toUpperCase();
           detEl.textContent = matched
-            ? "On a matching page, Prod Guard shows your label. With a license, you can also turn on typed confirmation for supported actions."
+            ? (isId
+              ? "The complete ID appears in the sample. Check that it belongs to the active account."
+              : "Text rules match inside longer names. For example, prod also matches nonprod. Use a distinctive value.")
             : "A 12-digit ID must match in full. Spaces or hyphens between groups of four are optional. Other rules match part of the text, ignoring case.";
         }
 
