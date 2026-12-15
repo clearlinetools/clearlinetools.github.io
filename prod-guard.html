@@ -63,11 +63,11 @@
       <section>
         <h2>Try a rule before installing</h2>
         <p>Change one digit in a <a href="prod-guard-tester.html">sample AWS account</a> to see when the label appears. Then <a href="prod-guard-tester.html#confirm">try Delete bucket and Save changes</a> on a matching page. Only the first asks for the label. The demo runs in your browser and never connects to a cloud account.</p>
-        <p>Working in Cloudflare? <a href="blog/cloudflare-production-account.html">Compare built-in account settings and the optional label</a> before deciding whether you need a license.</p>
+        <p>Working in Azure or Cloudflare? <a href="blog/azure-cloudflare-delete-check.html">Practice a delete click</a> and compare the IDs in two tabs. You can also <a href="blog/cloudflare-production-account.html">review Cloudflare account settings</a> before deciding whether you need a license.</p>
       </section>
 
       <section id="plans">
-        <span id="from-home"></span><span id="from-tester"></span><span id="from-product"></span><span id="from-demo"></span>
+        <span id="from-home"></span><span id="from-tester"></span><span id="from-product"></span><span id="from-demo"></span><span id="from-cloud-guide"></span>
         <h2>Which version fits your work?</h2>
         <p>Only need an account color for your AWS team? Your administrator can set an <a href="https://docs.aws.amazon.com/awsconsolehelpdocs/latest/gsg/uxc.html" rel="noreferrer">AWS account color</a> for everyone. Prod Guard adds a personal reminder in your Chrome profile.</p>
         <p><strong>Working across accounts?</strong> A page can mention more than one account ID. When several rules match, 0.1.4 shows a count and gives priority to rules with confirmation on. <a href="support.html#overlap">See which rule wins</a> and always check the signed-in account in the console.</p>
@@ -130,6 +130,7 @@
           case "#from-home": url.searchParams.set("utm_content", "home"); break;
           case "#from-tester": url.searchParams.set("utm_content", "rule_tester"); break;
           case "#from-demo": url.searchParams.set("utm_content", "confirmation_demo"); break;
+          case "#from-cloud-guide": url.searchParams.set("utm_content", "cloud_delete_guide"); break;
           case "#from-product": url.searchParams.set("utm_content", "product_top"); break;
         }
         license.href = url.href;

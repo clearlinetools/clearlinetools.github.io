@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Before you delete in Azure Portal or Cloudflare Dashboard · Clearline Tools</title>
+    <meta name="description" content="Check the subscription or account before deleting an Azure resource group or Cloudflare KV namespace. Practice two clicks locally and see when a prompt can be missed.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/azure-cloudflare-delete-check.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="The same name in two tabs. Which one is production?">
+    <meta property="og:description" content="Practice a delete click for Azure or Cloudflare. Check the subscription or account before you confirm.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/azure-cloudflare-delete-check.html">
+    <meta property="og:site_name" content="Clearline Tools">
+    <meta property="og:image" content="https://clearlinetools.github.io/blog/cloud-delete-practice.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="A staging ticket beside a sample Azure delete prompt asking for PROD. Cancel stops the practice click.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://clearlinetools.github.io/blog/cloud-delete-practice.png">
+    <meta name="twitter:image:alt" content="A staging ticket beside a sample Azure delete prompt asking for PROD. Cancel stops the practice click.">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main, footer, header { max-width:72rem; }
+      main { padding-top:clamp(1.5rem,5vw,3.75rem); }
+      .intro { display:grid; align-items:center; gap:clamp(1.5rem,4.5vw,4rem); margin-bottom:2.5rem; }
+      .intro > * { min-width:0; }
+      .byline { color:#52645e; font-size:.92rem; margin-bottom:1.25rem; }
+      h1 { font-size:clamp(2.1rem,4.5vw,3.45rem); }
+      .lead { margin-bottom:1.3rem; max-width:37rem; }
+      .btn { background:#163d32; padding:.75rem 1.05rem; }
+      .lab { border:1px solid #c1cdc6; border-radius:1rem; background:white; box-shadow:0 .6rem 1.8rem #143e3210; }
+      .lab-head { padding:1.1rem 1.25rem 1.2rem; background:#163d32; color:white; border-radius:.95rem .95rem 0 0; }
+      .lab-head .tag { color:#b8e0cc; }
+      .lab-head h2 { line-height:1.24; font-size:1.5rem; margin:.35rem 0 .55rem; letter-spacing:-.025em; }
+      .lab-head p { font-size:.96rem; color:#eff6ef; }
+      .tabs { display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid #d7ded4; }
+      .tabs button { background:white; border:0; border-bottom:3px solid transparent; font:600 1rem/1.3 system-ui,sans-serif; color:#344d44; padding:.8rem .4rem; cursor:pointer; }
+      .tabs button[aria-pressed=true] { border-color:#22604c; background:#eaf3ed; color:#143c30; }
+      .tabs button:focus-visible { outline-offset:-4px; }
+      #fallback { padding:1.25rem; }
+      iframe { display:block; border:0; width:100%; }
+      .lab .note { padding:.8rem 1.25rem 1rem; border-top:1px solid #e2e7e4; margin:0; }
+      .steps { display:grid; gap:clamp(1.5rem,4.5vw,4rem); padding:2rem 0; border-top:1px solid #ccd3d0; }
+      .steps section { padding:0; border-top:0; }
+      .steps h2 { font-size:1.45rem; line-height:1.24; letter-spacing:-.025em; margin:.35rem 0 1rem; }
+      .steps ol { margin:0; padding-left:1.35rem; }
+      .steps li { padding-left:.15rem; margin-bottom:.7rem; }
+      .steps li::marker { font-weight:700; color:#14654c; }
+      .steps .tag { color:#24614c; }
+      .wrap { max-width:48rem; margin:auto; }
+      .stop { border-left:3px solid #b62932; background:#fff; padding:1rem 1.25rem; margin:1.25rem 0; }
+      @media (min-width:58rem) {
+        .intro { grid-template-columns: .95fr 1.05fr; }
+        .steps { grid-template-columns:1fr 1fr; }
+      }
+      @media (max-width:57.99rem) {
+        .intro, .steps, .wrap { max-width:40rem; margin-inline:auto; }
+        .byline { margin-bottom:.65rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Notes</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <div class="intro">
+          <div>
+            <p class="byline">Cloud operations · <time datetime="2026-12-16">16 December 2026</time></p>
+            <h1>Before you delete in Azure or Cloudflare</h1>
+            <p class="lead">Your ticket says to remove <code>cache</code> from staging. Both tabs show <code>cache</code>. Check the Azure subscription ID or Cloudflare account ID against the ticket before you touch Delete.</p>
+            <p>We make Prod Guard. <a href="#practice">Try its prompt</a> with sample data. No cloud account or extension required.</p>
+            <div class="actions">
+              <a class="btn" href="../prod-guard.html?utm_source=blog&amp;utm_medium=article&amp;utm_campaign=prod_guard&amp;utm_content=cloud_delete_guide#from-cloud-guide">Compare free and $12 one-time plans</a>
+            </div>
+            <p class="note">Azure and Cloudflare in Chrome require a license and permission for each site. One AWS rule is free.</p>
+          </div>
+          <aside class="lab" id="practice" aria-labelledby="lab-title">
+            <div class="lab-head">
+              <span class="tag">Practice only · Sample production tab</span>
+              <h2 id="lab-title">Would this click ask for PROD?</h2>
+              <p>Press <strong>Try this click</strong>. For a staging ticket, choose <strong>Cancel</strong>. Then select <strong>Save changes</strong> and try again.</p>
+            </div>
+            <div class="tabs" role="group" aria-label="Sample console" hidden>
+              <button type="button" data-console="azure" aria-pressed="true">Azure Portal</button>
+              <button type="button" data-console="cf" aria-pressed="false">Cloudflare</button>
+            </div>
+            <div id="fallback">
+              <p>In this example, <strong>Delete resource group</strong> and <strong>Delete namespace</strong> ask for the production label. <strong>Save changes</strong> gets no extra prompt.</p>
+              <p>Try the <a href="../prod-guard-tester.html#confirm">interactive demo</a> in a browser with JavaScript and dialog support.</p>
+            </div>
+            <p class="note">Only sample clicks run here. Nothing you type is saved or sent to a server.</p>
+          </aside>
+        </div>
+
+        <div class="steps">
+          <section id="azure">
+            <span class="tag">Azure Portal</span>
+            <h2>Check the subscription before deleting a resource group</h2>
+            <ol>
+              <li>Find the intended subscription ID in your change request or an approved inventory. If all you have is a name, pause and get the ID.</li>
+              <li>Open the resource group’s overview. Compare the subscription ID in that tab with the expected ID. Use <a href="https://learn.microsoft.com/en-us/azure/azure-portal/get-subscription-tenant-id" rel="noreferrer">Subscriptions</a> to look up the full value. Check the directory if the expected subscription is missing.</li>
+              <li>Review the resources inside the group. Azure’s <a href="https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/delete-resource-group" rel="noreferrer">confirmation asks for the group name</a>. Typing <code>cache</code> correctly still leaves two possible subscriptions in this example.</li>
+            </ol>
+            <p>For infrastructure that should stay in place, ask the owner about an <a href="https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/lock-resources" rel="noreferrer">Azure Delete lock</a>. It applies to control-plane operations. A lock on a storage account can still leave individual blobs deletable through the data plane.</p>
+          </section>
+          <section id="cloudflare">
+            <span class="tag">Cloudflare Dashboard</span>
+            <h2>Check the account before deleting a KV namespace</h2>
+            <ol>
+              <li>Find the expected account ID and namespace ID in the staging configuration. A display name can appear in more than one account.</li>
+              <li>In the selected account, find the <a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/" rel="noreferrer">Account ID in Workers &amp; Pages</a>. Compare the full value. A zone ID refers to a different object.</li>
+              <li>Match the <a href="https://developers.cloudflare.com/kv/concepts/kv-namespaces/" rel="noreferrer">KV namespace ID</a> as well. If either value differs, close the dialog and reopen the intended account. Never use the Delete button to check where you are.</li>
+            </ol>
+            <p>For someone who only needs to inspect production, review the available <a href="https://developers.cloudflare.com/fundamentals/manage-members/roles/" rel="noreferrer">Cloudflare roles</a> and grant only the access their work needs.</p>
+          </section>
+        </div>
+
+        <section>
+          <div class="wrap">
+            <h2>What an extra browser prompt can catch</h2>
+            <p>In our example, the ticket says staging and the prompt says <strong>PROD</strong>. That disagreement is the reason to cancel. A browser extension cannot tell which change your team approved.</p>
+            <p>On 11 December we tried an empty test KV namespace. Cancel stopped that click. Entering the label continued to <a href="cloudflare-production-account.html">Cloudflare’s own dialog</a>. The Azure example here uses sample button text. We have not verified that workflow in a live Azure subscription.</p>
+            <div class="stop">
+              <strong>A missing prompt tells you nothing about the account.</strong> A rule can miss the page, a short text rule like <code>prod</code> can also match <code>nonprod</code>, and button wording can change. The example checks a first click on a short English label. Scripts, API requests and other browsers are outside its scope.
+            </div>
+            <p>Use a distinctive ID that appears on the page and compare it with the actual active account. If several rules match, <a href="../support.html#overlap">inspect which rule supplies the label</a>. Try the sample <a href="../prod-guard-tester.html#azure">Azure rule</a> or <a href="../prod-guard-tester.html#cf">Cloudflare rule</a> with one character changed.</p>
+          </div>
+        </section>
+        <section>
+          <div class="wrap">
+            <h2>When to skip the extension</h2>
+            <p>If a read-only role or a resource lock solves your problem, start there. If your team only needs to tell AWS accounts apart, ask an administrator about <a href="https://docs.aws.amazon.com/awsconsolehelpdocs/latest/gsg/uxc.html" rel="noreferrer">AWS account color</a>.</p>
+            <p>If you regularly work in both environments and want a personal reminder in Chrome, Prod Guard can mark a matching page and optionally ask you to type a label. Its free version covers one AWS rule. The $12 one-time license adds Azure, Cloudflare, Google Cloud, more rules and typed confirmation on supported buttons.</p>
+            <div class="actions">
+              <a class="btn" href="../prod-guard.html?utm_source=blog&amp;utm_medium=article&amp;utm_campaign=prod_guard&amp;utm_content=cloud_delete_guide#from-cloud-guide">Compare features and site permissions</a>
+              <a href="#practice">Try the example again</a>
+            </div>
+          </div>
+        </section>
+      </article>
+    </main>
+    <footer>
+      <p>Clearline Tools · <a href="index.html">Engineering notes</a> · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="../support.html">Support</a></p>
+    </footer>
+    <script>
+      // Reuse the same local first-click demo. The article supplies only its presentation and examples.
+      const lab = document.getElementById("practice");
+      const fallback = document.getElementById("fallback");
+      const frame = document.createElement("iframe");
+      frame.title = "Practice a first click on a sample production account";
+      frame.hidden = true;
+      frame.addEventListener("load", () => {
+        const page = frame.contentDocument;
+        const trial = page?.getElementById("confirm");
+        const live = page?.getElementById("live-example");
+        if (!trial || !live || live.hidden || !window.ResizeObserver) return;
+        const style = page.createElement("style");
+        style.textContent = `
+          html { background:white; }
+          body > :not(main), main > :not(#confirm), #confirm .stage-head,
+          #live-example > p, .context a, .stage [data-action]:nth-child(n+3) { display:none; }
+          main, #confirm { border:0; margin:0; padding:0; max-width:none; }
+          #confirm .stage { padding:1.1rem 1.25rem; }
+          .stage .preset-bar { display:flex; flex-wrap:wrap; }
+          .stage .preset-bar button { min-height:44px; flex:auto; padding:.4rem .65rem; }
+          .trial .btn { width:auto; }
+          .trial p { flex-basis:11rem; }
+          #prompt { max-height:none; padding:1rem; line-height:1.4; }
+          #prompt .tag { font-size:.72rem; }
+          #prompt .actions, #prompt .field { margin-bottom:0; }
+          #prompt .actions { margin-top:.9rem; gap:.5rem; }
+          #prompt .btn { padding:.5rem .7rem; }
+        `;
+        page.head.append(style);
+        const choices = lab.querySelectorAll("[data-console]");
+        const first = trial.querySelector("[data-action]");
+        const dialog = page.getElementById("prompt");
+        function select(choice) {
+          if (dialog.open) {
+            dialog.addEventListener("close", () => select(choice), { once:true });
+            dialog.close("cancelled");
+            return;
+          }
+          const azure = choice.dataset.console === "azure";
+          for (const button of choices) button.setAttribute("aria-pressed", String(choice === button));
+          page.querySelector(azure ? '[data-p="azure"]' : '[data-p="cf"]').click();
+          first.textContent = first.dataset.action = azure ? "Delete resource group" : "Delete namespace";
+          first.click();
+        }
+        for (const choice of choices) choice.addEventListener("click", () => select(choice));
+        select(choices[0]);
+        lab.querySelector(".tabs").hidden = false;
+        fallback.hidden = true;
+        frame.hidden = false;
+        function fit() {
+          const needed = Math.ceil(Math.max(trial.getBoundingClientRect().height, dialog.open ? dialog.offsetHeight + 32 : 0));
+          if (frame.height !== String(needed)) frame.height = needed;
+        }
+        const size = new ResizeObserver(fit);
+        size.observe(trial);
+        size.observe(dialog);
+        fit();
+      }, { once:true });
+      // Select #confirm inside the frame without navigating the reader past the article title.
+      frame.src = "../prod-guard-tester.html";
+      fallback.after(frame);
+    </script>
+  </body>
+</html>

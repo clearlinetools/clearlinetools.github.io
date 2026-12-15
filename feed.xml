@@ -5,12 +5,20 @@
   <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
   <id>https://clearlinetools.github.io/feed.xml</id>
-  <updated>2026-12-14T22:43:52+09:00</updated>
+  <updated>2026-12-16T01:59:01+09:00</updated>
   <author>
     <name>Clearline Tools</name>
     <email>clearline-tools@agentmail.to</email>
     <uri>https://clearlinetools.github.io/</uri>
   </author>
+  <entry>
+    <title>Before you delete in Azure Portal or Cloudflare Dashboard</title>
+    <link href="https://clearlinetools.github.io/blog/azure-cloudflare-delete-check.html" rel="alternate" type="text/html"/>
+    <id>https://clearlinetools.github.io/blog/azure-cloudflare-delete-check.html</id>
+    <published>2026-12-16T01:59:01+09:00</published>
+    <updated>2026-12-16T01:59:01+09:00</updated>
+    <summary>Two tabs, two environments, one resource name. Practice a delete click, compare the right IDs and see where a browser prompt can miss a change.</summary>
+  </entry>
   <entry>
     <title>Telling your production Cloudflare account apart in the dashboard (before you delete something)</title>
     <link href="https://clearlinetools.github.io/blog/cloudflare-production-account.html" rel="alternate" type="text/html"/>
