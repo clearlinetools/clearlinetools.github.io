@@ -1,0 +1,9 @@
+case	caller	change	target	old_ref	new_ref	unknown	missing	affected	short	ancestor_check	caller_committed_at	old_last_edit	new_last_edit
+H01	attaform/Attaform	07a1f02d292181571f5dabfc61ed894578eeb095	actions/setup-node	v5	v6	always-auth	-	1	1	1	2026-04-24T19:01:15Z	2025-09-03T01:31:16Z	2026-01-13T16:46:12Z
+H02	derogab/llm-proxy	0e6fb266ce86421bad214fefc67a7095240e0891	actions/setup-node	v5	v6	always-auth	-	1	1	0	2025-11-01T02:20:35Z	2025-09-03T01:31:16Z	2026-01-13T16:46:12Z
+H03	conduit-obs/conduit-agent	278830d863535ecae09a6da7a583b876495028a6	actions/setup-node	v4	v6	-	-	0	0	0	2026-06-16T12:03:22Z	2025-04-02T15:49:47Z	2026-01-13T16:46:12Z
+H04	ApostolosBenisis/jest-performance-matchers	b8e73ffb1b6aeb0321f0388884c3486c85a461bc	actions/setup-node	v4	v6	-	-	0	0	0	2026-04-05T15:48:39Z	2025-04-02T15:49:47Z	2026-01-13T16:46:12Z
+H05	folio-org/platform-lsp	a200c72c79d153b53a306eb40888114944599c3b	actions/setup-node	v4	v6	-	-	0	0	0	2026-05-14T21:24:01Z	2025-04-02T15:49:47Z	2026-01-13T16:46:12Z
+H06	yokawasa/postman-cli-completion	fa518731c670033c9bab50ad31da57f57e8d7bce	actions/setup-node	v4	v6	-	-	0	0	0	2026-07-01T20:49:56Z	2025-04-02T15:49:47Z	2026-01-13T16:46:12Z
+H07	copperline-labs/rendex-n8n	663cb24f4cdd3e90cc80f5e06cffc9619051efbe	actions/setup-node	v4	v6	-	-	0	0	0	2026-04-27T23:26:19Z	2025-04-02T15:49:47Z	2026-01-13T16:46:12Z
+H08	finlaysonstudio/jaypie	7e63e0793eeca9ae7b2b9ca071e5e15aa6c5c93a	actions/setup-node	v4	v6	always-auth	-	1	1	1	2026-03-21T14:08:05Z	2025-04-02T15:49:47Z	2026-01-13T16:46:12Z

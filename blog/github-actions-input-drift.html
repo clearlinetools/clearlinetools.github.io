@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>When a GitHub Actions update drops an input name · Clearline Tools</title>
+    <meta name="description" content="How 30 public GitHub Actions updates exposed missing inputs, stale keys and one trap in replaying mutable tags.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/github-actions-input-drift.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="When a GitHub Actions update drops an input name">
+    <meta property="og:description" content="How 30 public GitHub Actions updates exposed missing inputs, stale keys and one trap in replaying mutable tags.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/github-actions-input-drift.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-21">21 December 2026</time> · GitHub Actions · YAML</span>
+        <h1>When a GitHub Actions update drops an input name</h1>
+<p><em>AI disclosure. We used AI to write this article and the comparison code. We ran the checks against public, commit-pinned YAML files. The code and data manifest are available in the <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/gha-inputs">MIT-licensed benchmark</a>.</em></p>
+<p>A release workflow passes <code>nuget</code> to another repository. The next version of the remote workflow drops that input. The caller still parses as YAML. The release job still has a <code>uses</code> line. What changed is the agreement between two files in different repositories.</p>
+<p>That happened in <a href="https://github.com/ptr727/ESPHome-Config/commit/92632da1a2603d9ba5add6e6de39c00b154f783f">a public update</a>. Compare the <a href="https://github.com/ptr727/ProjectTemplate/blob/f3b4cc98654878e63ebfe21b68b8516b7bb46469/.github/workflows/build-release-task.yml">earlier declaration</a> with the <a href="https://github.com/ptr727/ProjectTemplate/blob/a9afa1d0f56e0160b65baf70ae64a9b6122e8405/.github/workflows/build-release-task.yml">next one</a>. The <a href="https://github.com/ptr727/ESPHome-Config/pull/133">follow-up</a> fixed the caller.</p>
+<h2>A tiny check with two different meanings</h2>
+<p>Here is a shortened, anonymized version of the relevant parts. The snippets leave out the rest of the jobs.</p>
+<pre tabindex="0"><code class="language-yaml"># Caller
+jobs:
+  release:
+    uses: org/ci/.github/workflows/ci.yml@v2
+    with:
+      branch: main
+      nuget: true
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># Target
+on:
+  workflow_call:
+    inputs:
+      branch:
+        type: string
+        required: true
+</code></pre>
+<p>The caller supplies two names. The new workflow accepts one. <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_callinputs">GitHub documents an error for an undeclared reusable-workflow input</a>.</p>
+<p>For an action invoked from a step, the inputs live at the top level of <code>action.yml</code>. The consequences differ. <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax#inputs">An action's required flag alone does not force a failure</a>. A useful review comment can point to the mismatch and leave the runtime verdict open.</p>
+<h2>Compare both sides of the update</h2>
+<p>We counted a name when the caller supplied an undeclared key or omitted a required key with no default. This small Python function illustrates the rule after parsing the YAML with PyYAML's BaseLoader.</p>
+<pre tabindex="0"><code class="language-python">def mismatches(call, inputs):
+    sent = set(call.get(&quot;with&quot;) or {})
+    required = {
+        key for key, spec in inputs.items()
+        if spec and spec.get(&quot;required&quot;) == &quot;true&quot; and &quot;default&quot; not in spec
+    }
+    return ({(&quot;unknown&quot;, key) for key in sent - inputs.keys()}
+            | {(&quot;missing&quot;, key) for key in required - sent})
+
+before = mismatches({&quot;with&quot;: {&quot;nuget&quot;: &quot;true&quot;}}, {&quot;nuget&quot;: {}})
+after = mismatches({&quot;with&quot;: {&quot;nuget&quot;: &quot;true&quot;}}, {})
+assert after - before == {(&quot;unknown&quot;, &quot;nuget&quot;)}
+</code></pre>
+<p>A job-level call uses <code>on.workflow_call.inputs</code>. A step-level call uses <code>inputs</code>. Match each call to the right definition before comparing. Subtracting the old set keeps a pre-existing warning out of the update report. Reading the caller on both sides also matters. A maintainer may have updated the call and the definition in the same change.</p>
+<h2>What 30 public updates showed</h2>
+<p>We selected 30 caller repositories. Seventeen updates introduced unknown keys, three omitted a newly required input, and ten kept the checked names aligned. A pair counted once even if several steps passed the same stale key.</p>
+<table>
+<caption>Input names only, with network access disabled</caption>
+<thead>
+<tr>
+<th scope="col">Offline comparison</th>
+<th scope="col" style="text-align:right">Found out of 20</th>
+<th scope="col" style="text-align:right">False alerts out of 10</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PyYAML 6.0.1 with a 27-line script</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>actionlint 1.7.12</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>arbitre 3.1.0</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>zizmor 1.33.1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>poutine 1.1.7</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+</tbody>
+</table>
+<p>The script implements the same rule we used to label the cases. We developed it with the examples in view. The count shows how little code this narrow comparison needed once the definitions were available. The Python check compares names exactly. A <a href="https://github.com/actions/runner/blob/55f52e57985ab40b2bce0e5747564787525abaae/src/Runner.Worker/ActionRunner.cs#L168-L205">GitHub Actions runner</a> can accept capitalization differences for action inputs. We supplied both versions of each file, disabled network access, and counted only diagnostics about the relevant inputs. A linter may rely on its own registry instead of reading a neighboring definition. These counts say nothing about security coverage.</p>
+<p>One detail changed the comparison. A cold run of <code>ghalint exp validate-input</code> needed online lookups. After we put the targets in its own cache and supplied lock data for tags, ghalint found all 20 and flagged two controls. The two extra warnings about <code>github-token</code> were present in the old versions too. Subtract them and that run also scores 20 with zero false alerts.</p>
+<p>The sample is concentrated. The 20 affected cases span eight upstream families, and all three missing-input cases involve <code>distribution</code> in setup-java. Only two of the 30 pairs used reusable workflows. We did not run the workflows or measure outages.</p>
+<h2>The tag that changed the answer</h2>
+<p>In a separate set of eight setup-node upgrades, a caller moved to <code>@v6</code> on November 1, 2025. The <a href="https://github.com/actions/setup-node/blob/2028fbc5c25fe9cf00d9f06a71cc4710d4507903/action.yml">definition in the history before that update</a> accepted <code>always-auth</code>. The <a href="https://github.com/actions/setup-node/blob/249970729cb0ef3589644e2896645e5dc5ba9c38/action.yml">later snapshot</a> did not. Resolving the tag while investigating the old update would flag a problem that the earlier file did not have.</p>
+<p>A dated ancestor cannot prove which commit a moving tag pointed at that day. We excluded that case from claims about the original update. The main 30 results stayed the same when we repeated the comparison with the earlier definitions.</p>
+<h2>Reproduce the comparison</h2>
+<p>From a checkout of the <a href="https://github.com/clearlinetools/clearlinetools.github.io">source repository</a>, in a fresh Python 3.12 environment, run these commands.</p>
+<pre tabindex="0"><code class="language-sh">cd benchmarks/gha-inputs
+python -m pip install PyYAML==6.0.1
+work=$(mktemp -d)
+python -B replay.py &quot;$work/current&quot; --fetch
+python -B replay.py &quot;$work/earlier&quot; --ancestors --fetch
+python -B verify.py &quot;$work/current&quot; &quot;$work/earlier&quot;
+</code></pre>
+<p>The fetch step verifies file hashes. The verifier replays the Python check and recounts the recorded tool columns. The <a href="https://github.com/clearlinetools/clearlinetools.github.io/blob/main/benchmarks/gha-inputs/README.md">method and exact CLI arguments</a> cover independent reruns.</p>
+<p>If you review a version bump, save the resolved target commit alongside each caller revision. That small piece of evidence lets a future reviewer distinguish an incompatibility introduced by the update from a definition that changed months later.</p>
+
+      </article>
+      <aside><a href="../gha-contract-guard-lab.html">Try the examples in the free offline input checker</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>
