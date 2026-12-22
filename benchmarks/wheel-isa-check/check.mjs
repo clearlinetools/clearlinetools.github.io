@@ -8,7 +8,7 @@
 const ELF_MAGIC = [0x7f, 0x45, 0x4c, 0x46];
 const EM_X86_64 = 62;
 const SHT_DYNSYM = 11;
-const SHT_GNU_VERNEED = 0x6fffffff;
+const SHT_GNU_VERNEED = 0x6ffffffe;
 const STT_GNU_IFUNC = 10;
 
 const SIBLING_RE = /[_-](?:avx(?:2|512)?|sse\d+)(?=\.)/i;

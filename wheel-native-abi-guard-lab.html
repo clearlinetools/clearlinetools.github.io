@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nGLqga4JCbBF1DzpcfkxYyJaQpBiXkj2xXlBpL3qqgA='; style-src 'sha256-rbF5PEdWyDzIblIu+w6MjyuqqDDR3EkmSxuvrl2rCD0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ok8QqKzmLaS14E9AjeczafwbRXRnGQdf4+xNJ9n9/10='; style-src 'sha256-rbF5PEdWyDzIblIu+w6MjyuqqDDR3EkmSxuvrl2rCD0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux x86-64 Python wheel SIGILL &amp; AVX checker · Clearline Tools</title>
@@ -215,7 +215,7 @@ footer span{font-weight:700;margin-right:auto}
 const ELF_MAGIC = [0x7f, 0x45, 0x4c, 0x46];
 const EM_X86_64 = 62;
 const SHT_DYNSYM = 11;
-const SHT_GNU_VERNEED = 0x6fffffff;
+const SHT_GNU_VERNEED = 0x6ffffffe;
 const STT_GNU_IFUNC = 10;
 
 const SIBLING_RE = /[_-](?:avx(?:2|512)?|sse\d+)(?=\.)/i;
@@ -721,7 +721,7 @@ function buildSynthElf({ textBytes, ifunc = false, glibc = ["GLIBC_2.17"] }) {
   writeSh(1, shstr.indexOf(".text"), 1, textOff, textBytes.length, 0, 0);
   writeSh(2, shstr.indexOf(".dynsym"), 11, dynsymOff, dynsymBytes.length, 3, 24);
   writeSh(3, shstr.indexOf(".dynstr"), 3, dynstrOff, dynstrBytes.length, 0, 0);
-  writeSh(4, shstr.indexOf(".gnu.version_r"), 0x6fffffff, verneedOff, verneedBytes.length, 3, 0);
+  writeSh(4, shstr.indexOf(".gnu.version_r"), 0x6ffffffe, verneedOff, verneedBytes.length, 3, 0);
   writeSh(5, shstr.indexOf(".shstrtab"), 3, shstrOff, shstrBytes.length, 0, 0);
   return out;
 }
