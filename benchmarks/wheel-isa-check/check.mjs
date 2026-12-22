@@ -301,7 +301,7 @@ export function analyzeElf64(filename, bytes) {
     reason = `Widespread VEX/EVEX vector encoding (${Math.round(stats.modernRatio * 100)}% modern across ${stats.dominantRegions}/${stats.activeRegions} active 4 KiB regions) — high risk of SIGILL on x86-64-v2 CPUs.`;
   } else if (unguardedEvex) {
     status = 'warning';
-    reason = `Localized AVX-512 (EVEX) instructions (${stats.evexTotal}) found without detected CPUID/XGETBV/IFUNC guards — inspect initialization path (similar to ipctk 1.6.1).`;
+    reason = `Localized AVX-512 (EVEX) instructions (${stats.evexTotal}) found without detected CPUID/XGETBV/IFUNC guards — inspect initialization path (informational raw-byte scan; verify with objdump/QEMU because large multi-arch wheels can trigger false notices).`;
   } else if (stats.modernTotal > 0 && hasRuntimeDispatch) {
     status = 'clean';
     reason = `Contains AVX/AVX-512 instructions (${stats.modernTotal}) alongside legacy SSE (${stats.legacyTotal}) and runtime dispatch signals (CPUID=${stats.cpuidCount}, XGETBV=${stats.xgetbvCount}, IFUNC=${parsed.ifuncCount}).`;

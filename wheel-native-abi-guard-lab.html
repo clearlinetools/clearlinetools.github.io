@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ok8QqKzmLaS14E9AjeczafwbRXRnGQdf4+xNJ9n9/10='; style-src 'sha256-rbF5PEdWyDzIblIu+w6MjyuqqDDR3EkmSxuvrl2rCD0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2QsFbLAcHJ63Q3joU+BpedB3vu3HXCppImjyxMpShp8='; style-src 'sha256-rbF5PEdWyDzIblIu+w6MjyuqqDDR3EkmSxuvrl2rCD0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux x86-64 Python wheel SIGILL &amp; AVX checker · Clearline Tools</title>
@@ -197,7 +197,7 @@ footer span{font-weight:700;margin-right:auto}
       </tbody>
     </table>
     <p><strong>Important caveats:</strong> <code>auditwheel</code> checks GNU properties and manylinux tags, not whether compiled code executes unguarded AVX. <code>elfx86exts</code> reports instruction presence accurately, so using it as a binary ship/no-ship gate flags every runtime-dispatched fat wheel (10/10 false alerts). The 90% objdump threshold was selected after observing the initial 75% run; leave-one-project-out cross-validation scored 17/20 detected and 1/10 false alert—identical to the 107-line prototype.</p>
-    <p>Localized unguarded AVX-512 inside mostly baseline binaries (such as <code>ipctk 1.6.1</code>) remains hard for pure ratio thresholds. The browser preview adds a separate warning when EVEX instructions appear without CPUID/XGETBV/IFUNC dispatch signals, while keeping the benchmark table grounded strictly in the offline Python measurements.</p>
+    <p>On the same 30 unmodified PyPI wheels, the browser/CLI engine's <code>flagged</code> rule scored <strong>17/20 SIGILL detected and 0/10 safe wheels flagged</strong> (missing 3 <code>ipctk 1.6.1</code> wheels whose modern ratio was ~78%, just below the 80% threshold). Its separate raw-byte EVEX <code>warning</code> is informational only—it did not catch <code>ipctk 1.6.1</code> and emitted false warnings on 5/10 large multi-arch wheels (NumPy, OpenCV, PyArrow, RapidFuzz, SciPy).</p>
     <a class="more" href="blog/python-wheel-sigill-avx-check.html">Read the 30-wheel study and reproduce the benchmark <span aria-hidden="true">→</span></a>
   </section>
 </main>
@@ -506,7 +506,7 @@ function analyzeElf64(filename, bytes) {
     reason = `Widespread VEX/EVEX vector encoding (${Math.round(stats.modernRatio * 100)}% modern across ${stats.dominantRegions}/${stats.activeRegions} active 4 KiB regions) — high risk of SIGILL on x86-64-v2 CPUs.`;
   } else if (unguardedEvex) {
     status = 'warning';
-    reason = `Localized AVX-512 (EVEX) instructions (${stats.evexTotal}) found without detected CPUID/XGETBV/IFUNC guards — inspect initialization path (similar to ipctk 1.6.1).`;
+    reason = `Localized AVX-512 (EVEX) instructions (${stats.evexTotal}) found without detected CPUID/XGETBV/IFUNC guards — inspect initialization path (informational raw-byte scan; verify with objdump/QEMU because large multi-arch wheels can trigger false notices).`;
   } else if (stats.modernTotal > 0 && hasRuntimeDispatch) {
     status = 'clean';
     reason = `Contains AVX/AVX-512 instructions (${stats.modernTotal}) alongside legacy SSE (${stats.legacyTotal}) and runtime dispatch signals (CPUID=${stats.cpuidCount}, XGETBV=${stats.xgetbvCount}, IFUNC=${parsed.ifuncCount}).`;
@@ -816,7 +816,7 @@ function buildExamplePayload(key) {
     return {
       name: "demo_geom-1.6.1-cp312-cp312-manylinux_2_28_x86_64.whl",
       bytes: buildSynthZip([{ name: "demo_geom/_geom.cpython-312-x86_64-linux-gnu.so", data: elf }]),
-      note: "Synthetic example modeled on L032 ipctk 1.6.1: mostly legacy SSE, but 12 localized EVEX (AVX-512) instructions appear with zero detected CPUID/XGETBV/IFUNC dispatch."
+      note: "Synthetic example of localized EVEX (AVX-512) bytes inside a mostly legacy-SSE binary with no detected CPUID/XGETBV/IFUNC signals. Note: on real ipctk 1.6.1 wheels (~78% VEX), this heuristic returns clean; EVEX notices are informational only."
     };
   }
   if (key === "sibling") {
