@@ -46,6 +46,7 @@ FINDINGS: dict[str, tuple[str, str]] = {
     "unauthorized_script": ("6.4.3", "This script is in the page but not on the allowlist."),
     "unauthorized_dynamic_script": ("6.4.3", "This script was requested at runtime, has no matching tag in the served HTML, and is not on the allowlist."),
     "unauthorized_inline_script": ("6.4.3", "The SHA-384 of this inline script is not on the allowlist."),
+    "unauthorized_frame": ("6.4.3", "This cross-origin frame is embedded in the page and its URL is not on the allowlist. Scripts inside it are listed under the frame."),
     "missing_sri": ("6.4.3", "The script tag has no usable integrity attribute. Add SRI, or document another integrity method if the provider changes this file in place."),
     "sri_hash_mismatch": ("6.4.3", "The captured body does not match the integrity attribute. Browsers refuse to run such a script; check the file and how the HAR was recorded."),
     "header_removed_11_6_1": ("11.6.1", "A security header in the baseline is missing now."),
@@ -55,6 +56,7 @@ FINDINGS: dict[str, tuple[str, str]] = {
     "script_removed_11_6_1": ("11.6.1", "This script is in the baseline but not in the current capture. Confirm the change, or that both captures cover the same steps."),
     "inline_script_changed_11_6_1": ("11.6.1", "This inline script is not in the baseline. Per-request data inside the script also causes this."),
     "inline_script_removed_11_6_1": ("11.6.1", "An inline script from the baseline is no longer present."),
+    "new_frame_origin_11_6_1": ("11.6.1", "A cross-origin frame from this origin is embedded now, and the baseline has no frame from that origin."),
 }
 
 # Notices never fail the check. True marks a check that could not run on this input.
@@ -71,6 +73,10 @@ NOTICES: dict[str, tuple[bool, str]] = {
     "header_added": (False, "This security header is new since the baseline."),
     "meta_csp_changed": (False, "The CSP in the HTML meta tag differs from the baseline."),
     "csp_unsafe_inline_ignored": (False, "'unsafe-inline' is present, but browsers that support nonces or hashes ignore it here."),
+    "page_not_selected": (True, "The HAR has more than one top-level page and no page URL was given. Only the first page was checked; select the payment page (--page-url in the CLI)."),
+    "script_body_transcoded": (True, "The HAR stores this script as decoded text that cannot be turned back into the bytes the server sent (legacy charset or replaced characters). The integrity attribute was not compared, and the listed SHA-384 is of the decoded text."),
+    "cross_origin_frame": (False, "Scripts inside this cross-origin frame are listed for the inventory. They are not checked for SRI or compared with the baseline; that evidence comes from the frame's provider."),
+    "script_query_changed": (False, "Only the query string of this script URL changed since the baseline. The body has the same SHA-384."),
     "csp_nonce_reused": (False, "Baseline and current use the same CSP nonce. Two separate page loads should have different nonces."),
 }
 
@@ -120,15 +126,71 @@ def _parse_integrity(value: str) -> list[str] | None:
     return None
 
 
-def _integrity_matches(expected: list[str], body: bytes) -> bool:
+def _integrity_match(expected: list[str], candidates: list[bytes]) -> bytes | None:
+    """The first candidate byte string that satisfies the integrity attribute."""
     algorithm = expected[0].split("-", 1)[0]
-    # HAR writers drop a leading byte-order mark when they decode the body to text.
-    return sri_hash(body, algorithm) in expected or sri_hash(b"\xef\xbb\xbf" + body, algorithm) in expected
+    return next((c for c in candidates if sri_hash(c, algorithm) in expected), None)
+
+
+# ---------- Text bodies ----------
+# A HAR stores text bodies as decoded text, but SRI covers the bytes on the wire. These helpers rebuild
+# the bytes where that is certain, and say so where it is not.
+
+BOM = b"\xef\xbb\xbf"
+W1252_HIGH = "\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178"
+W1252_ENCODE = {ord(c): 0x80 + i for i, c in enumerate(W1252_HIGH)}
+W1252_LABELS = {"iso-8859-1", "iso8859-1", "iso_8859-1", "latin1", "l1", "windows-1252", "cp1252", "x-cp1252", "us-ascii", "ascii", "ansi_x3.4-1968"}
+UTF8_LABELS = {"", "utf-8", "utf8", "unicode-1-1-utf-8", "x-unicode20utf8"}
+CHARSET_RE = re.compile(r"""charset[\t\n\f\r ]*=[\t\n\f\r ]*["']?([^"';,\t\n\f\r ]*)""", re.IGNORECASE | re.ASCII)
+
+
+def _windows_1252(value: str) -> bytes | None:
+    """Bytes a browser would have decoded to this text as windows-1252 (its reading of iso-8859-1)."""
+    out = bytearray()
+    for ch in value:
+        code = ord(ch)
+        if code >= 0x80:
+            code = W1252_ENCODE.get(code, code if 0xA0 <= code <= 0xFF else -1)
+            if code < 0:
+                return None
+        out.append(code)
+    return bytes(out)
+
+
+def _charset(*values: str) -> str:
+    for value in values:
+        m = CHARSET_RE.search(value)
+        if m:
+            return _lower(m.group(1))
+    return ""
+
+
+class Body(NamedTuple):
+    data: bytes  # Best reading of the bytes on the wire.
+    others: tuple[bytes, ...]  # Other byte strings the same HAR text can stand for.
+    lossy: bool  # True when the original bytes cannot be rebuilt from the HAR text.
+
+    def candidates(self) -> list[bytes]:
+        return [self.data, *self.others]
+
+
+def _text_body(value: str, charset: str) -> Body:
+    utf8 = _utf8(value)
+    if value.isascii():
+        return Body(utf8, (BOM + utf8,), False)  # HAR writers drop a leading byte-order mark.
+    legacy = _windows_1252(value)
+    if charset in W1252_LABELS:
+        return Body(utf8, (), True) if legacy is None else Body(legacy, (utf8, BOM + utf8), False)
+    if charset in UTF8_LABELS:
+        others = (BOM + utf8,) + ((legacy,) if legacy is not None and not charset else ())
+        return Body(utf8, others, "\ufffd" in value)
+    return Body(utf8, (BOM + utf8,), True)
 
 
 # ---------- URLs ----------
 
 NO_PAGE = "http://page.invalid/"
+ORIGIN_RE = re.compile(r"(https?://)(?:[^/?#@]*@)?([^/?#]+)")
 SCHEME_RE = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*):")
 DEFAULT_PORT = {"http": "80", "https": "443"}
 FORBIDDEN_HOST_RE = re.compile(r"[\x00-\x20\x7f#/:<>?@\[\\\]^|%]")
@@ -198,6 +260,12 @@ def _resolve_url(raw: str, base: str = "") -> str:
             segments.append("")
     path = urllib.parse.quote(_utf8("/" + "/".join(segments)), safe=PATH_SAFE)
     return f"{scheme}://{netloc}{path}{mark}{urllib.parse.quote(_utf8(query), safe=QUERY_SAFE)}"
+
+
+def _origin(url: str) -> str:
+    """scheme://host[:port] of a normalized http(s) URL, or "" for anything else."""
+    m = ORIGIN_RE.match(url)
+    return m.group(1) + m.group(2) if m else ""
 
 
 def _display_url(url: str) -> str:
@@ -493,7 +561,9 @@ class Entry(NamedTuple):
     status: int
     redirect: str
     headers: dict[str, str]
-    body: bytes | None
+    body: Body | None
+    referer: str
+    dest: str
 
     def is_redirect(self) -> bool:
         return 300 <= self.status < 400 and self.status != 304
@@ -521,6 +591,15 @@ class Script(NamedTuple):
     mismatch: bool
 
 
+class Frame(NamedTuple):
+    url: str
+    sha384: str
+    inside: list[tuple[str, str, str]]  # (URL, kind, observed hash) of what was requested from inside the frame
+
+
+FRAME_DESTS = {"iframe", "frame", "embed", "object", "fencedframe"}
+
+
 class Capture:
     def __init__(self) -> None:
         self.type = "html"
@@ -528,31 +607,33 @@ class Capture:
         self.headers: dict[str, str] | None = None
         self.html: str | None = None
         self.scripts: list[Script] = []
+        self.frames: list[Frame] = []
         self.inline: list[str] = []
         self.meta_csp: list[str] = []
         self.notices: list[tuple[str, str]] = []
 
 
-def _body_bytes(content: dict[str, Any]) -> bytes | None:
+def _body_bytes(content: dict[str, Any], charset: str = "") -> Body | None:
     value = content.get("text")
     if not isinstance(value, str) or value == "":
         return None  # Unavailable, not an empty script.
     if _lower(_text(content.get("encoding"))) != "base64":
-        return _utf8(value)
+        return _text_body(value, charset)
     compact = WS_RE.sub("", value)
     if len(compact) % 4 == 0:
         compact = re.sub(r"={1,2}\Z", "", compact)
     if "=" in compact or len(compact) % 4 == 1:
         return None
     try:
-        return base64.b64decode(compact + "=" * (-len(compact) % 4), validate=True) or None
+        raw = base64.b64decode(compact + "=" * (-len(compact) % 4), validate=True)
     except (binascii.Error, ValueError):
         return None
+    return Body(raw, (), False) if raw else None
 
 
-def _header_map(response: dict[str, Any]) -> dict[str, str]:
+def _header_map(message: dict[str, Any]) -> dict[str, str]:
     result: dict[str, str] = {}
-    headers = response.get("headers")
+    headers = message.get("headers")
     for h in headers if isinstance(headers, list) else []:
         if not isinstance(h, dict) or not isinstance(h.get("name"), str) or not isinstance(h.get("value"), str):
             continue
@@ -579,14 +660,18 @@ def _read_entries(har: Any) -> list[Entry]:
         content = content if isinstance(content, dict) else {}
         status = response.get("status")
         whole = type(status) is int or (type(status) is float and status.is_integer())
+        headers, sent = _header_map(response), _header_map(request)
+        mime = _text(content.get("mimeType"))
         result.append(Entry(
             url=_resolve_url(request["url"]),
             type=_lower(_text(e.get("_resourceType"))),
-            mime=_lower(_text(content.get("mimeType"))),
+            mime=_lower(mime),
             status=int(status) if whole else 0,
             redirect=_text(response.get("redirectURL")),
-            headers=_header_map(response),
-            body=_body_bytes(content),
+            headers=headers,
+            body=_body_bytes(content, _charset(headers.get("content-type", ""), mime)),
+            referer=sent.get("referer", ""),
+            dest=_lower(sent.get("sec-fetch-dest", "")),
         ))
     return result
 
@@ -596,6 +681,8 @@ def _load_capture(source: str, page_url: str) -> Capture:
     first = raw.lstrip(WS)[:1]
     cap = Capture()
     entries: list[Entry] = []
+    frame_docs: dict[str, Frame] = {}  # frame document URL -> frame
+    frame_by_origin: dict[str, str] = {}  # origin -> first frame document URL from that origin
     if first == "{":
         try:
             har = _load_json(raw)
@@ -604,7 +691,9 @@ def _load_capture(source: str, page_url: str) -> Capture:
         entries = _read_entries(har)
         documents = [e for e in entries if e.is_document() and e.is_loaded()]
         wanted = _resolve_url(page_url) if page_url else ""
-        doc = next((e for e in documents if not wanted or e.url == wanted), None)
+        # A frame is never the payment page itself unless it is asked for by URL.
+        tops = [e for e in documents if e.dest not in FRAME_DESTS] or documents
+        doc = next((e for e in documents if e.url == wanted), None) if wanted else next(iter(tops), None)
         if not doc:
             raise InputError(
                 f"no loaded HTML document for {wanted} in the HAR." if wanted
@@ -614,10 +703,28 @@ def _load_capture(source: str, page_url: str) -> Capture:
         cap.page_url = doc.url
         cap.headers = doc.headers
         if doc.body is not None:
-            html = doc.body.decode("utf-8", "replace")
+            html = doc.body.data.decode("utf-8", "replace")
             cap.html = html[1:] if html.startswith("\ufeff") else html
-        if len({e.url for e in documents}) > 1:
+        # Cross-origin frames, where the request says it was a frame navigation (Sec-Fetch-Dest).
+        page_origin = _origin(doc.url)
+        nested: set[str] = set()
+        for e in documents:
+            origin = _origin(e.url)
+            if e.dest not in FRAME_DESTS or not origin or origin == page_origin or e.url == doc.url or e.url in frame_docs or e.url in nested:
+                continue
+            sha384 = sri_hash(e.body.data) if e.body else ""
+            parent = frame_by_origin.get(_origin(_resolve_url(e.referer)) if e.referer else "", "")
+            if parent:  # A frame inside a cross-origin frame belongs to that frame.
+                nested.add(e.url)
+                frame_docs[parent].inside.append((e.url, "frame_document", sha384))
+            else:
+                frame_docs[e.url] = Frame(e.url, sha384, [])
+            frame_by_origin.setdefault(origin, parent or e.url)
+        other = {e.url for e in documents if e.url != doc.url and e.url not in frame_docs and e.url not in nested}
+        if other:
             cap.notices.append(("multiple_documents", doc.url))
+        if not wanted and any(e.dest == "document" and e.url in other for e in documents) and doc.dest == "document":
+            cap.notices.append(("page_not_selected", doc.url))
         if cap.html is None:
             cap.notices.append(("document_body_not_captured", doc.url))
     elif first == "<":
@@ -635,7 +742,7 @@ def _load_capture(source: str, page_url: str) -> Capture:
     for src, integrity in page.external:
         tags.setdefault(_resolve_url(src, base), []).append(integrity)
 
-    rows: dict[str, dict[str, bytes | None]] = {}  # URL -> {observed hash: body}
+    rows: dict[str, dict[str, Body | None]] = {}  # URL -> {observed hash: body}
     settled: set[str] = set()  # Tag URLs that redirected or failed, so no body is expected.
     dynamic_kind = "external" if cap.html is None else "external_dynamic"
     static_urls = dict.fromkeys(tags)
@@ -654,22 +761,43 @@ def _load_capture(source: str, page_url: str) -> Capture:
             cap.notices.append(("script_not_loaded", e.url))
             settled.add(e.url)
             continue
-        rows.setdefault(e.url, {})[sri_hash(e.body) if e.body else ""] = e.body
+        # A request made from inside a cross-origin frame carries that frame's origin in Referer.
+        # A script in the page cannot forge another origin there.
+        sender = _resolve_url(e.referer) if e.referer else ""
+        frame_url = sender if sender in frame_docs else frame_by_origin.get(_origin(sender), "")
+        if frame_url:
+            item = (e.url, "external_frame", sri_hash(e.body.data) if e.body else "")
+            if item not in frame_docs[frame_url].inside:
+                frame_docs[frame_url].inside.append(item)
+            continue
+        rows.setdefault(e.url, {})[sri_hash(e.body.data) if e.body else ""] = e.body
     for url in static_urls:
         rows.setdefault(url, {"": None})
 
+    cap.frames = list(frame_docs.values())
     for url, bodies in rows.items():
         if len(bodies) > 1:
             bodies.pop("", None)
         parsed = [_parse_integrity(v) for v in tags.get(url, [])]
         for sha384, body in bodies.items():
+            mismatch = False
+            for p in parsed:
+                if not p or not body:
+                    continue
+                exact = _integrity_match(p, body.candidates())
+                if exact is not None:
+                    sha384 = sri_hash(exact)  # The bytes the integrity attribute proves were served.
+                elif body.lossy:
+                    cap.notices.append(("script_body_transcoded", url))
+                else:
+                    mismatch = True
             cap.scripts.append(Script(
                 url=url,
                 kind="external_static" if url in tags else dynamic_kind,
                 sri=next((v for v in tags.get(url, []) if v), ""),
                 sha384=sha384,
                 missing_sri=any(p is None for p in parsed),
-                mismatch=any(p and body and not _integrity_matches(p, body) for p in parsed),
+                mismatch=mismatch,
             ))
         if cap.type == "har" and "" in bodies and url not in settled:
             cap.notices.append(("script_body_not_captured", url))
@@ -754,6 +882,14 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
         if authorized == "no":
             fail("unauthorized_inline_script", url, sha384)
         record(url, "inline", authorized, "", sha384)
+    for frame in cur.frames:
+        approved = "not_evaluated" if not allow else "yes" if allow.allows(frame.url) else "no"
+        if approved == "no":
+            fail("unauthorized_frame", frame.url)
+        record(frame.url, "frame_document", approved, "", frame.sha384)
+        for url, kind, sha384 in frame.inside:
+            record(url, kind, "yes" if allow and allow.allows(url) else approved, "", sha384)
+        note("cross_origin_frame", frame.url)
 
     # 11.6.1: drift from the baseline
     if old:
@@ -779,10 +915,17 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
             return result
 
         old_scripts, cur_scripts = group(old), group(cur)
+        renamed: set[str] = set()  # Baseline URLs whose only change is the query string.
         for url, hashes in cur_scripts.items():
             seen_before = old_scripts.get(url)
             if not seen_before:
-                fail("new_script_11_6_1", url)
+                twin = next((u for u, h in old_scripts.items() if u not in cur_scripts and u not in renamed
+                             and u.split("?")[0] == url.split("?")[0] and "" not in h and set(h) == set(hashes)), None)
+                if twin is None:
+                    fail("new_script_11_6_1", url)
+                else:
+                    renamed.add(twin)
+                    note("script_query_changed", url, f"{twin} -> {url}")
             elif cur.type != "har":
                 continue
             elif "" in seen_before:
@@ -792,8 +935,12 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
                     if h and h not in seen_before:
                         fail("script_tampered_11_6_1", url, f"{' '.join(seen_before)} -> {h}")
         for url in old_scripts:
-            if url not in cur_scripts:
+            if url not in cur_scripts and url not in renamed:
                 fail("script_removed_11_6_1", url)
+        old_frames = {_origin(f.url) for f in old.frames}
+        for frame in cur.frames:
+            if _origin(frame.url) not in old_frames:
+                fail("new_frame_origin_11_6_1", _origin(frame.url), frame.url)
 
         if old.html is None:
             note("document_body_not_captured", old.page_url, "baseline")
@@ -886,11 +1033,11 @@ def _printable(value: str) -> str:
 
 
 def summary(report: dict[str, Any]) -> str:
-    kinds = [r["kind"] for r in report["inventory"]]
+    kinds = [r["kind"] for r in report["inventory"] if r["kind"] != "frame_document"]
     count = len(report["findings"])
     lines = [
         f"Page {report['page_url']}: {count} finding{'' if count == 1 else 's'}, "
-        f"{len(kinds)} script{'' if len(kinds) == 1 else 's'} ({kinds.count('external_dynamic')} added at runtime, {kinds.count('inline')} inline)"
+        f"{len(kinds)} script{'' if len(kinds) == 1 else 's'} ({kinds.count('external_dynamic')} added at runtime, {kinds.count('inline')} inline, {kinds.count('external_frame')} inside cross-origin frames)"
     ]
     for f in report["findings"]:
         lines.append(f"  FAIL [{f['requirement']}] {f['code']}: {f['target']}")

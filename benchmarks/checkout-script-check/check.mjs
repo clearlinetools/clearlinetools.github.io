@@ -25,6 +25,7 @@ const FINDINGS = {
   unauthorized_script: ["6.4.3", "This script is in the page but not on the allowlist."],
   unauthorized_dynamic_script: ["6.4.3", "This script was requested at runtime, has no matching tag in the served HTML, and is not on the allowlist."],
   unauthorized_inline_script: ["6.4.3", "The SHA-384 of this inline script is not on the allowlist."],
+  unauthorized_frame: ["6.4.3", "This cross-origin frame is embedded in the page and its URL is not on the allowlist. Scripts inside it are listed under the frame."],
   missing_sri: ["6.4.3", "The script tag has no usable integrity attribute. Add SRI, or document another integrity method if the provider changes this file in place."],
   sri_hash_mismatch: ["6.4.3", "The captured body does not match the integrity attribute. Browsers refuse to run such a script; check the file and how the HAR was recorded."],
   header_removed_11_6_1: ["11.6.1", "A security header in the baseline is missing now."],
@@ -34,6 +35,7 @@ const FINDINGS = {
   script_removed_11_6_1: ["11.6.1", "This script is in the baseline but not in the current capture. Confirm the change, or that both captures cover the same steps."],
   inline_script_changed_11_6_1: ["11.6.1", "This inline script is not in the baseline. Per-request data inside the script also causes this."],
   inline_script_removed_11_6_1: ["11.6.1", "An inline script from the baseline is no longer present."],
+  new_frame_origin_11_6_1: ["11.6.1", "A cross-origin frame from this origin is embedded now, and the baseline has no frame from that origin."],
 };
 
 // Notices never fail the check. `true` marks a check that could not run on this input.
@@ -50,6 +52,10 @@ const NOTICES = {
   header_added: [false, "This security header is new since the baseline."],
   meta_csp_changed: [false, "The CSP in the HTML meta tag differs from the baseline."],
   csp_unsafe_inline_ignored: [false, "'unsafe-inline' is present, but browsers that support nonces or hashes ignore it here."],
+  page_not_selected: [true, "The HAR has more than one top-level page and no page URL was given. Only the first page was checked; select the payment page (--page-url in the CLI)."],
+  script_body_transcoded: [true, "The HAR stores this script as decoded text that cannot be turned back into the bytes the server sent (legacy charset or replaced characters). The integrity attribute was not compared, and the listed SHA-384 is of the decoded text."],
+  cross_origin_frame: [false, "Scripts inside this cross-origin frame are listed for the inventory. They are not checked for SRI or compared with the baseline; that evidence comes from the frame's provider."],
+  script_query_changed: [false, "Only the query string of this script URL changed since the baseline. The body has the same SHA-384."],
   csp_nonce_reused: [false, "Baseline and current use the same CSP nonce. Two separate page loads should have different nonces."],
 };
 
@@ -101,13 +107,60 @@ function parseIntegrity(value) {
   return null;
 }
 
-async function integrityMatches(parsed, bytes) {
-  if (parsed.digests.includes(await digestBase64(parsed.algorithm, bytes))) return true;
-  // HAR writers drop a leading byte-order mark when they decode the body to text.
-  const withBom = new Uint8Array(bytes.length + 3);
-  withBom.set([0xef, 0xbb, 0xbf]);
-  withBom.set(bytes, 3);
-  return parsed.digests.includes(await digestBase64(parsed.algorithm, withBom));
+/** The first candidate byte string that satisfies the integrity attribute, or null. */
+async function integrityMatch(parsed, candidates) {
+  for (const bytes of candidates) if (parsed.digests.includes(await digestBase64(parsed.algorithm, bytes))) return bytes;
+  return null;
+}
+
+// ---------- Text bodies ----------
+// A HAR stores text bodies as decoded text, but SRI covers the bytes on the wire. These helpers rebuild
+// the bytes where that is certain, and say so where it is not.
+
+const W1252_HIGH = "\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178";
+const W1252_ENCODE = new Map([...W1252_HIGH].map((c, i) => [c.codePointAt(0), 0x80 + i]));
+const W1252_LABELS = new Set(["iso-8859-1", "iso8859-1", "iso_8859-1", "latin1", "l1", "windows-1252", "cp1252", "x-cp1252", "us-ascii", "ascii", "ansi_x3.4-1968"]);
+const UTF8_LABELS = new Set(["", "utf-8", "utf8", "unicode-1-1-utf-8", "x-unicode20utf8"]);
+
+/** Bytes a browser would have decoded to this text as windows-1252 (its reading of iso-8859-1). */
+function windows1252(value) {
+  const out = [];
+  for (const ch of value) {
+    let code = ch.codePointAt(0);
+    if (code >= 0x80) {
+      code = W1252_ENCODE.has(code) ? W1252_ENCODE.get(code) : code >= 0xa0 && code <= 0xff ? code : -1;
+      if (code < 0) return null;
+    }
+    out.push(code);
+  }
+  return Uint8Array.from(out);
+}
+
+function charsetOf(...values) {
+  for (const value of values) {
+    const m = /charset[\t\n\f\r ]*=[\t\n\f\r ]*["']?([^"';,\t\n\f\r ]*)/i.exec(value);
+    if (m) return asciiLower(m[1]);
+  }
+  return "";
+}
+
+function withBom(bytes) {
+  const out = new Uint8Array(bytes.length + 3);
+  out.set([0xef, 0xbb, 0xbf]);
+  out.set(bytes, 3);
+  return out;
+}
+
+/** { data: best reading of the wire bytes, others: other readings, lossy: the wire bytes cannot be rebuilt }. */
+function textBody(value, charset) {
+  const utf8 = new TextEncoder().encode(value);
+  if (/^[\x00-\x7f]*$/.test(value)) return { data: utf8, others: [withBom(utf8)], lossy: false }; // HAR writers drop a leading byte-order mark.
+  const legacy = windows1252(value);
+  if (W1252_LABELS.has(charset)) return legacy === null ? { data: utf8, others: [], lossy: true } : { data: legacy, others: [utf8, withBom(utf8)], lossy: false };
+  if (UTF8_LABELS.has(charset)) {
+    return { data: utf8, others: [withBom(utf8), ...(legacy !== null && !charset ? [legacy] : [])], lossy: value.includes("\ufffd") };
+  }
+  return { data: utf8, others: [withBom(utf8)], lossy: true };
 }
 
 // ---------- URLs ----------
@@ -122,6 +175,12 @@ function resolveUrl(raw, base) {
   } catch {
     return raw;
   }
+}
+
+/** scheme://host[:port] of a normalized http(s) URL, or "" for anything else. */
+function originOf(url) {
+  const m = /^(https?:\/\/)(?:[^/?#@]*@)?([^/?#]+)/.exec(url);
+  return m ? m[1] + m[2] : "";
 }
 
 const displayUrl = url => (url.startsWith(NO_PAGE) ? url.slice(NO_PAGE.length - 1) : url);
@@ -340,21 +399,21 @@ const isAllowed = (allow, url) => allow.exact.has(url) || allow.prefixes.some(p 
 
 // ---------- Captures ----------
 
-function bodyBytes(content) {
+function bodyBytes(content, charset = "") {
   const value = content.text;
   if (typeof value !== "string" || value === "") return null; // Unavailable, not an empty script.
-  if (asciiLower(text(content.encoding)) !== "base64") return new TextEncoder().encode(value);
+  if (asciiLower(text(content.encoding)) !== "base64") return textBody(value, charset);
   try {
     const binary = atob(value);
-    return binary ? Uint8Array.from(binary, c => c.charCodeAt(0)) : null;
+    return binary ? { data: Uint8Array.from(binary, c => c.charCodeAt(0)), others: [], lossy: false } : null;
   } catch {
     return null;
   }
 }
 
-function headerMap(response) {
+function headerMap(message) {
   const map = new Map();
-  for (const h of Array.isArray(response.headers) ? response.headers : []) {
+  for (const h of Array.isArray(message.headers) ? message.headers : []) {
     if (!isObject(h) || typeof h.name !== "string" || typeof h.value !== "string") continue;
     const name = asciiLower(trimWs(h.name));
     for (const line of h.value.split("\n")) {
@@ -371,18 +430,23 @@ function readEntries(har) {
   return entries.filter(e => isObject(e) && isObject(e.request) && isObject(e.response) && typeof e.request.url === "string")
     .map(e => {
       const content = isObject(e.response.content) ? e.response.content : {};
+      const headers = headerMap(e.response);
+      const sent = headerMap(e.request);
       return {
         url: resolveUrl(e.request.url),
         type: asciiLower(text(e._resourceType)),
         mime: asciiLower(text(content.mimeType)),
         status: Number.isInteger(e.response.status) ? e.response.status : 0,
         redirect: text(e.response.redirectURL),
-        headers: headerMap(e.response),
-        body: bodyBytes(content),
+        headers,
+        body: bodyBytes(content, charsetOf(headers.get("content-type") || "", text(content.mimeType))),
+        referer: sent.get("referer") || "",
+        dest: asciiLower(sent.get("sec-fetch-dest") || ""),
       };
     });
 }
 
+const FRAME_DESTS = new Set(["iframe", "frame", "embed", "object", "fencedframe"]);
 const isRedirect = e => e.status >= 300 && e.status < 400 && e.status !== 304;
 const isLoaded = e => (e.status >= 200 && e.status < 300) || e.status === 304 || (e.status === 0 && e.body !== null);
 const isDocument = e => e.type === "document" || (e.type === "" && /^(?:text\/html|application\/xhtml\+xml)/.test(e.mime));
@@ -396,15 +460,19 @@ function isScript(e) {
 async function loadCapture(source, pageUrl) {
   const raw = source.replace(/^\ufeff/, "");
   const first = trimWs(raw)[0];
-  const cap = { type: "html", pageUrl: "", headers: null, html: null, scripts: [], inline: [], metaCsp: [], notices: [] };
+  const cap = { type: "html", pageUrl: "", headers: null, html: null, scripts: [], frames: [], inline: [], metaCsp: [], notices: [] };
   let entries = [];
+  const frameDocs = new Map(); // frame document URL -> { url, sha384, inside: [[url, kind, sha384]] }
+  const frameByOrigin = new Map(); // origin -> first frame document URL from that origin
   if (first === "{") {
     let har;
     try { har = JSON.parse(raw); } catch { throw new Error("not valid JSON. Export the HAR again."); }
     entries = readEntries(har);
     const documents = entries.filter(e => isDocument(e) && isLoaded(e));
     const wanted = pageUrl ? resolveUrl(pageUrl) : "";
-    const doc = wanted ? documents.find(e => e.url === wanted) : documents[0];
+    // A frame is never the payment page itself unless it is asked for by URL.
+    const tops = documents.filter(e => !FRAME_DESTS.has(e.dest));
+    const doc = wanted ? documents.find(e => e.url === wanted) : (tops.length ? tops : documents)[0];
     if (!doc) {
       throw new Error(wanted
         ? `no loaded HTML document for ${wanted} in the HAR.`
@@ -413,8 +481,24 @@ async function loadCapture(source, pageUrl) {
     cap.type = "har";
     cap.pageUrl = doc.url;
     cap.headers = doc.headers;
-    cap.html = doc.body && new TextDecoder().decode(doc.body);
-    if (new Set(documents.map(e => e.url)).size > 1) cap.notices.push(["multiple_documents", doc.url]);
+    cap.html = doc.body && new TextDecoder().decode(doc.body.data);
+    // Cross-origin frames, where the request says it was a frame navigation (Sec-Fetch-Dest).
+    const pageOrigin = originOf(doc.url);
+    const nested = new Set();
+    for (const e of documents) {
+      const origin = originOf(e.url);
+      if (!FRAME_DESTS.has(e.dest) || !origin || origin === pageOrigin || e.url === doc.url || frameDocs.has(e.url) || nested.has(e.url)) continue;
+      const sha384 = e.body ? await sriHash(e.body.data) : "";
+      const parent = frameByOrigin.get(e.referer ? originOf(resolveUrl(e.referer)) : "") || "";
+      if (parent) { // A frame inside a cross-origin frame belongs to that frame.
+        nested.add(e.url);
+        frameDocs.get(parent).inside.push([e.url, "frame_document", sha384]);
+      } else frameDocs.set(e.url, { url: e.url, sha384, inside: [] });
+      if (!frameByOrigin.has(origin)) frameByOrigin.set(origin, parent || e.url);
+    }
+    const other = new Set(documents.map(e => e.url).filter(u => u !== doc.url && !frameDocs.has(u) && !nested.has(u)));
+    if (other.size) cap.notices.push(["multiple_documents", doc.url]);
+    if (!wanted && doc.dest === "document" && documents.some(e => e.dest === "document" && other.has(e.url))) cap.notices.push(["page_not_selected", doc.url]);
     if (cap.html === null) cap.notices.push(["document_body_not_captured", doc.url]);
   } else if (first === "<") {
     cap.html = raw;
@@ -454,19 +538,36 @@ async function loadCapture(source, pageUrl) {
       settled.add(e.url);
       continue;
     }
+    // A request made from inside a cross-origin frame carries that frame's origin in Referer.
+    // A script in the page cannot forge another origin there.
+    const sender = e.referer ? resolveUrl(e.referer) : "";
+    const frameUrl = frameDocs.has(sender) ? sender : frameByOrigin.get(originOf(sender)) || "";
+    const observed = e.body ? await sriHash(e.body.data) : "";
+    if (frameUrl) {
+      const inside = frameDocs.get(frameUrl).inside;
+      if (!inside.some(([url, kind, sha384]) => url === e.url && kind === "external_frame" && sha384 === observed)) inside.push([e.url, "external_frame", observed]);
+      continue;
+    }
     const bodies = rows.get(e.url) || new Map();
-    bodies.set(e.body ? await sriHash(e.body) : "", e.body);
+    bodies.set(observed, e.body);
     rows.set(e.url, bodies);
   }
   for (const url of staticUrls) if (!rows.has(url)) rows.set(url, new Map([["", null]]));
 
+  cap.frames = [...frameDocs.values()];
   for (const [url, bodies] of rows) {
     if (bodies.size > 1) bodies.delete("");
     const integrity = tags.get(url);
     const parsed = (integrity || []).map(parseIntegrity);
-    for (const [sha384, body] of bodies) {
+    for (let [sha384, body] of bodies) {
       let mismatch = false;
-      for (const p of parsed) if (p && body && !(await integrityMatches(p, body))) mismatch = true;
+      for (const p of parsed) {
+        if (!p || !body) continue;
+        const exact = await integrityMatch(p, [body.data, ...body.others]);
+        if (exact !== null) sha384 = await sriHash(exact); // The bytes the integrity attribute proves were served.
+        else if (body.lossy) cap.notices.push(["script_body_transcoded", url]);
+        else mismatch = true;
+      }
       cap.scripts.push({
         url,
         kind: integrity ? "external_static" : dynamicKind,
@@ -550,6 +651,15 @@ export async function analyze({ current, baseline = null, allowlist = "", pageUr
     if (authorized === "no") fail("unauthorized_inline_script", url, sha384);
     inventory.push({ url, kind: "inline", authorized, sri_attribute: "", observed_sha384: sha384 });
   });
+  for (const frame of cur.frames) {
+    const approved = !allow ? "not_evaluated" : isAllowed(allow, frame.url) ? "yes" : "no";
+    if (approved === "no") fail("unauthorized_frame", frame.url);
+    inventory.push({ url: displayUrl(frame.url), kind: "frame_document", authorized: approved, sri_attribute: "", observed_sha384: frame.sha384 });
+    for (const [url, kind, sha384] of frame.inside) {
+      inventory.push({ url: displayUrl(url), kind, authorized: allow && isAllowed(allow, url) ? "yes" : approved, sri_attribute: "", observed_sha384: sha384 });
+    }
+    note("cross_origin_frame", frame.url);
+  }
 
   // 11.6.1: drift from the baseline
   if (old) {
@@ -574,14 +684,27 @@ export async function analyze({ current, baseline = null, allowlist = "", pageUr
     };
     const oldScripts = group(old);
     const curScripts = group(cur);
+    const renamed = new Set(); // Baseline URLs whose only change is the query string.
+    const sameSet = (a, b) => [...new Set(a)].sort().join(" ") === [...new Set(b)].sort().join(" ");
     for (const [url, hashes] of curScripts) {
       const before = oldScripts.get(url);
-      if (!before) { fail("new_script_11_6_1", url); continue; }
+      if (!before) {
+        const twin = [...oldScripts].find(([u, h]) => !curScripts.has(u) && !renamed.has(u)
+          && u.split("?")[0] === url.split("?")[0] && !h.includes("") && sameSet(h, hashes));
+        if (!twin) fail("new_script_11_6_1", url);
+        else {
+          renamed.add(twin[0]);
+          note("script_query_changed", url, `${twin[0]} -> ${url}`);
+        }
+        continue;
+      }
       if (cur.type !== "har") continue;
       if (before.includes("")) { note("script_body_not_captured", url, "baseline"); continue; }
       for (const h of hashes) if (h && !before.includes(h)) fail("script_tampered_11_6_1", url, `${before.join(" ")} -> ${h}`);
     }
-    for (const url of oldScripts.keys()) if (!curScripts.has(url)) fail("script_removed_11_6_1", url);
+    for (const url of oldScripts.keys()) if (!curScripts.has(url) && !renamed.has(url)) fail("script_removed_11_6_1", url);
+    const oldFrames = new Set(old.frames.map(f => originOf(f.url)));
+    for (const frame of cur.frames) if (!oldFrames.has(originOf(frame.url))) fail("new_frame_origin_11_6_1", originOf(frame.url), frame.url);
 
     if (old.html === null) note("document_body_not_captured", old.pageUrl, "baseline");
     if (cur.html !== null && old.html !== null) {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gcafA6dC+SjA/9AusVQaJp8HVQ2m9tMqjVz7cpAhSUo='; style-src 'sha256-XbzZbmUGsKF8Tfur00QfaEXf4u0vJgxce1ileu3cejM='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pBaTgCay4CJmh1Ly0gUkRZwtiK1jDDTiNSJ8jAgFlA4='; style-src 'sha256-lUpRcBuS/2+hufKJJJ3uMQQwRV9/QzE8rOFAVTbfV6I='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PCI DSS 6.4.3 &amp; 11.6.1 checkout script checker for HAR files · Clearline Tools</title>
@@ -88,7 +88,6 @@ textarea{font:.82rem/1.5 var(--mono);width:100%;flex:1;min-height:6.4rem;resize:
 .finding-text{font-size:.9rem;color:#2c3d3a}
 .finding-detail{font:500 .78rem/1.45 var(--mono);color:var(--muted);margin-top:.25rem;overflow-wrap:anywhere}
 #notes{margin-top:.8rem;font-size:.93rem}
-summary{cursor:pointer;font-weight:600}
 #inventory{margin-top:1.6rem}
 .inventory-head{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap}
 .inventory-head h2{font-size:1.2rem}
@@ -138,6 +137,25 @@ footer span{font-weight:700;margin-right:auto}
   #benchmark{margin:2.4rem auto}footer .wrap{gap:.85rem}footer span{width:100%}
 }
 @media(max-width:420px){h1{font-size:1.92rem}nav{font-size:.8rem;gap:.8rem}}
+/* CI snippet card, public request note and private email block */
+.lead code{font:600 .92em/1.5 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.ci-card{margin:1.6rem 0 0;padding:1.05rem 1.2rem;background:#fff;border:1px solid var(--rule);border-radius:12px;scroll-margin-top:1rem}
+.ci-card h2,.private h3{font-size:1.15rem;line-height:1.35;letter-spacing:-.015em}
+.ci-card p,.private p{font-size:.93rem;overflow-wrap:anywhere}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;flex-wrap:wrap}
+.copy-row{display:flex;align-items:center;gap:.5rem .6rem;flex-wrap:wrap}
+.copy-status{font-size:.88rem;font-weight:600;color:var(--teal)}
+.copy-status:empty{display:none}
+.ci-card pre,.private pre{margin:.8rem 0;padding:.85rem 1rem;font:.84rem/1.55 var(--mono);color:#183835;background:#f4f7f5;border:1px solid #dbe3df;border-radius:8px}
+.ci-card pre{overflow-x:auto;tab-size:2}
+.private pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.public{padding:.72rem 1rem;background:#fff6dd;border-left:4px solid #bc7727;font-size:.93rem}
+.private{margin:1.4rem 0 1.1rem;padding-top:1rem;border-top:1px solid var(--rule)}
+.private .address{margin:.35rem 0 .7rem}
+.address code{font:600 1rem/1.5 var(--mono);user-select:all}
+.private details{margin:.75rem 0}
+summary{cursor:pointer;font-weight:600;font-size:.91rem}
+@media(max-width:760px){.ci-card{padding:.9rem}.card-head .copy-row,.card-head button{width:100%}}
 </style>
 </head>
 <body>
@@ -149,7 +167,7 @@ footer span{font-weight:700;margin-right:auto}
   <div class="intro">
     <div class="eyebrow"><span>Checkout Script Pack</span> <span class="divider">/</span> Free browser preview</div>
     <h1>Payment page script &amp; header checker</h1>
-    <p class="lead">Find unapproved scripts, missing SRI, weak CSP and changes since your last approved capture. Findings are mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1.</p>
+    <p class="lead"><strong>PCI DSS 6.4.3 / 11.6.1 runtime script</strong> checks for one payment page. Find scripts that load without a tag in your HTML, missing SRI, weak CSP and changes since your last approved capture. Findings are mapped to PCI DSS v4.0.1.</p>
     <p class="local"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Runs locally, even offline. Your files never leave this browser tab.</p>
     <p class="oss">Prefer the command line? <a href="https://github.com/clearlinetools/checkout-script-check">Get the free MIT CLI and GitHub Action <span aria-hidden="true">↗</span></a></p>
   </div>
@@ -218,6 +236,31 @@ footer span{font-weight:700;margin-right:auto}
     <p id="usage"><strong>Scope.</strong> This is evidence for a reviewer, not a compliance decision. One HAR shows one session, so it cannot show scripts that load only for other visitors, code run through <code>eval</code>, or inline scripts inserted at runtime. A HAR audit complements continuous monitoring of real sessions (RUM) and does not replace it. HAR files can contain cookies and tokens; use a sanitized export and a test card.</p>
   </section>
 
+  <!-- Free MIT Action. This card stays available after the inquiry period closes. -->
+  <section class="ci-card" id="ci-setup" aria-labelledby="ci-title" data-copy-group>
+    <div class="card-head">
+      <div><h2 id="ci-title">Run in GitHub Actions CI (MIT)</h2><p>Free. Save as <code>.github/workflows/checkout-scripts.yml</code>. The job fails on a finding, or when a check can’t run.</p></div>
+      <div class="copy-row"><button type="button" data-copy="ci-snippet" hidden>Copy workflow</button><span class="copy-status" role="status"></span></div>
+    </div>
+    <pre id="ci-snippet" role="region" aria-label="GitHub Actions workflow" tabindex="0">name: Check payment page scripts
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Record current.har here, for example with Playwright on staging
+      - uses: clearlinetools/checkout-script-check@v0.1.1
+        with:
+          current: current.har
+          baseline: security/approved.har
+          allowlist: security/allowlist.txt
+          strict: "true"</pre>
+    <p class="fine">You supply the capture, baseline and allowlist. HAR files can hold cookies and tokens, so use sanitized captures. <a href="https://github.com/clearlinetools/checkout-script-check">Source and options <span aria-hidden="true">↗</span></a></p>
+  </section>
+
   <!-- The free diagnostic stays available when the 14-day inquiry period closes. -->
   <section class="access" id="access" aria-labelledby="access-title" hidden>
     <div id="active-banner" hidden>
@@ -225,13 +268,21 @@ footer span{font-weight:700;margin-right:auto}
       <h2 id="access-title">Would you pay for a packaged checkout script audit?</h2>
       <p>We’re exploring a paid evidence pack for PCI DSS reviews. Both options below are proposals and neither exists yet. The checker above and the <a href="https://github.com/clearlinetools/checkout-script-check">MIT CLI and GitHub Action</a> are free.</p>
       <div id="early-access" class="plans">
-        <div><h3>One-time audit pass <strong>$79</strong></h3><p>Proposed for a single evidence pack covering your payment pages.</p><a class="inquire" id="pass">Ask about the $79 pass <span aria-hidden="true">↗</span></a></div>
-        <div><h3>Annual CI <strong>$149<span>/year</span></strong></h3><p>Proposed for repeated checks against an approved baseline.</p><a class="inquire" id="ci">Ask about annual CI <span aria-hidden="true">↗</span></a></div>
+        <div><h3>One-time audit pass <strong>$79</strong></h3><p>Proposed for a single evidence pack covering your payment pages.</p><a class="inquire" id="pass" target="_blank" rel="noopener" aria-describedby="public-note">Ask on GitHub about the $79 pass <span aria-hidden="true">↗</span></a></div>
+        <div><h3>Annual CI <strong>$149<span>/year</span></strong></h3><p>Proposed for repeated checks against an approved baseline.</p><a class="inquire" id="ci" target="_blank" rel="noopener" aria-describedby="public-note">Ask on GitHub about annual CI <span aria-hidden="true">↗</span></a></div>
       </div>
-      <p class="fine">Opens your email app with the plan name and a few neutral questions. Your files, URLs and results are never included. Use a work address if possible. No order or payment. This 14-day test closes <time id="deadline" datetime="2027-01-05T08:45:00Z">2027-01-05 08:45 UTC</time>.</p>
+      <p class="public" id="public-note"><strong>GitHub issues are public.</strong> Never paste HAR files, private code, payment page URLs, credentials or customer data. You need a GitHub account.</p>
+      <div class="private" data-copy-group>
+        <h3>Rather not post in public? Email us</h3>
+        <p class="address"><code id="email">clearline-tools@agentmail.to</code></p>
+        <div class="copy-row"><button type="button" data-copy="email">Copy email</button><button type="button" data-copy="inquiry">Copy inquiry template</button><span class="copy-status" role="status"></span></div>
+        <details><summary>Read the inquiry template</summary><pre id="inquiry"></pre></details>
+        <p>Or open your email app: <a id="pass-mail">ask about the $79 pass</a> or <a id="ci-mail">ask about annual CI</a>.</p>
+      </div>
+      <p class="fine">Links and templates contain only the plan and a few fixed questions, never your files, URLs or results. For email, use a work address if possible. No order or payment. This 14-day test closes <time id="deadline" datetime="2027-01-05T08:45:00Z">2027-01-05 08:45 UTC</time>.</p>
     </div>
   </section>
-  <div class="closed" id="closed-banner" hidden><strong>Validation closed.</strong> The 14-day inquiry period has ended. No payment was collected. You can still use the free checker.</div>
+  <div class="closed" id="closed-banner" hidden><strong>Validation closed.</strong> The 14-day inquiry period has ended. No payment was collected. You can still use the free checker and the MIT Action.</div>
 
   <section id="benchmark">
     <div class="eyebrow">Benchmark · 30 controlled captures</div>
@@ -282,6 +333,7 @@ const FINDINGS = {
   unauthorized_script: ["6.4.3", "This script is in the page but not on the allowlist."],
   unauthorized_dynamic_script: ["6.4.3", "This script was requested at runtime, has no matching tag in the served HTML, and is not on the allowlist."],
   unauthorized_inline_script: ["6.4.3", "The SHA-384 of this inline script is not on the allowlist."],
+  unauthorized_frame: ["6.4.3", "This cross-origin frame is embedded in the page and its URL is not on the allowlist. Scripts inside it are listed under the frame."],
   missing_sri: ["6.4.3", "The script tag has no usable integrity attribute. Add SRI, or document another integrity method if the provider changes this file in place."],
   sri_hash_mismatch: ["6.4.3", "The captured body does not match the integrity attribute. Browsers refuse to run such a script; check the file and how the HAR was recorded."],
   header_removed_11_6_1: ["11.6.1", "A security header in the baseline is missing now."],
@@ -291,6 +343,7 @@ const FINDINGS = {
   script_removed_11_6_1: ["11.6.1", "This script is in the baseline but not in the current capture. Confirm the change, or that both captures cover the same steps."],
   inline_script_changed_11_6_1: ["11.6.1", "This inline script is not in the baseline. Per-request data inside the script also causes this."],
   inline_script_removed_11_6_1: ["11.6.1", "An inline script from the baseline is no longer present."],
+  new_frame_origin_11_6_1: ["11.6.1", "A cross-origin frame from this origin is embedded now, and the baseline has no frame from that origin."],
 };
 
 // Notices never fail the check. `true` marks a check that could not run on this input.
@@ -307,6 +360,10 @@ const NOTICES = {
   header_added: [false, "This security header is new since the baseline."],
   meta_csp_changed: [false, "The CSP in the HTML meta tag differs from the baseline."],
   csp_unsafe_inline_ignored: [false, "'unsafe-inline' is present, but browsers that support nonces or hashes ignore it here."],
+  page_not_selected: [true, "The HAR has more than one top-level page and no page URL was given. Only the first page was checked; select the payment page (--page-url in the CLI)."],
+  script_body_transcoded: [true, "The HAR stores this script as decoded text that cannot be turned back into the bytes the server sent (legacy charset or replaced characters). The integrity attribute was not compared, and the listed SHA-384 is of the decoded text."],
+  cross_origin_frame: [false, "Scripts inside this cross-origin frame are listed for the inventory. They are not checked for SRI or compared with the baseline; that evidence comes from the frame's provider."],
+  script_query_changed: [false, "Only the query string of this script URL changed since the baseline. The body has the same SHA-384."],
   csp_nonce_reused: [false, "Baseline and current use the same CSP nonce. Two separate page loads should have different nonces."],
 };
 
@@ -358,13 +415,60 @@ function parseIntegrity(value) {
   return null;
 }
 
-async function integrityMatches(parsed, bytes) {
-  if (parsed.digests.includes(await digestBase64(parsed.algorithm, bytes))) return true;
-  // HAR writers drop a leading byte-order mark when they decode the body to text.
-  const withBom = new Uint8Array(bytes.length + 3);
-  withBom.set([0xef, 0xbb, 0xbf]);
-  withBom.set(bytes, 3);
-  return parsed.digests.includes(await digestBase64(parsed.algorithm, withBom));
+/** The first candidate byte string that satisfies the integrity attribute, or null. */
+async function integrityMatch(parsed, candidates) {
+  for (const bytes of candidates) if (parsed.digests.includes(await digestBase64(parsed.algorithm, bytes))) return bytes;
+  return null;
+}
+
+// ---------- Text bodies ----------
+// A HAR stores text bodies as decoded text, but SRI covers the bytes on the wire. These helpers rebuild
+// the bytes where that is certain, and say so where it is not.
+
+const W1252_HIGH = "\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178";
+const W1252_ENCODE = new Map([...W1252_HIGH].map((c, i) => [c.codePointAt(0), 0x80 + i]));
+const W1252_LABELS = new Set(["iso-8859-1", "iso8859-1", "iso_8859-1", "latin1", "l1", "windows-1252", "cp1252", "x-cp1252", "us-ascii", "ascii", "ansi_x3.4-1968"]);
+const UTF8_LABELS = new Set(["", "utf-8", "utf8", "unicode-1-1-utf-8", "x-unicode20utf8"]);
+
+/** Bytes a browser would have decoded to this text as windows-1252 (its reading of iso-8859-1). */
+function windows1252(value) {
+  const out = [];
+  for (const ch of value) {
+    let code = ch.codePointAt(0);
+    if (code >= 0x80) {
+      code = W1252_ENCODE.has(code) ? W1252_ENCODE.get(code) : code >= 0xa0 && code <= 0xff ? code : -1;
+      if (code < 0) return null;
+    }
+    out.push(code);
+  }
+  return Uint8Array.from(out);
+}
+
+function charsetOf(...values) {
+  for (const value of values) {
+    const m = /charset[\t\n\f\r ]*=[\t\n\f\r ]*["']?([^"';,\t\n\f\r ]*)/i.exec(value);
+    if (m) return asciiLower(m[1]);
+  }
+  return "";
+}
+
+function withBom(bytes) {
+  const out = new Uint8Array(bytes.length + 3);
+  out.set([0xef, 0xbb, 0xbf]);
+  out.set(bytes, 3);
+  return out;
+}
+
+/** { data: best reading of the wire bytes, others: other readings, lossy: the wire bytes cannot be rebuilt }. */
+function textBody(value, charset) {
+  const utf8 = new TextEncoder().encode(value);
+  if (/^[\x00-\x7f]*$/.test(value)) return { data: utf8, others: [withBom(utf8)], lossy: false }; // HAR writers drop a leading byte-order mark.
+  const legacy = windows1252(value);
+  if (W1252_LABELS.has(charset)) return legacy === null ? { data: utf8, others: [], lossy: true } : { data: legacy, others: [utf8, withBom(utf8)], lossy: false };
+  if (UTF8_LABELS.has(charset)) {
+    return { data: utf8, others: [withBom(utf8), ...(legacy !== null && !charset ? [legacy] : [])], lossy: value.includes("\ufffd") };
+  }
+  return { data: utf8, others: [withBom(utf8)], lossy: true };
 }
 
 // ---------- URLs ----------
@@ -379,6 +483,12 @@ function resolveUrl(raw, base) {
   } catch {
     return raw;
   }
+}
+
+/** scheme://host[:port] of a normalized http(s) URL, or "" for anything else. */
+function originOf(url) {
+  const m = /^(https?:\/\/)(?:[^/?#@]*@)?([^/?#]+)/.exec(url);
+  return m ? m[1] + m[2] : "";
 }
 
 const displayUrl = url => (url.startsWith(NO_PAGE) ? url.slice(NO_PAGE.length - 1) : url);
@@ -597,21 +707,21 @@ const isAllowed = (allow, url) => allow.exact.has(url) || allow.prefixes.some(p 
 
 // ---------- Captures ----------
 
-function bodyBytes(content) {
+function bodyBytes(content, charset = "") {
   const value = content.text;
   if (typeof value !== "string" || value === "") return null; // Unavailable, not an empty script.
-  if (asciiLower(text(content.encoding)) !== "base64") return new TextEncoder().encode(value);
+  if (asciiLower(text(content.encoding)) !== "base64") return textBody(value, charset);
   try {
     const binary = atob(value);
-    return binary ? Uint8Array.from(binary, c => c.charCodeAt(0)) : null;
+    return binary ? { data: Uint8Array.from(binary, c => c.charCodeAt(0)), others: [], lossy: false } : null;
   } catch {
     return null;
   }
 }
 
-function headerMap(response) {
+function headerMap(message) {
   const map = new Map();
-  for (const h of Array.isArray(response.headers) ? response.headers : []) {
+  for (const h of Array.isArray(message.headers) ? message.headers : []) {
     if (!isObject(h) || typeof h.name !== "string" || typeof h.value !== "string") continue;
     const name = asciiLower(trimWs(h.name));
     for (const line of h.value.split("\n")) {
@@ -628,18 +738,23 @@ function readEntries(har) {
   return entries.filter(e => isObject(e) && isObject(e.request) && isObject(e.response) && typeof e.request.url === "string")
     .map(e => {
       const content = isObject(e.response.content) ? e.response.content : {};
+      const headers = headerMap(e.response);
+      const sent = headerMap(e.request);
       return {
         url: resolveUrl(e.request.url),
         type: asciiLower(text(e._resourceType)),
         mime: asciiLower(text(content.mimeType)),
         status: Number.isInteger(e.response.status) ? e.response.status : 0,
         redirect: text(e.response.redirectURL),
-        headers: headerMap(e.response),
-        body: bodyBytes(content),
+        headers,
+        body: bodyBytes(content, charsetOf(headers.get("content-type") || "", text(content.mimeType))),
+        referer: sent.get("referer") || "",
+        dest: asciiLower(sent.get("sec-fetch-dest") || ""),
       };
     });
 }
 
+const FRAME_DESTS = new Set(["iframe", "frame", "embed", "object", "fencedframe"]);
 const isRedirect = e => e.status >= 300 && e.status < 400 && e.status !== 304;
 const isLoaded = e => (e.status >= 200 && e.status < 300) || e.status === 304 || (e.status === 0 && e.body !== null);
 const isDocument = e => e.type === "document" || (e.type === "" && /^(?:text\/html|application\/xhtml\+xml)/.test(e.mime));
@@ -653,15 +768,19 @@ function isScript(e) {
 async function loadCapture(source, pageUrl) {
   const raw = source.replace(/^\ufeff/, "");
   const first = trimWs(raw)[0];
-  const cap = { type: "html", pageUrl: "", headers: null, html: null, scripts: [], inline: [], metaCsp: [], notices: [] };
+  const cap = { type: "html", pageUrl: "", headers: null, html: null, scripts: [], frames: [], inline: [], metaCsp: [], notices: [] };
   let entries = [];
+  const frameDocs = new Map(); // frame document URL -> { url, sha384, inside: [[url, kind, sha384]] }
+  const frameByOrigin = new Map(); // origin -> first frame document URL from that origin
   if (first === "{") {
     let har;
     try { har = JSON.parse(raw); } catch { throw new Error("not valid JSON. Export the HAR again."); }
     entries = readEntries(har);
     const documents = entries.filter(e => isDocument(e) && isLoaded(e));
     const wanted = pageUrl ? resolveUrl(pageUrl) : "";
-    const doc = wanted ? documents.find(e => e.url === wanted) : documents[0];
+    // A frame is never the payment page itself unless it is asked for by URL.
+    const tops = documents.filter(e => !FRAME_DESTS.has(e.dest));
+    const doc = wanted ? documents.find(e => e.url === wanted) : (tops.length ? tops : documents)[0];
     if (!doc) {
       throw new Error(wanted
         ? `no loaded HTML document for ${wanted} in the HAR.`
@@ -670,8 +789,24 @@ async function loadCapture(source, pageUrl) {
     cap.type = "har";
     cap.pageUrl = doc.url;
     cap.headers = doc.headers;
-    cap.html = doc.body && new TextDecoder().decode(doc.body);
-    if (new Set(documents.map(e => e.url)).size > 1) cap.notices.push(["multiple_documents", doc.url]);
+    cap.html = doc.body && new TextDecoder().decode(doc.body.data);
+    // Cross-origin frames, where the request says it was a frame navigation (Sec-Fetch-Dest).
+    const pageOrigin = originOf(doc.url);
+    const nested = new Set();
+    for (const e of documents) {
+      const origin = originOf(e.url);
+      if (!FRAME_DESTS.has(e.dest) || !origin || origin === pageOrigin || e.url === doc.url || frameDocs.has(e.url) || nested.has(e.url)) continue;
+      const sha384 = e.body ? await sriHash(e.body.data) : "";
+      const parent = frameByOrigin.get(e.referer ? originOf(resolveUrl(e.referer)) : "") || "";
+      if (parent) { // A frame inside a cross-origin frame belongs to that frame.
+        nested.add(e.url);
+        frameDocs.get(parent).inside.push([e.url, "frame_document", sha384]);
+      } else frameDocs.set(e.url, { url: e.url, sha384, inside: [] });
+      if (!frameByOrigin.has(origin)) frameByOrigin.set(origin, parent || e.url);
+    }
+    const other = new Set(documents.map(e => e.url).filter(u => u !== doc.url && !frameDocs.has(u) && !nested.has(u)));
+    if (other.size) cap.notices.push(["multiple_documents", doc.url]);
+    if (!wanted && doc.dest === "document" && documents.some(e => e.dest === "document" && other.has(e.url))) cap.notices.push(["page_not_selected", doc.url]);
     if (cap.html === null) cap.notices.push(["document_body_not_captured", doc.url]);
   } else if (first === "<") {
     cap.html = raw;
@@ -711,19 +846,36 @@ async function loadCapture(source, pageUrl) {
       settled.add(e.url);
       continue;
     }
+    // A request made from inside a cross-origin frame carries that frame's origin in Referer.
+    // A script in the page cannot forge another origin there.
+    const sender = e.referer ? resolveUrl(e.referer) : "";
+    const frameUrl = frameDocs.has(sender) ? sender : frameByOrigin.get(originOf(sender)) || "";
+    const observed = e.body ? await sriHash(e.body.data) : "";
+    if (frameUrl) {
+      const inside = frameDocs.get(frameUrl).inside;
+      if (!inside.some(([url, kind, sha384]) => url === e.url && kind === "external_frame" && sha384 === observed)) inside.push([e.url, "external_frame", observed]);
+      continue;
+    }
     const bodies = rows.get(e.url) || new Map();
-    bodies.set(e.body ? await sriHash(e.body) : "", e.body);
+    bodies.set(observed, e.body);
     rows.set(e.url, bodies);
   }
   for (const url of staticUrls) if (!rows.has(url)) rows.set(url, new Map([["", null]]));
 
+  cap.frames = [...frameDocs.values()];
   for (const [url, bodies] of rows) {
     if (bodies.size > 1) bodies.delete("");
     const integrity = tags.get(url);
     const parsed = (integrity || []).map(parseIntegrity);
-    for (const [sha384, body] of bodies) {
+    for (let [sha384, body] of bodies) {
       let mismatch = false;
-      for (const p of parsed) if (p && body && !(await integrityMatches(p, body))) mismatch = true;
+      for (const p of parsed) {
+        if (!p || !body) continue;
+        const exact = await integrityMatch(p, [body.data, ...body.others]);
+        if (exact !== null) sha384 = await sriHash(exact); // The bytes the integrity attribute proves were served.
+        else if (body.lossy) cap.notices.push(["script_body_transcoded", url]);
+        else mismatch = true;
+      }
       cap.scripts.push({
         url,
         kind: integrity ? "external_static" : dynamicKind,
@@ -807,6 +959,15 @@ async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" 
     if (authorized === "no") fail("unauthorized_inline_script", url, sha384);
     inventory.push({ url, kind: "inline", authorized, sri_attribute: "", observed_sha384: sha384 });
   });
+  for (const frame of cur.frames) {
+    const approved = !allow ? "not_evaluated" : isAllowed(allow, frame.url) ? "yes" : "no";
+    if (approved === "no") fail("unauthorized_frame", frame.url);
+    inventory.push({ url: displayUrl(frame.url), kind: "frame_document", authorized: approved, sri_attribute: "", observed_sha384: frame.sha384 });
+    for (const [url, kind, sha384] of frame.inside) {
+      inventory.push({ url: displayUrl(url), kind, authorized: allow && isAllowed(allow, url) ? "yes" : approved, sri_attribute: "", observed_sha384: sha384 });
+    }
+    note("cross_origin_frame", frame.url);
+  }
 
   // 11.6.1: drift from the baseline
   if (old) {
@@ -831,14 +992,27 @@ async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" 
     };
     const oldScripts = group(old);
     const curScripts = group(cur);
+    const renamed = new Set(); // Baseline URLs whose only change is the query string.
+    const sameSet = (a, b) => [...new Set(a)].sort().join(" ") === [...new Set(b)].sort().join(" ");
     for (const [url, hashes] of curScripts) {
       const before = oldScripts.get(url);
-      if (!before) { fail("new_script_11_6_1", url); continue; }
+      if (!before) {
+        const twin = [...oldScripts].find(([u, h]) => !curScripts.has(u) && !renamed.has(u)
+          && u.split("?")[0] === url.split("?")[0] && !h.includes("") && sameSet(h, hashes));
+        if (!twin) fail("new_script_11_6_1", url);
+        else {
+          renamed.add(twin[0]);
+          note("script_query_changed", url, `${twin[0]} -> ${url}`);
+        }
+        continue;
+      }
       if (cur.type !== "har") continue;
       if (before.includes("")) { note("script_body_not_captured", url, "baseline"); continue; }
       for (const h of hashes) if (h && !before.includes(h)) fail("script_tampered_11_6_1", url, `${before.join(" ")} -> ${h}`);
     }
-    for (const url of oldScripts.keys()) if (!curScripts.has(url)) fail("script_removed_11_6_1", url);
+    for (const url of oldScripts.keys()) if (!curScripts.has(url) && !renamed.has(url)) fail("script_removed_11_6_1", url);
+    const oldFrames = new Set(old.frames.map(f => originOf(f.url)));
+    for (const frame of cur.frames) if (!oldFrames.has(originOf(frame.url))) fail("new_frame_origin_11_6_1", originOf(frame.url), frame.url);
 
     if (old.html === null) note("document_body_not_captured", old.pageUrl, "baseline");
     if (cur.html !== null && old.html !== null) {
@@ -1155,39 +1329,71 @@ loadExample("pixel");
 
 const cutoff = Date.parse(byId("deadline").dateTime);
 const start = cutoff - 14 * 86400000;
-const plans = new Map([["pass", "$79 one-time audit pass"], ["ci", "$149 annual CI"]]);
+const REPO = "https://github.com/clearlinetools/checkout-script-check";
+const INBOX = "clearline-tools@agentmail.to";
+const SUBJECT = "[Early-Access] checkout-script-pack";
+const plans = [
+  { id: "pass", name: "$79 one-time audit pass", label: "request:one-time", title: "Request: one-time audit pass ($79)" },
+  { id: "ci", name: "$149 annual CI", label: "request:annual-ci", title: "Request: annual CI ($149/year)" },
+];
+const questions = [
+  "Work domain: ",
+  "Your role (merchant, agency, service provider, QSA): ",
+  "How many payment pages do you review, and how often? ",
+  "How do you keep evidence for 6.4.3 and 11.6.1 today? ",
+  "Please leave out HAR files, page URLs, credentials and customer data.",
+];
+// Fixed text only: nothing a visitor pastes, opens or checks may enter these links or the template.
+const query = values => Object.entries(values).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
+const issueUrl = p => REPO + "/issues/new?" + query({ template: "ci-inquiry.yml", title: p.title });
+const mailUrl = p => "mailto:" + INBOX + "?" + query({ subject: SUBJECT + " / " + p.name,
+  body: ["I'm interested in the proposed " + p.name + ".", ...questions].join("\r\n") });
+const links = plans.flatMap(p => [[p.id, p.id, issueUrl(p)], [p.id + "-mail", p.id, mailUrl(p)]]);
+byId("inquiry").textContent = ["Subject: " + SUBJECT, "", "Plan (" + plans.map(p => p.name).join(" or ") + "): ", ...questions].join("\n");
+
 let expiryTimer;
-const active = () => Date.now() >= start && Date.now() < cutoff;
+function active() { return Date.now() >= start && Date.now() < cutoff; }
 function windowState() {
   clearTimeout(expiryTimer);
   const open = active();
   byId("access").hidden = byId("active-banner").hidden = byId("access-link").hidden = !open;
   byId("closed-banner").hidden = Date.now() < cutoff;
-  for (const [id, plan] of plans) {
-    const link = byId(id);
-    if (!open) { link.removeAttribute("href"); continue; }
-    // Fixed text only: nothing from a capture, allowlist or result may enter this link.
-    const subject = `[Early-Access] checkout-script-pack / ${plan}`;
-    const body = [
-      `I'm interested in the proposed ${plan}.`,
-      "Work domain: ",
-      "Your role (merchant, agency, service provider, QSA): ",
-      "How many payment pages do you review, and how often? ",
-      "How do you keep evidence for 6.4.3 and 11.6.1 today? ",
-      "Please leave out HAR files, page URLs, credentials and customer data.",
-    ].join("\r\n");
-    link.href = `mailto:clearline-tools@agentmail.to?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  for (const [id, , url] of links) {
+    if (open) byId(id).href = url;
+    else byId(id).removeAttribute("href");
   }
   const until = (Date.now() < start ? start : cutoff) - Date.now();
   if (until > 0) expiryTimer = setTimeout(windowState, Math.min(until + 5, 2147483647));
 }
-for (const id of plans.keys()) byId(id).addEventListener("click", e => {
+for (const [id, plan] of links) byId(id).addEventListener("click", e => {
   if (!active()) { e.preventDefault(); windowState(); return; }
-  (window.dataLayer ||= []).push({ event: "checkout_price_inquiry", plan: id }); // Page memory only.
+  (window.dataLayer ||= []).push({ event: "checkout_price_inquiry", plan }); // Page memory only.
 });
 windowState();
 window.addEventListener("pageshow", windowState);
 document.addEventListener("visibilitychange", windowState);
+
+// ---------- Copy buttons ----------
+
+async function copyText(button) {
+  const source = byId(button.dataset.copy);
+  const status = button.closest("[data-copy-group]").querySelector("[role=status]");
+  status.textContent = "";
+  try {
+    await navigator.clipboard.writeText(source.textContent.trim());
+    status.textContent = "Copied";
+  } catch {
+    // No clipboard access: show and select the text so the visitor can copy it.
+    const box = source.closest("details");
+    if (box) box.open = true;
+    getSelection().selectAllChildren(source);
+    status.textContent = "Couldn’t copy. The text is selected, so you can copy it yourself.";
+  }
+}
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.hidden = false;
+  button.addEventListener("click", () => copyText(button));
+}
 
 })();
 </script>

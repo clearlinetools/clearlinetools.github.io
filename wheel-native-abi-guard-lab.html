@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2QsFbLAcHJ63Q3joU+BpedB3vu3HXCppImjyxMpShp8='; style-src 'sha256-rbF5PEdWyDzIblIu+w6MjyuqqDDR3EkmSxuvrl2rCD0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H32QlYDeTFI9wMOVB2d0wo3xCIWjOquU1b0spf8Ve6E='; style-src 'sha256-6XiKSh+IqF5yLe7wEhFhRQCIE1l/bHIV+2KRr6nT8V0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux x86-64 Python wheel SIGILL &amp; AVX checker · Clearline Tools</title>
@@ -115,6 +115,25 @@ footer span{font-weight:700;margin-right:auto}
   #benchmark{margin:2.4rem auto}footer .wrap{gap:.85rem}footer span{width:100%}
 }
 @media(max-width:420px){h1{font-size:1.92rem}nav{font-size:.8rem;gap:.8rem}}
+/* CI snippet card, public request note and private email block */
+.lead code{font:600 .92em/1.5 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.ci-card{margin:1.6rem 0 0;padding:1.05rem 1.2rem;background:#fff;border:1px solid var(--rule);border-radius:12px;scroll-margin-top:1rem}
+.ci-card h2,.private h3{font-size:1.15rem;line-height:1.35;letter-spacing:-.015em}
+.ci-card p,.private p{font-size:.93rem;overflow-wrap:anywhere}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;flex-wrap:wrap}
+.copy-row{display:flex;align-items:center;gap:.5rem .6rem;flex-wrap:wrap}
+.copy-status{font-size:.88rem;font-weight:600;color:var(--teal)}
+.copy-status:empty{display:none}
+.ci-card pre,.private pre{margin:.8rem 0;padding:.85rem 1rem;font:.84rem/1.55 var(--mono);color:#183835;background:#f4f7f5;border:1px solid #dbe3df;border-radius:8px}
+.ci-card pre{overflow-x:auto;tab-size:2}
+.private pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.public{padding:.72rem 1rem;background:#fff6dd;border-left:4px solid #bc7727;font-size:.93rem}
+.private{margin:1.4rem 0 1.1rem;padding-top:1rem;border-top:1px solid var(--rule)}
+.private .address{margin:.35rem 0 .7rem}
+.address code{font:600 1rem/1.5 var(--mono);user-select:all}
+.private details{margin:.75rem 0}
+summary{cursor:pointer;font-weight:600;font-size:.91rem}
+@media(max-width:760px){.ci-card{padding:.9rem}.card-head .copy-row,.card-head button{width:100%}}
 </style>
 </head>
 <body>
@@ -126,7 +145,7 @@ footer span{font-weight:700;margin-right:auto}
   <div class="intro">
     <div class="eyebrow"><span>Wheel Native ABI Guard</span> <span class="divider">/</span> Free browser preview</div>
     <h1>Python wheel SIGILL &amp; AVX checker</h1>
-    <p class="lead">Inspect Linux x86-64 <code>.whl</code> and ELF64 <code>.so</code> files for unguarded AVX/AVX2/AVX-512 instructions and GLIBC floors before publishing to PyPI.</p>
+    <p class="lead"><code>Illegal instruction (core dumped)</code> on an older CPU, even though <code>auditwheel</code> passed? Check Linux x86-64 <code>.whl</code> and <code>.so</code> files for unguarded AVX/AVX2/AVX-512 code and GLIBC floors before you publish.</p>
     <p class="local"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Runs locally, even offline. Your wheel never leaves this browser tab.</p>
   </div>
   <noscript>This checker needs JavaScript. You can still read the 30-wheel benchmark below.</noscript>
@@ -166,20 +185,49 @@ footer span{font-weight:700;margin-right:auto}
     <p id="example-note"></p>
   </section>
 
+  <!-- Free MIT Action. This card stays available after the inquiry period closes. -->
+  <section class="ci-card" id="ci-setup" aria-labelledby="ci-title" data-copy-group>
+    <div class="card-head">
+      <div><h2 id="ci-title">Run in GitHub Actions CI (MIT)</h2><p>Free. Save as <code>.github/workflows/wheel-check.yml</code>. The job fails when a wheel is flagged.</p></div>
+      <div class="copy-row"><button type="button" data-copy="ci-snippet" hidden>Copy workflow</button><span class="copy-status" role="status"></span></div>
+    </div>
+    <pre id="ci-snippet" role="region" aria-label="GitHub Actions workflow" tabindex="0">name: Check wheel CPU support
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  wheels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Or use your own build step that writes wheels to dist/
+      - run: python3 -m pip wheel . --no-deps -w dist
+      - uses: clearlinetools/wheel-isa-check@v0.2.0</pre>
+    <p class="fine">Runs on Linux x86-64 wheels in <code>dist/</code>. <a href="https://github.com/clearlinetools/wheel-isa-check">Source and options <span aria-hidden="true">↗</span></a></p>
+  </section>
+
   <!-- The free diagnostic stays available when the 14-day inquiry period closes. -->
   <section class="access" id="access" aria-labelledby="access-title" hidden>
     <div id="active-banner" hidden>
       <div class="eyebrow">Pre-release concept · No payment collected</div>
       <h2 id="access-title">Would you gate wheel releases on CPU compatibility in CI?</h2>
-      <p>We’re exploring a standalone CLI and CI gate that checks wheels before upload to PyPI or internal indexes. Both options below are proposals. The browser analyzer above is free.</p>
+      <p>The browser analyzer and the MIT Action above are free. We’re considering two paid options for teams that ship wheels to PyPI or internal indexes. Both are proposals, and neither exists yet.</p>
       <div id="early-access" class="plans">
-        <div><h3>One-time pass <strong>$59</strong></h3><p>Proposed for a single release-matrix or wheel compatibility audit.</p><a class="inquire" id="pass">Ask about the $59 pass <span aria-hidden="true">↗</span></a></div>
-        <div><h3>Annual CI <strong>$149<span>/year</span></strong></h3><p>Proposed for automated pre-publish checks on every wheel build.</p><a class="inquire" id="ci">Ask about annual CI <span aria-hidden="true">↗</span></a></div>
+        <div><h3>One-time pass <strong>$59</strong></h3><p>Proposed for a single release-matrix or wheel compatibility audit.</p><a class="inquire" id="pass" target="_blank" rel="noopener" aria-describedby="public-note">Ask on GitHub about the $59 pass <span aria-hidden="true">↗</span></a></div>
+        <div><h3>Annual CI <strong>$149<span>/year</span></strong></h3><p>Proposed for automated pre-publish checks on every wheel build.</p><a class="inquire" id="ci" target="_blank" rel="noopener" aria-describedby="public-note">Ask on GitHub about annual CI <span aria-hidden="true">↗</span></a></div>
       </div>
-      <p class="fine">Opens your email app. Only the plan label and a few neutral questions are included—never your wheel or filenames. Use a work address if possible. No order or payment. This 14-day test closes <time id="deadline" datetime="2027-01-05T06:40:00Z">2027-01-05 06:40 UTC</time>.</p>
+      <p class="public" id="public-note"><strong>GitHub issues are public.</strong> Never paste private code, unreleased wheels, internal URLs or credentials. You need a GitHub account.</p>
+      <div class="private" data-copy-group>
+        <h3>Rather not post in public? Email us</h3>
+        <p class="address"><code id="email">clearline-tools@agentmail.to</code></p>
+        <div class="copy-row"><button type="button" data-copy="email">Copy email</button><button type="button" data-copy="inquiry">Copy inquiry template</button><span class="copy-status" role="status"></span></div>
+        <details><summary>Read the inquiry template</summary><pre id="inquiry"></pre></details>
+        <p>Or open your email app: <a id="pass-mail">ask about the $59 pass</a> or <a id="ci-mail">ask about annual CI</a>.</p>
+      </div>
+      <p class="fine">Links and templates contain only the plan and a few fixed questions, never your wheel or filenames. For email, use a work address if possible. No order or payment. This 14-day test closes <time id="deadline" datetime="2027-01-05T06:40:00Z">2027-01-05 06:40 UTC</time>.</p>
     </div>
   </section>
-  <div class="closed" id="closed-banner" hidden><strong>Validation closed.</strong> The 14-day inquiry period has ended. No payment was collected. You can still use the free wheel checker.</div>
+  <div class="closed" id="closed-banner" hidden><strong>Validation closed.</strong> The 14-day inquiry period has ended. No payment was collected. You can still use the free wheel checker and the MIT Action.</div>
 
   <section id="benchmark">
     <div class="eyebrow">Benchmark · 30 public PyPI wheels</div>
@@ -197,7 +245,8 @@ footer span{font-weight:700;margin-right:auto}
       </tbody>
     </table>
     <p><strong>Important caveats:</strong> <code>auditwheel</code> checks GNU properties and manylinux tags, not whether compiled code executes unguarded AVX. <code>elfx86exts</code> reports instruction presence accurately, so using it as a binary ship/no-ship gate flags every runtime-dispatched fat wheel (10/10 false alerts). The 90% objdump threshold was selected after observing the initial 75% run; leave-one-project-out cross-validation scored 17/20 detected and 1/10 false alert—identical to the 107-line prototype.</p>
-    <p>On the same 30 unmodified PyPI wheels, the browser/CLI engine's <code>flagged</code> rule scored <strong>17/20 SIGILL detected and 0/10 safe wheels flagged</strong> (missing 3 <code>ipctk 1.6.1</code> wheels whose modern ratio was ~78%, just below the 80% threshold). Its separate raw-byte EVEX <code>warning</code> is informational only—it did not catch <code>ipctk 1.6.1</code> and emitted false warnings on 5/10 large multi-arch wheels (NumPy, OpenCV, PyArrow, RapidFuzz, SciPy).</p>
+    <p>We also ran the browser and CLI engines on 43 public PyPI wheels: these 30 and 13 more builds of the same projects. On the 30 benchmark wheels, the <code>flagged</code> rule scored <strong>17/20 SIGILL detected and 0/10 safe wheels flagged</strong>. It missed 3 <code>ipctk 1.6.1</code> wheels whose modern ratio was ~78%, just below the 80% threshold. On the 13 extra builds, it detected 8 of 9 SIGILL wheels and flagged 1 of 3 safe ones (<code>imops 0.13.0</code>). The remaining build, <code>ipctk 1.6.2</code>, stops with its own CPU requirement error and was not flagged.</p>
+    <p>The separate raw-byte EVEX <code>warning</code> is informational only. It did not catch <code>ipctk 1.6.1</code> and emitted false warnings on 5/10 large multi-arch wheels (NumPy, OpenCV, PyArrow, RapidFuzz, SciPy).</p>
     <a class="more" href="blog/python-wheel-sigill-avx-check.html">Read the 30-wheel study and reproduce the benchmark <span aria-hidden="true">→</span></a>
   </section>
 </main>
@@ -994,7 +1043,28 @@ loadExample("avx2");
 // 14-day demand test inquiry window — no external measurement tag is loaded.
 const cutoff = Date.parse(byId("deadline").dateTime);
 const start = cutoff - 14 * 86400000;
-const plans = new Map([["pass", "$59 one-time pass"], ["ci", "$149 annual CI"]]);
+const REPO = "https://github.com/clearlinetools/wheel-isa-check";
+const INBOX = "clearline-tools@agentmail.to";
+const SUBJECT = "[Early-Access] wheel-native-abi-guard";
+const plans = [
+  { id: "pass", name: "$59 one-time pass", label: "request:one-time", title: "Request: one-time pass ($59)" },
+  { id: "ci", name: "$149 annual CI", label: "request:annual-ci", title: "Request: annual CI ($149/year)" },
+];
+const questions = [
+  "Work domain: ",
+  "Wheel build system (cibuildwheel / manylinux / custom CI): ",
+  "How many Linux x86-64 wheels do you ship per month? ",
+  "Have older CPUs or VMs hit SIGILL or GLIBC mismatches in your releases? ",
+  "Please leave out private binaries, URLs, and credentials.",
+];
+// Fixed text only: nothing a visitor pastes, opens or checks may enter these links or the template.
+const query = values => Object.entries(values).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
+const issueUrl = p => REPO + "/issues/new?" + query({ template: "ci-inquiry.yml", title: p.title });
+const mailUrl = p => "mailto:" + INBOX + "?" + query({ subject: SUBJECT + " / " + p.name,
+  body: ["I'm interested in the proposed " + p.name + ".", ...questions].join("\r\n") });
+const links = plans.flatMap(p => [[p.id, p.id, issueUrl(p)], [p.id + "-mail", p.id, mailUrl(p)]]);
+byId("inquiry").textContent = ["Subject: " + SUBJECT, "", "Plan (" + plans.map(p => p.name).join(" or ") + "): ", ...questions].join("\n");
+
 let expiryTimer;
 function active() { return Date.now() >= start && Date.now() < cutoff; }
 function windowState() {
@@ -1002,30 +1072,42 @@ function windowState() {
   const open = active();
   byId("access").hidden = byId("active-banner").hidden = byId("access-link").hidden = !open;
   byId("closed-banner").hidden = Date.now() < cutoff;
-  for (const [id, plan] of plans) {
-    const link = byId(id);
-    if (!open) { link.removeAttribute("href"); continue; }
-    const subject = "[Early-Access] wheel-native-abi-guard / " + plan;
-    const body = [
-      "I'm interested in the proposed " + plan + ".",
-      "Work domain: ",
-      "Wheel build system (cibuildwheel / manylinux / custom CI): ",
-      "How many Linux x86-64 wheels do you ship per month? ",
-      "Have older CPUs or VMs hit SIGILL or GLIBC mismatches in your releases? ",
-      "Please leave out private binaries, URLs, and credentials."
-    ].join("\r\n");
-    link.href = "mailto:clearline-tools@agentmail.to?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  for (const [id, , url] of links) {
+    if (open) byId(id).href = url;
+    else byId(id).removeAttribute("href");
   }
   const until = (Date.now() < start ? start : cutoff) - Date.now();
   if (until > 0) expiryTimer = setTimeout(windowState, Math.min(until + 5, 2147483647));
 }
-for (const id of plans.keys()) byId(id).addEventListener("click", e => {
+for (const [id, plan] of links) byId(id).addEventListener("click", e => {
   if (!active()) { e.preventDefault(); windowState(); return; }
-  (window.dataLayer ||= []).push({ event: "wheel_price_inquiry", plan: id });
+  (window.dataLayer ||= []).push({ event: "wheel_price_inquiry", plan }); // Page memory only.
 });
 windowState();
 window.addEventListener("pageshow", windowState);
 document.addEventListener("visibilitychange", windowState);
+
+// ---------- Copy buttons ----------
+
+async function copyText(button) {
+  const source = byId(button.dataset.copy);
+  const status = button.closest("[data-copy-group]").querySelector("[role=status]");
+  status.textContent = "";
+  try {
+    await navigator.clipboard.writeText(source.textContent.trim());
+    status.textContent = "Copied";
+  } catch {
+    // No clipboard access: show and select the text so the visitor can copy it.
+    const box = source.closest("details");
+    if (box) box.open = true;
+    getSelection().selectAllChildren(source);
+    status.textContent = "Couldn’t copy. The text is selected, so you can copy it yourself.";
+  }
+}
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.hidden = false;
+  button.addEventListener("click", () => copyText(button));
+}
 
 })();
 </script>

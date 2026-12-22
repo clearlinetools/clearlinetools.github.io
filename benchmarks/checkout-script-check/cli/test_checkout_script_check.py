@@ -117,6 +117,86 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(allow.allows("https://cdn.example.evil.test/a.js"))
 
 
+PSP = "https://pay.psp.example"
+FRAME = f"{PSP}/hosted-fields/frame.html"
+
+
+def sent(url, body, kind, headers):
+    return {
+        "_resourceType": kind,
+        "request": {"method": "GET", "url": url, "headers": [{"name": k, "value": v} for k, v in headers.items()]},
+        "response": {"status": 200, "headers": [], "content": {"mimeType": "text/html" if kind == "document" else "application/javascript", "text": body}},
+    }
+
+
+def framed(frame_url=FRAME, inner="window.psp = 1;", dest="iframe"):
+    return [
+        script(f"{SHOP}/app.js", APP),
+        sent(frame_url, '<script src="frame.js"></script>', "document", {"Sec-Fetch-Dest": dest, "Referer": f"{SHOP}/"}),
+        sent(frame_url.rsplit("/", 1)[0] + "/frame.js", inner, "script", {"Sec-Fetch-Dest": "script", "Referer": frame_url}),
+    ]
+
+
+class V011Tests(unittest.TestCase):
+    def test_sri_uses_wire_bytes_for_legacy_charsets(self):
+        text = "var label = 'Zahlung für 5 €';"
+        wire = text.encode("cp1252")
+        wire_sri = "sha384-" + base64.b64encode(hashlib.sha384(wire).digest()).decode()
+        tag = f'<script src="/app.js" integrity="{wire_sri}"></script>'
+
+        def served(charset, body=text):
+            return [script(f"{SHOP}/app.js", body, headers=[{"name": "Content-Type", "value": f"text/javascript; charset={charset}"}])]
+
+        latin = csc.analyze(har(tag, served("ISO-8859-1")), None, "/app.js")
+        self.assertEqual(codes(latin), [])
+        self.assertEqual(latin["inventory"][0]["observed_sha384"], wire_sri)
+        sjis = csc.analyze(har(tag, served("Shift_JIS")), None, "/app.js")
+        self.assertEqual(codes(sjis), [])
+        self.assertEqual([(n["code"], n["target"]) for n in sjis["notices"] if n["incomplete"]], [("script_body_transcoded", f"{SHOP}/app.js")])
+        utf8_tag = f'<script src="/app.js" integrity="{sha384(text)}"></script>'
+        self.assertEqual(codes(csc.analyze(har(utf8_tag, served("utf-8")), None, "/app.js")), [])
+        self.assertEqual(codes(csc.analyze(har(utf8_tag, served("utf-8", text + "x")), None, "/app.js")), ["sri_hash_mismatch"])
+
+    def test_cross_origin_frame_is_judged_as_a_frame(self):
+        unapproved = csc.analyze(har(scripts=framed()), None, "/app.js")
+        self.assertEqual([(f["code"], f["requirement"], f["target"]) for f in unapproved["findings"]], [("unauthorized_frame", "6.4.3", FRAME)])
+        approved = csc.analyze(har(scripts=framed()), None, f"/app.js\n{PSP}/hosted-fields/*")
+        self.assertEqual(codes(approved), [])
+        self.assertEqual([(r["url"], r["kind"], r["authorized"]) for r in approved["inventory"]], [
+            (f"{SHOP}/app.js", "external_static", "yes"), (FRAME, "frame_document", "yes"), (f"{PSP}/hosted-fields/frame.js", "external_frame", "yes")])
+        self.assertFalse(any(n["incomplete"] or n["code"] == "multiple_documents" for n in approved["notices"]))
+        legacy = csc.analyze(har(scripts=framed(dest="")), None, f"/app.js\n{FRAME}")
+        self.assertEqual([(f["code"], f["target"]) for f in legacy["findings"]], [("unauthorized_dynamic_script", f"{PSP}/hosted-fields/frame.js")])
+
+    def test_frame_drift(self):
+        allow = f"/app.js\n{PSP}/hosted-fields/*\nhttps://evil.example/*"
+        baseline = har(scripts=framed())
+        self.assertEqual(codes(csc.analyze(har(scripts=framed(inner="window.psp = 2;")), baseline, allow)), [])
+        evil = "https://evil.example/pay.html"
+        injected = csc.analyze(har(scripts=framed() + framed(evil)[1:]), baseline, allow)
+        self.assertEqual([(f["code"], f["target"], f["detail"]) for f in injected["findings"]], [("new_frame_origin_11_6_1", "https://evil.example", evil)])
+
+    def test_query_only_change_is_a_note(self):
+        def page(v):
+            return har(f'<script src="/app.js?v={v}" integrity="{sha384(APP)}"></script>', [script(f"{SHOP}/app.js?v={v}", APP)])
+
+        same = csc.analyze(page(124), page(123), "/app.js?v=*")
+        self.assertEqual(codes(same), [])
+        self.assertEqual([n["detail"] for n in same["notices"] if n["code"] == "script_query_changed"], [f"{SHOP}/app.js?v=123 -> {SHOP}/app.js?v=124"])
+        changed = har('<script src="/app.js?v=124"></script>', [script(f"{SHOP}/app.js?v=124", APP + "steal()")])
+        self.assertEqual(codes(csc.analyze(changed, page(123), "/app.js?v=*")), ["missing_sri", "new_script_11_6_1", "script_removed_11_6_1"])
+
+    def test_two_top_level_pages_need_a_page_url(self):
+        entries = [sent(f"{SHOP}/cart", "<p>", "document", {"Sec-Fetch-Dest": "document"}),
+                   sent(f"{SHOP}/checkout", APP_TAG, "document", {"Sec-Fetch-Dest": "document"}), script(f"{SHOP}/app.js", APP)]
+        current = json.dumps({"log": {"entries": entries}})
+        first = csc.analyze(current, None, "/app.js")
+        self.assertEqual(first["page_url"], f"{SHOP}/cart")
+        self.assertTrue(next(n for n in first["notices"] if n["code"] == "page_not_selected")["incomplete"])
+        chosen = csc.analyze(current, None, "/app.js", f"{SHOP}/checkout")
+        self.assertNotIn("page_not_selected", [n["code"] for n in chosen["notices"]])
+
+
 class CliTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

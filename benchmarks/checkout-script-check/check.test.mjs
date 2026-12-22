@@ -215,3 +215,82 @@ test("inventory CSV: exact columns, quoting and spreadsheet formulas", async () 
   assert.equal(inventoryCsv(report),
     `${CSV_COLUMNS.join(",")}\r\n"${SHOP}/a,b.js",external_static,not_evaluated,"'=HYPERLINK(""x"")",,${JUSTIFICATION_PLACEHOLDER}\r\n`);
 });
+
+// ---------- v0.1.1 ----------
+
+const sriBytes = (alg, bytes) => `${alg}-` + createHash(alg).update(bytes).digest("base64");
+const PSP = "https://pay.psp.example";
+const FRAME = `${PSP}/hosted-fields/frame.html`;
+const sent = (url, body, type, headers) => ({
+  _resourceType: type,
+  request: { method: "GET", url, headers: Object.entries(headers).map(([name, value]) => ({ name, value })) },
+  response: { status: 200, headers: [], content: { mimeType: type === "document" ? "text/html" : "application/javascript", text: body } },
+});
+const framed = ({ frameUrl = FRAME, inner = "window.psp = 1;", dest = "iframe" } = {}) => [
+  script(`${SHOP}/app.js`, APP),
+  sent(frameUrl, '<script src="frame.js"></script>', "document", { "Sec-Fetch-Dest": dest, Referer: `${SHOP}/` }),
+  sent(new URL("frame.js", frameUrl).href, inner, "script", { "Sec-Fetch-Dest": "script", Referer: frameUrl }),
+];
+
+test("v0.1.1: SRI is compared with the bytes on the wire when the HAR text came from a legacy charset", async () => {
+  const text = "var label = 'Zahlung für 5 €';";
+  const wire = Buffer.from(text.replace("€", "\u0080"), "latin1"); // windows-1252: ü = FC, € = 80
+  const tag = `<script src="/app.js" integrity="${sriBytes("sha384", wire)}"></script>`;
+  const served = charset => [script(`${SHOP}/app.js`, text, { headers: [{ name: "Content-Type", value: `text/javascript; charset=${charset}` }] })];
+  const latin = await analyze({ current: har({ html: tag, scripts: served("ISO-8859-1") }), allowlist });
+  assert.deepEqual(codes(latin), []);
+  assert.equal(latin.inventory[0].observed_sha384, sriBytes("sha384", wire), "the inventory lists the hash of the served bytes");
+  // Bytes that cannot be rebuilt: say so instead of reporting a mismatch the browser never saw.
+  const sjis = await analyze({ current: har({ html: tag, scripts: served("Shift_JIS") }), allowlist });
+  assert.deepEqual(codes(sjis), []);
+  assert.deepEqual(sjis.notices.filter(n => n.incomplete).map(n => [n.code, n.target]), [["script_body_transcoded", `${SHOP}/app.js`]]);
+  // UTF-8 with non-ASCII text is still exact, and a real mismatch is still a finding.
+  const utf8Tag = `<script src="/app.js" integrity="${sha384(text)}"></script>`;
+  assert.deepEqual(codes(await analyze({ current: har({ html: utf8Tag, scripts: served("utf-8") }), allowlist })), []);
+  assert.deepEqual(codes(await analyze({ current: har({ html: utf8Tag, scripts: served("utf-8").map(s => ({ ...s, response: { ...s.response, content: { mimeType: "text/javascript", text: text + "x" } } })) }), allowlist })), ["sri_hash_mismatch"]);
+});
+
+test("v0.1.1: scripts inside a cross-origin frame are listed under the frame, and the frame itself needs approval", async () => {
+  const unapproved = await analyze({ current: har({ scripts: framed() }), allowlist });
+  assert.deepEqual(unapproved.findings.map(f => [f.code, f.requirement, f.target]), [["unauthorized_frame", "6.4.3", FRAME]]);
+  const approved = await analyze({ current: har({ scripts: framed() }), allowlist: `/app.js\n${PSP}/hosted-fields/*` });
+  assert.deepEqual(codes(approved), []);
+  assert.deepEqual(approved.inventory.map(r => [r.url, r.kind, r.authorized]), [
+    [`${SHOP}/app.js`, "external_static", "yes"], [FRAME, "frame_document", "yes"], [`${PSP}/hosted-fields/frame.js`, "external_frame", "yes"]]);
+  assert.ok(!noticeCodes(approved).includes("multiple_documents"));
+  assert.ok(approved.notices.every(n => !n.incomplete));
+});
+
+test("v0.1.1: without Sec-Fetch-Dest evidence a second document is not treated as a frame", async () => {
+  const report = await analyze({ current: har({ scripts: framed({ dest: "" }) }), allowlist: `/app.js\n${PSP}/hosted-fields/frame.html` });
+  assert.deepEqual(report.findings.map(f => [f.code, f.target]), [["unauthorized_dynamic_script", `${PSP}/hosted-fields/frame.js`]]);
+  assert.ok(noticeCodes(report).includes("multiple_documents"));
+});
+
+test("v0.1.1: 11.6.1 ignores changes inside an approved frame but reports a frame from a new origin", async () => {
+  const allow = `/app.js\n${PSP}/hosted-fields/*\nhttps://evil.example/*`;
+  const baseline = har({ scripts: framed() });
+  const pspDeploy = await analyze({ current: har({ scripts: framed({ inner: "window.psp = 2;" }) }), baseline, allowlist: allow });
+  assert.deepEqual(codes(pspDeploy), []);
+  const evil = "https://evil.example/pay.html";
+  const injected = await analyze({ current: har({ scripts: [...framed(), ...framed({ frameUrl: evil }).slice(1)] }), baseline, allowlist: allow });
+  assert.deepEqual(injected.findings.map(f => [f.code, f.requirement, f.target, f.detail]), [["new_frame_origin_11_6_1", "11.6.1", "https://evil.example", evil]]);
+});
+
+test("v0.1.1: a query-string change with an identical body is a note; a changed body is still reported", async () => {
+  const page = v => har({ html: `<script src="/app.js?v=${v}" integrity="${sha384(APP)}"></script>`, scripts: [script(`${SHOP}/app.js?v=${v}`, APP)] });
+  const same = await analyze({ current: page(124), baseline: page(123), allowlist: "/app.js?v=*" });
+  assert.deepEqual(codes(same), []);
+  assert.deepEqual(same.notices.filter(n => n.code === "script_query_changed").map(n => n.detail), [`${SHOP}/app.js?v=123 -> ${SHOP}/app.js?v=124`]);
+  const changed = har({ html: '<script src="/app.js?v=124"></script>', scripts: [script(`${SHOP}/app.js?v=124`, APP + "steal()")] });
+  assert.deepEqual(codes(await analyze({ current: changed, baseline: page(123), allowlist: "/app.js?v=*" })), ["missing_sri", "new_script_11_6_1", "script_removed_11_6_1"]);
+});
+
+test("v0.1.1: two top-level pages and no page URL is an incomplete check", async () => {
+  const cart = sent(`${SHOP}/cart`, "<p>", "document", { "Sec-Fetch-Dest": "document" });
+  const current = JSON.stringify({ log: { entries: [cart, sent(`${SHOP}/checkout`, APP_TAG, "document", { "Sec-Fetch-Dest": "document" }), script(`${SHOP}/app.js`, APP)] } });
+  const first = await analyze({ current, allowlist });
+  assert.equal(first.page_url, `${SHOP}/cart`);
+  assert.ok(first.notices.find(n => n.code === "page_not_selected").incomplete);
+  assert.ok(!noticeCodes(await analyze({ current, allowlist, pageUrl: `${SHOP}/checkout` })).includes("page_not_selected"));
+});
