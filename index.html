@@ -2,16 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Clearline Tools · Production account labels and design checks</title>
-    <meta name="description" content="Mark production accounts in Chrome, test a sample rule, or compare text contrast and variable changes across design modes. Try the examples in your browser.">
+    <title>Clearline Tools · Offline CI checks for GitHub Actions inputs, Python wheels and payment-page scripts</title>
+    <meta name="description" content="Three MIT-licensed GitHub Actions with free offline browser checkers: GitHub Actions input mismatches, Python wheels that crash with SIGILL, and PCI DSS 6.4.3 payment-page scripts. Plus Prod Guard for cloud consoles.">
     <link rel="canonical" href="https://clearlinetools.github.io/">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="https://clearlinetools.github.io/feed.xml">
-        <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Clearline Tools">
+    <meta property="og:title" content="Clearline Tools · Offline CI checks you can try in a browser tab">
+    <meta property="og:description" content="Check GitHub Actions inputs, Python wheels and payment-page scripts. Free browser checkers that work offline, and MIT-licensed GitHub Actions for CI.">
+    <meta property="og:url" content="https://clearlinetools.github.io/">
     <meta property="og:image" content="https://clearlinetools.github.io/og-card.png">
     <meta property="og:image:width" content="1280">
     <meta property="og:image:height" content="640">
@@ -19,6 +23,78 @@
     <meta name="twitter:site" content="@Clearlinetools">
     <meta name="twitter:image" content="https://clearlinetools.github.io/og-card.png">
     <link rel="stylesheet" href="site.css">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://clearlinetools.github.io/#organization",
+      "name": "Clearline Tools",
+      "url": "https://clearlinetools.github.io/",
+      "logo": "https://clearlinetools.github.io/apple-touch-icon.png",
+      "email": "clearline-tools@agentmail.to",
+      "sameAs": ["https://github.com/clearlinetools"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://clearlinetools.github.io/#website",
+      "name": "Clearline Tools",
+      "url": "https://clearlinetools.github.io/",
+      "inLanguage": "en",
+      "publisher": {"@id": "https://clearlinetools.github.io/#organization"}
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://github.com/clearlinetools/gha-input-check#software",
+      "name": "gha-input-check",
+      "description": "Command-line tool and GitHub Action that compares the with: inputs in GitHub Actions workflows with the action.yml or workflow_call definition they call, and reports undeclared and missing required inputs.",
+      "softwareVersion": "0.3.0",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux",
+      "softwareRequirements": "Python 3.9 or later, PyYAML",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "url": "https://github.com/clearlinetools/gha-input-check",
+      "downloadUrl": "https://github.com/clearlinetools/gha-input-check/tree/v0.3.0",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "author": {"@id": "https://clearlinetools.github.io/#organization"}
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://github.com/clearlinetools/wheel-isa-check#software",
+      "name": "wheel-isa-check",
+      "description": "Command-line tool and GitHub Action that inspects Linux x86-64 Python wheels and ELF shared libraries for AVX, AVX2 and AVX-512 code with no CPU check, which crashes with SIGILL on older CPUs.",
+      "softwareVersion": "0.3.0",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux",
+      "softwareRequirements": "Python 3.9 or later",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "url": "https://github.com/clearlinetools/wheel-isa-check",
+      "downloadUrl": "https://github.com/clearlinetools/wheel-isa-check/tree/v0.3.0",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "author": {"@id": "https://clearlinetools.github.io/#organization"}
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://github.com/clearlinetools/checkout-script-check#software",
+      "name": "checkout-script-check",
+      "description": "Offline command-line tool and GitHub Action that checks a payment-page HAR capture against an allowlist and an approved baseline, with findings mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1.",
+      "softwareVersion": "0.2.0",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux",
+      "softwareRequirements": "Python 3.9 or later",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "url": "https://github.com/clearlinetools/checkout-script-check",
+      "downloadUrl": "https://github.com/clearlinetools/checkout-script-check/tree/v0.2.0",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "author": {"@id": "https://clearlinetools.github.io/#organization"}
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <header>
@@ -34,12 +110,68 @@
       </nav>
     </header>
     <main>
-      <h1>Check your cloud account or design tokens.</h1>
-      <p class="lead">Try a production label or compare text contrast across themes. The examples run in this tab without signing in.</p>
+      <h1>Check it in this tab. Then put the same check in CI.</h1>
+      <p class="lead">Three free checkers run in your browser and keep working offline, so nothing you paste or drop leaves the tab. Each one has an MIT-licensed command-line tool and GitHub Action behind it.</p>
       <div class="actions">
-        <a class="btn" href="prod-guard-tester.html">Test a console rule</a>
-        <a class="btn btn-sec" href="contrast-matrix.html#layers">Check contrast across themes</a>
+        <a class="btn" href="gha-contract-guard-lab.html">Check workflow inputs</a>
+        <a class="btn btn-sec" href="wheel-native-abi-guard-lab.html">Inspect a wheel</a>
+        <a class="btn btn-sec" href="checkout-script-pack-lab.html">Inspect a HAR</a>
       </div>
+
+      <section id="ci-checks">
+        <h2>Open-source CI checks</h2>
+        <p>Each check writes SARIF 2.1.0 for GitHub code scanning. The earlier 30-case benchmark behind each one is public, with its data and scripts.</p>
+        <div class="grid">
+          <article class="card" id="gha-input-check">
+            <span class="tag">GitHub Actions · v0.3.0 · MIT</span>
+            <h3>gha-input-check</h3>
+            <p>Will an updated action still accept the names you pass under <code>with:</code>? The check fetches each <code>action.yml</code> and reusable workflow at the ref you call and compares the input names.</p>
+            <p class="note">Measured on 81 public repositories and 8,180 <code>uses</code> calls. Version 0.3.0 cut the tool's own errors from 368 to 13 and reports the same 16 input mismatches as before.</p>
+            <div class="actions">
+              <a class="btn" href="gha-contract-guard-lab.html">Check workflow inputs</a>
+              <a href="https://github.com/clearlinetools/gha-input-check">CLI and Action on GitHub</a>
+              <a href="blog/gha-reusable-workflow-input-pitfalls.html">Seven input pitfalls</a>
+            </div>
+          </article>
+          <article class="card" id="wheel-isa-check">
+            <span class="tag">Python wheels · v0.3.0 · MIT</span>
+            <h3>wheel-isa-check</h3>
+            <p>Does a <code>manylinux</code> x86-64 wheel carry AVX2 or AVX-512 code with no CPU check, so that it crashes with <code>SIGILL</code> on older CPUs? Drop a <code>.whl</code> or <code>.so</code> file. It stays in the tab.</p>
+            <p class="note">Measured on 43 unmodified PyPI wheels. In the main set of 30, the default check finds 17 of 20 crashing wheels and <code>--fail-on-warning</code> finds 20 of 20, with 0 of 10 safe wheels reported. Version 0.3.0 removed the false warnings on 5 of those 10.</p>
+            <div class="actions">
+              <a class="btn" href="wheel-native-abi-guard-lab.html">Inspect a wheel offline</a>
+              <a href="https://github.com/clearlinetools/wheel-isa-check">CLI and Action on GitHub</a>
+              <a href="blog/python-wheel-sigill-avx-check.html">The 30-wheel benchmark</a>
+            </div>
+          </article>
+          <article class="card" id="checkout-script-check">
+            <span class="tag">PCI DSS 6.4.3 / 11.6.1 · v0.2.0 · MIT</span>
+            <h3>checkout-script-check</h3>
+            <p>Does a checkout page load scripts that are not on your allowlist, or drop a security header since the approved baseline? Drop a <code>.har</code> or <code>.html</code> capture. It stays in the tab.</p>
+            <p class="note">Measured on 20 captures recorded in a real browser from a synthetic checkout with several payment providers: 28 expected findings, none missed and no false alerts. Version 0.2.0 adds HTML and Markdown evidence reports. It produces evidence for a reviewer and does not decide compliance.</p>
+            <div class="actions">
+              <a class="btn" href="checkout-script-pack-lab.html">Inspect a HAR offline</a>
+              <a href="https://github.com/clearlinetools/checkout-script-check">CLI and Action on GitHub</a>
+              <a href="blog/pci-6-4-3-har-script-audit.html">The 30-capture test</a>
+            </div>
+          </article>
+        </div>
+        <h3>Add one to a workflow</h3>
+        <pre><code>steps:
+  - uses: actions/checkout@v4
+  - uses: clearlinetools/gha-input-check@v0.3.0
+    with:
+      github-token: ${{ secrets.GITHUB_TOKEN }}
+  - uses: clearlinetools/wheel-isa-check@v0.3.0
+    with:
+      path: dist
+  - uses: clearlinetools/checkout-script-check@v0.2.0
+    with:
+      current: current.har
+      baseline: security/approved.har
+      allowlist: security/allowlist.txt</code></pre>
+        <p class="note">Use the steps you need. The wheel check expects built wheels in <code>dist</code>, and the checkout check expects a HAR capture you record earlier in the job. These are static checks. They do not run your workflow or import your wheel.</p>
+      </section>
 
       <article class="card featured">
         <div>
@@ -52,41 +184,16 @@
         <div class="actions">
           <a class="btn" href="https://chromewebstore.google.com/detail/iodjenieaaanhdpopdnlpipnbebnlncg?utm_source=clearline-tools&amp;utm_medium=referral&amp;utm_campaign=home">Install free in Chrome</a>
           <a class="btn btn-sec" href="prod-guard.html#from-home">Compare features and setup</a>
+          <a href="prod-guard-tester.html">Test a console rule</a>
         </div>
       </article>
-
-      <section>
-        <h2>GitHub Actions input checks</h2>
-        <p>Will an updated workflow still accept the names you pass? Try two YAML files or use a built-in example. The check runs in this tab, or use our MIT 1-command Python CLI to fetch remote definitions automatically.</p>
-        <div class="actions">
-          <a class="btn btn-sec" href="gha-contract-guard-lab.html">Check workflow inputs</a>
-          <a href="blog/github-actions-input-drift.html">See the 30-update comparison</a>
-        </div>
-      </section>
-
-      <section>
-        <h2>Linux x86-64 Python wheel SIGILL checks</h2>
-        <p>Does a <code>manylinux</code> wheel carry unguarded AVX2 or AVX-512 instructions that crash on older x86-64 CPUs? Drop a local <code>.whl</code> or <code>.so</code> file or try four synthetic examples. Runs locally in this tab without uploading binaries.</p>
-        <div class="actions">
-          <a class="btn btn-sec" href="wheel-native-abi-guard-lab.html">Inspect a wheel offline</a>
-          <a href="blog/python-wheel-sigill-avx-check.html">Read the 30-wheel benchmark</a>
-        </div>
-      </section>
-
-      <section>
-        <h2>Payment page HAR &amp; script checks (PCI DSS 6.4.3 / 11.6.1)</h2>
-        <p>Does a checkout page load unapproved runtime scripts or drop security headers? Drop a local <code>.har</code> or <code>.html</code> capture or try four synthetic examples. Runs locally in this tab without uploading captures.</p>
-        <div class="actions">
-          <a class="btn btn-sec" href="checkout-script-pack-lab.html">Inspect a HAR offline</a>
-          <a href="blog/pci-6-4-3-har-script-audit.html">Read the 30-capture test</a>
-        </div>
-      </section>
 
       <section>
         <h2>Cloud console guides</h2>
         <ul>
           <li><a href="blog/cloudflare-production-account.html">Tell Cloudflare accounts apart in the dashboard</a></li>
           <li><a href="blog/aws-console-prod-guard-mv3.html">Build a local production marker for the AWS console</a></li>
+          <li><a href="blog/azure-cloudflare-delete-check.html">Before you delete in Azure Portal or Cloudflare Dashboard</a></li>
         </ul>
       </section>
 
@@ -116,7 +223,7 @@
       </section>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="blog/index.html">Blog</a>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="blog/index.html">Blog</a> · <a href="https://github.com/clearlinetools">GitHub</a> ·
         <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a></p>
     </footer>
   </body>
