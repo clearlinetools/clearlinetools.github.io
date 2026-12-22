@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { analyze, CSV_COLUMNS, inventoryCsv, JUSTIFICATION_PLACEHOLDER, parseAllowlist, parseHtml, SECURITY_HEADERS, sriHash } from "./check.mjs";
+import { analyze, CSV_COLUMNS, inventoryCsv, JUSTIFICATION_PLACEHOLDER, parseAllowlist, parseHtml, SECURITY_HEADERS, sriHash, VERSION } from "./check.mjs";
 
 const SHOP = "https://shop.example";
 const sha384 = s => "sha384-" + createHash("sha384").update(s).digest("base64");
@@ -293,4 +293,63 @@ test("v0.1.1: two top-level pages and no page URL is an incomplete check", async
   assert.equal(first.page_url, `${SHOP}/cart`);
   assert.ok(first.notices.find(n => n.code === "page_not_selected").incomplete);
   assert.ok(!noticeCodes(await analyze({ current, allowlist, pageUrl: `${SHOP}/checkout` })).includes("page_not_selected"));
+});
+
+// ---------- v0.2.0 ----------
+
+test("v0.2.0: a note after white space and # becomes the justification, in the report and the CSV", async () => {
+  assert.equal(VERSION, "0.2.0");
+  const boot = "boot()";
+  const current = har({ html: `${APP_TAG}<script>${boot}</script>`, scripts: [...framed(), script("https://tags.example/t.js", "tag()")] });
+  const allowlist = [
+    "# A comment line is not a justification for the next entry",
+    "/app.js # First-party bundle, CHG-1042",
+    "https://tags.example/*\t#  Tag manager,   SEC-77  ",
+    `${FRAME} # PSP hosted fields`,
+    `${sha384(boot)} # Inline boot script`,
+  ].join("\n");
+  const report = await analyze({ current, allowlist });
+  assert.deepEqual(report.inventory.map(r => [r.url, r.authorized, r.justification]), [
+    [`${SHOP}/app.js`, "yes", "First-party bundle, CHG-1042"],
+    ["https://tags.example/t.js", "yes", "Tag manager, SEC-77"],
+    [`${SHOP}/checkout#inline-script-1`, "yes", "Inline boot script"],
+    [FRAME, "yes", "PSP hosted fields"],
+    [`${PSP}/hosted-fields/frame.js`, "yes", "PSP hosted fields"], // inside the approved frame
+  ]);
+  const lines = inventoryCsv(report).split("\r\n");
+  assert.equal(lines[0], CSV_COLUMNS.join(","));
+  assert.deepEqual(lines.slice(1, 6).map(l => l.slice(l.lastIndexOf("sha384-") + 72)), [
+    '"First-party bundle, CHG-1042"', '"Tag manager, SEC-77"', "Inline boot script", "PSP hosted fields", "PSP hosted fields"]);
+});
+
+test("v0.2.0: entries without notes give the same rows and CSV as v0.1.1", async () => {
+  const report = await analyze({ current: har(), allowlist: "/app.js" });
+  assert.deepEqual(Object.keys(report.inventory[0]), ["url", "kind", "authorized", "sri_attribute", "observed_sha384"]);
+  assert.ok(inventoryCsv(report).endsWith(`,${JUSTIFICATION_PLACEHOLDER}\r\n`));
+  // A "#" with no white space before it is a URL fragment, as before.
+  const allow = parseAllowlist("https://cdn.example/a.js#frag\n/b.js#");
+  assert.deepEqual([[...allow.exact], allow.notes.size], [["https://cdn.example/a.js", "http://page.invalid/b.js"], 0]);
+});
+
+test("v0.2.0: note precedence, cleaning, JSON entries and spreadsheet formulas", async () => {
+  const pageWith = srcs => har({ html: srcs.map(s => `<script src="${s}"></script>`).join(""), scripts: [] });
+  const urls = ["https://cdn.example/lib/b.js", "https://cdn.example/lib/a.js", "https://cdn.example/x.js", "https://other.example/x.js"];
+  const lines = [
+    "https://cdn.example/* # whole CDN",
+    "https://cdn.example/lib/* # library folder",
+    "https://cdn.example/lib/a.js",
+    "https://cdn.example/lib/b.js # exact \x07bell\u0085 and\u2028 # second hash",
+    "https://cdn.example/lib/b.js # a later duplicate loses",
+  ];
+  const report = await analyze({ current: pageWith(urls), allowlist: lines.join("\n") });
+  assert.deepEqual(report.inventory.map(r => r.justification), ["exact bell and # second hash", "whole CDN", "whole CDN", undefined]);
+
+  const json = JSON.stringify({ allowed_scripts: ["https://cdn.example/x.js # inline note", { url: urls[0], justification: "line one\nline two \ud800" }, { url: urls[1] }] });
+  const fromJson = await analyze({ current: pageWith(urls), allowlist: json });
+  assert.deepEqual(fromJson.inventory.map(r => r.justification), ["line one line two \ufffd", undefined, "inline note", undefined]);
+  for (const bad of ['[{"justification": "no url"}]', '[{"url": 1}]', '[{"url": "/a.js", "justification": 1}]', "[1]"]) {
+    assert.throws(() => parseAllowlist(bad), /allowlist/i, bad);
+  }
+  const formula = await analyze({ current: pageWith(["/a.js"]), allowlist: '/a.js # =HYPERLINK("http://x","y")' });
+  assert.ok(inventoryCsv(formula).endsWith(`,"'=HYPERLINK(""http://x"",""y"")"\r\n`));
 });

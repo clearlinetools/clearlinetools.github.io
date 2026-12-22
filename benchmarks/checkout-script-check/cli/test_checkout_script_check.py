@@ -2,8 +2,10 @@ import base64
 import contextlib
 import csv
 import hashlib
+import html.parser
 import io
 import json
+import os
 import pathlib
 import re
 import tempfile
@@ -273,6 +275,231 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("${{", command)
         declared = set(re.findall(r"^  ([a-z-]+):$", action.split("\nruns:")[0].split("\ninputs:")[1], re.MULTILINE))
         self.assertEqual(declared, set(re.findall(r"\$\{\{ inputs\.([a-z-]+) \}\}", action)))
+
+
+# ---------- v0.2.0 ----------
+
+PSP = "https://pay.psp.example"
+HOSTILE = '"><img src=x onerror=alert(1)><script>alert(2)</script>'
+
+
+def framed_har(note_page=""):
+    frame = {"_resourceType": "document", "startedDateTime": "2026-12-22T10:00:01Z",
+             "request": {"method": "GET", "url": f"{PSP}/fields", "headers": [{"name": "Sec-Fetch-Dest", "value": "iframe"}, {"name": "Referer", "value": f"{SHOP}/"}]},
+             "response": {"status": 200, "headers": [], "content": {"mimeType": "text/html", "text": "<p>"}}}
+    inner = script(f"{PSP}/hosted.js", "window.psp = 1;")
+    inner["request"]["headers"] = [{"name": "Referer", "value": f"{PSP}/fields"}]
+    capture = json.loads(har(APP_TAG + "<script>boot()</script>" + note_page, [script(f"{SHOP}/app.js", APP), script("https://tags.example/t.js", "tag()"), frame, inner]))
+    capture["log"]["creator"] = {"name": "Recorder <b>", "version": "1.0"}
+    capture["log"]["entries"][0]["startedDateTime"] = "2026-12-22T10:00:00Z"
+    return json.dumps(capture)
+
+
+class Elements(html.parser.HTMLParser):
+    def __init__(self, source):
+        super().__init__(convert_charrefs=True)
+        self.tags, self.attrs, self.text = [], [], []
+        self.feed(source)
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append(tag)
+        self.attrs += [name for name, _ in attrs]
+
+    def handle_data(self, data):
+        self.text.append(data)
+
+
+class V020AllowlistNotes(unittest.TestCase):
+    def test_note_after_white_space_and_hash_becomes_the_justification(self):
+        allow = "\n".join([
+            "# A comment line is not a justification for the next entry",
+            "/app.js # First-party bundle, CHG-1042",
+            "https://tags.example/*\t#  Tag manager,   SEC-77  ",
+            f"{PSP}/fields # PSP hosted fields",
+            f"{sha384('boot()')} # Inline boot script",
+        ])
+        report = csc.analyze(framed_har(), None, allow)
+        self.assertEqual([(r["url"], r["authorized"], r.get("justification")) for r in report["inventory"]], [
+            (f"{SHOP}/app.js", "yes", "First-party bundle, CHG-1042"),
+            ("https://tags.example/t.js", "yes", "Tag manager, SEC-77"),
+            (f"{SHOP}/checkout#inline-script-1", "yes", "Inline boot script"),
+            (f"{PSP}/fields", "yes", "PSP hosted fields"),
+            (f"{PSP}/hosted.js", "yes", "PSP hosted fields"),  # inside the approved frame
+        ])
+        rows = list(csv.reader(io.StringIO(csc.inventory_csv(report), newline="")))
+        self.assertEqual(rows[0], list(csc.CSV_COLUMNS))
+        self.assertEqual([r[5] for r in rows[1:]], ["First-party bundle, CHG-1042", "Tag manager, SEC-77", "Inline boot script", "PSP hosted fields", "PSP hosted fields"])
+
+    def test_entries_without_notes_behave_as_in_v0_1_1(self):
+        report = csc.analyze(framed_har(), None, f"/app.js\nhttps://tags.example/*\n{PSP}/fields")
+        self.assertTrue(all("justification" not in r for r in report["inventory"]))
+        self.assertEqual({row.split(",")[-1] for row in csc.inventory_csv(report).strip().split("\r\n")[1:]}, {csc.JUSTIFICATION_PLACEHOLDER})
+        # A "#" with no white space before it is a URL fragment, as before.
+        allow = csc.parse_allowlist("https://cdn.example/a.js#frag\n/b.js#")
+        self.assertEqual((allow.exact, allow.notes), ({"https://cdn.example/a.js", "http://page.invalid/b.js"}, {}))
+
+    def test_precedence_and_cleaning(self):
+        allow = csc.parse_allowlist("\n".join([
+            "https://cdn.example/* # whole CDN",
+            "https://cdn.example/lib/* # library folder",
+            "https://cdn.example/lib/a.js",
+            "https://cdn.example/lib/b.js # exact \x07bell\u0085 and\u2028 # second hash",
+            "https://cdn.example/lib/b.js # a later duplicate loses",
+        ]))
+        self.assertEqual(allow.justification("https://cdn.example/lib/b.js"), "exact bell and # second hash")
+        self.assertEqual(allow.justification("https://cdn.example/lib/a.js"), "whole CDN")  # exact entry has no note: first matching /* entry
+        self.assertEqual(allow.justification("https://cdn.example/x.js"), "whole CDN")
+        self.assertEqual(allow.justification("https://other.example/x.js"), "")
+
+    def test_json_entries_with_justification(self):
+        source = json.dumps({"allowed_scripts": ["/app.js # inline note", {"url": "https://tags.example/t.js", "justification": "line one\nline two"}, {"url": f"{PSP}/fields"}]})
+        report = csc.analyze(framed_har(), None, source)
+        self.assertEqual([r.get("justification") for r in report["inventory"]], ["inline note", "line one line two", None, None, None])
+        for bad in ('[{"justification": "no url"}]', '[{"url": 1}]', '[{"url": "/a.js", "justification": 1}]', "[1]"):
+            with self.assertRaises(csc.InputError):
+                csc.parse_allowlist(bad)
+
+    def test_formula_like_note_is_neutralized_in_csv(self):
+        report = csc.analyze(framed_har(), None, '/app.js # =HYPERLINK("http://x","y")')
+        self.assertIn(',"\'=HYPERLINK(""http://x"",""y"")"\r\n', csc.inventory_csv(report))
+
+
+class V020Reports(CliTests):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(os.environ.pop, "SOURCE_DATE_EPOCH", None)
+        os.environ["SOURCE_DATE_EPOCH"] = "1798000000"
+
+    def reports(self, *extra, current=None, allow=None):
+        current = self.file("current.har", framed_har() if current is None else current)
+        args = [current, "--html-report", str(self.dir / "e.html"), "--markdown-report", str(self.dir / "e.md"), *extra]
+        if allow is not None:
+            args += ["--allowlist", self.file("allow.txt", allow)]
+        status = self.run_cli(*args)[0]
+        return status, (self.dir / "e.html").read_text(encoding="utf-8"), (self.dir / "e.md").read_text(encoding="utf-8")
+
+    def test_html_report_is_self_contained_and_complete(self):
+        baseline = json.loads(framed_har())
+        baseline["log"]["entries"][0]["response"]["headers"].append({"name": "X-Frame-Options", "value": "SAMEORIGIN"})
+        del baseline["log"]["entries"][3:]
+        status, page, md = self.reports("--baseline", self.file("baseline.har", json.dumps(baseline)), allow=f"/app.js # First-party bundle\n{sha384('boot()')}")
+        self.assertEqual(status, 1)
+        doc = Elements(page)
+        self.assertEqual(set(doc.tags) - {"html", "head", "meta", "title", "style", "body", "header", "h1", "h2", "p", "section", "strong", "ul", "li", "div", "table",
+                                           "caption", "thead", "tbody", "tr", "th", "td", "code", "span", "footer"}, set())
+        self.assertEqual((doc.tags.count("script"), doc.tags.count("style")), (0, 1))
+        self.assertEqual(set(doc.attrs) - {"lang", "charset", "http-equiv", "content", "name", "class", "scope", "aria-label"}, set())
+        self.assertNotRegex(page, r"(?i)https?://[^<]*\.(css|js|png|svg|woff)[\"')]|url\(|@import|<link|<img|<a\s|\son[a-z]+=")
+        css_hash = base64.b64encode(hashlib.sha256(csc.REPORT_CSS.encode()).digest()).decode()
+        self.assertIn(f"default-src 'none'; style-src 'sha256-{css_hash}'; base-uri 'none'; form-action 'none'", page)
+        self.assertIn(f"<style>{csc.REPORT_CSS}</style>", page)
+        text = " ".join(" ".join(doc.text).split())
+        for expected in (
+            "FINDINGS: 4", "not a PCI DSS compliance decision", "2026-12-23T04:26:40Z", "checkout-script-check 0.2.0", f"{SHOP}/checkout",
+            hashlib.sha256((self.dir / "current.har").read_bytes()).hexdigest(), "2026-12-22T10:00:00Z", "Recorder <b> 1.0",
+            "3. Requirement 6.4.3: scripts on the payment page", "First-party bundle (from the allowlist)", csc.JUSTIFICATION_PLACEHOLDER,
+            "4. Cross-origin frames", f"{PSP}/hosted.js", "New origin", "5. Requirement 11.6.1: security headers and script changes",
+            "x-frame-options DENY, SAMEORIGIN DENY Changed", "unauthorized_dynamic_script", "new_frame_origin_11_6_1", "8. Review record", "Exit status of the command 1",
+        ):
+            self.assertIn(expected, text)
+        for line in csc.LIMITS:
+            self.assertIn(line, text)
+        self.assertNotRegex(text, r"(?i)\bcompliant\b|\bpassed\b|certif")
+        for heading in ("### Findings", "### 6.4.3: scripts on the payment page", "### Cross-origin frames", "### 11.6.1: security headers", "### Limits"):
+            self.assertIn(heading, md)
+        self.assertIn("| `x-frame-options` | `DENY, SAMEORIGIN` | `DENY` | Changed |", md)
+
+    def test_clean_capture_and_unrun_checks_are_worded_carefully(self):
+        allow = f"/app.js\nhttps://tags.example/t.js\n{PSP}/fields\n{sha384('boot()')}"
+        status, page, md = self.reports("--baseline", self.file("baseline.har", framed_har()), allow=allow)
+        self.assertEqual(status, 0)
+        self.assertIn("NO FINDINGS in the checks that ran</strong>", page)
+        self.assertIn("**NO FINDINGS in the checks that ran**", md)
+        status, page, md = self.reports("--strict")
+        self.assertEqual(status, 1)
+        self.assertIn("NO FINDINGS in the checks that ran. Some checks did NOT run.", page)
+        self.assertIn("allowlist_not_supplied", page)
+        self.assertIn("No baseline was supplied", md)
+        self.assertIn("| Exit status | 1 (strict mode on) |", md)
+
+    def test_untrusted_text_is_escaped_in_html(self):
+        hostile = f'<script src="/h.js" integrity="{csc.html.escape(HOSTILE)}"></script><script src="data:text/javascript,{csc.html.escape(HOSTILE)}"></script>'
+        current = json.loads(framed_har(hostile))
+        current["log"]["entries"][0]["response"]["headers"].append({"name": "Referrer-Policy", "value": HOSTILE + "\u202e\x00"})
+        current["log"]["entries"][0]["startedDateTime"] = HOSTILE
+        name = "cur <img src=x onerror=alert(3)>.har"
+        (self.dir / name).write_text(json.dumps(current), encoding="utf-8")
+        status = self.run_cli(str(self.dir / name), "--html-report", str(self.dir / "e.html"), "--allowlist", self.file("allow.txt", f"/app.js # {HOSTILE} </style>"))[0]
+        page = (self.dir / "e.html").read_text(encoding="utf-8")
+        doc = Elements(page)
+        self.assertEqual((status, doc.tags.count("img"), doc.tags.count("script"), doc.tags.count("style")), (1, 0, 0, 1))
+        self.assertFalse([a for a in doc.attrs if a.startswith("on") or a in ("src", "href", "style")])
+        self.assertGreaterEqual(" ".join(doc.text).count(HOSTILE), 5)  # integrity, data: URL, header, time, note: all shown as text
+        self.assertIn("\\u202e\\u0000", page)
+        self.assertNotIn("\u202e", page)
+
+    def test_untrusted_text_cannot_leave_a_markdown_code_span(self):
+        self.assertEqual(csc._md("a|b"), "`a\\u007cb`")
+        self.assertEqual(csc._md("x`y``z"), "```x`y``z```")
+        self.assertEqual(csc._md("`edge`"), "`` `edge` ``")
+        self.assertEqual(csc._md(" pad "), "`  pad  `")
+        self.assertEqual(csc._md("line\nbreak\r\x1b[0m"), "`line\\u000abreak\\u000d\\u001b[0m`")
+        self.assertEqual(csc._md(""), "")
+        note = "![x](http://e.example/p.png) [l](http://e.example) @octocat #1 <b> | `tick` \\| end"
+        md = self.reports(allow=f"/app.js # {note}")[2]
+        row = next(line for line in md.splitlines() if "octocat" in line)
+        self.assertIn("``![x](http://e.example/p.png) [l](http://e.example) @octocat #1 <b> \\u007c `tick` \\\\u007c end``", row)
+        # No pipe from the capture survives, so every row keeps the column count of its header.
+        self.assertEqual(row.count("|"), 7)
+        for line in md.splitlines():
+            if line.startswith("|"):
+                self.assertNotRegex(re.sub(r"`+ ?.*?`+", "", line), r"[<>\[\]@#]|https?:")
+
+    def test_markdown_caps_rows_for_the_job_summary(self):
+        tags = "".join(f'<script src="/s{i}.js"></script>' for i in range(csc.MARKDOWN_MAX_ROWS + 5))
+        status, page, md = self.reports(current=har(tags, []))
+        # 205 scripts, 205 missing_sri findings, and 205 missing bodies plus the missing allowlist.
+        for what, extra in (("scripts", 5), ("findings", 5), ("checks that did not run", 6)):
+            self.assertIn(f"Showing the first {csc.MARKDOWN_MAX_ROWS} of {csc.MARKDOWN_MAX_ROWS + extra} {what}. The HTML report lists all of them.", md)
+        self.assertEqual(len([line for line in md.splitlines() if line.startswith("| `https://shop.example/s")]), csc.MARKDOWN_MAX_ROWS)
+        self.assertLess(len(md.encode()), 1024 * 1024)
+        self.assertEqual(page.count("<code>https://shop.example/s"), 3 * (csc.MARKDOWN_MAX_ROWS + 5))  # inventory, findings and unrun checks list all of them
+
+    def test_report_options_follow_the_output_rules(self):
+        clean = self.file("clean.har", har())
+        self.assertEqual(self.run_cli(clean, "--html-report", "-", "--markdown-report", "-")[0], 2)
+        self.assertEqual(self.run_cli(clean, "--json", "--html-report", "-")[0], 2)
+        self.assertEqual(self.run_cli(clean, "--html-report", clean)[0], 2)
+        self.assertEqual(self.run_cli(clean, "--html-report", str(self.dir / "same"), "--csv", str(self.dir / "same"))[0], 2)
+        status, out, err = self.run_cli(clean, "--markdown-report", "-")
+        self.assertTrue(out.startswith("## Payment page script and header evidence"))
+        self.assertIn("NOT CHECKED allowlist_not_supplied", err)  # the text summary moves to standard error
+        status, out, err = self.run_cli(clean, "--html-report", "-")
+        self.assertTrue(out.startswith("<!doctype html>"))
+        self.assertEqual(pathlib.Path(clean).read_text(encoding="utf-8"), har())
+
+    def test_html_input_and_fixed_time(self):
+        page_file = self.file("page.html", '<script src="/a.js"></script>')
+        self.assertEqual(self.run_cli(page_file, "--html-report", str(self.dir / "h.html"), "--markdown-report", str(self.dir / "h.md"))[0], 1)
+        page = (self.dir / "h.html").read_text(encoding="utf-8")
+        self.assertIn("Not available (HTML input)", page)
+        self.assertIn("Saved HTML (no response headers, no runtime scripts, no script bodies)", page)
+        self.assertEqual(csc._now(), "2026-12-23T04:26:40Z")
+        os.environ["SOURCE_DATE_EPOCH"] = "not a number"
+        self.assertRegex(csc._now(), r"^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+
+    def test_version(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as stop:
+            csc.main(["--version"])
+        self.assertEqual((stop.exception.code, out.getvalue()), (0, "checkout-script-check 0.2.0\n"))
+
+    def test_action_offers_the_report_inputs(self):
+        action = (pathlib.Path(__file__).parent / "action.yml").read_text(encoding="utf-8")
+        self.assertIn('if [ -n "$CSC_HTML_REPORT" ]; then args+=("--html-report=$CSC_HTML_REPORT"); fi', action)
+        self.assertIn('if [ -n "$CSC_MARKDOWN_REPORT" ]; then args+=("--markdown-report=$CSC_MARKDOWN_REPORT"); fi', action)
+        for name in ("html-report", "markdown-report"):
+            self.assertRegex(action, rf'  {name}:\n    description: [^\n]+\n    default: ""\n')
 
 
 if __name__ == "__main__":

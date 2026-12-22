@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pBaTgCay4CJmh1Ly0gUkRZwtiK1jDDTiNSJ8jAgFlA4='; style-src 'sha256-lUpRcBuS/2+hufKJJJ3uMQQwRV9/QzE8rOFAVTbfV6I='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W7MsQKoAvdDOqa8vsckAAt/kddkwmKuyppQ5x2FbQ7Y='; style-src 'sha256-lUpRcBuS/2+hufKJJJ3uMQQwRV9/QzE8rOFAVTbfV6I='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PCI DSS 6.4.3 &amp; 11.6.1 checkout script checker for HAR files · Clearline Tools</title>
@@ -252,7 +252,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # Record current.har here, for example with Playwright on staging
-      - uses: clearlinetools/checkout-script-check@v0.1.1
+      - uses: clearlinetools/checkout-script-check@v0.2.0
         with:
           current: current.har
           baseline: security/approved.har
@@ -310,6 +310,8 @@ jobs:
 // Local HAR 1.2 / HTML evidence checks mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1.
 // Pure ES module, zero dependencies, no network. Runs unchanged in browsers and Node 22.
 // ../cli/checkout_script_check.py mirrors this file finding-for-finding (see ../verify-parity.mjs).
+
+const VERSION = "0.2.0";
 
 const SECURITY_HEADERS = [
   "content-security-policy",
@@ -673,7 +675,22 @@ function comparableHeader(name, value) {
 
 // ---------- Allowlist ----------
 
-/** Lines, a JSON array, or {"allowed_scripts": […]}. Returns null for blank input. */
+/** One line of plain text: control characters become spaces, runs of spaces collapse. */
+function cleanNote(value) {
+  const wellFormed = value.replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, m => (m.length === 2 ? m : "\ufffd"));
+  return wellFormed.replace(/[\x00-\x1f\x7f-\x9f\u2028\u2029]+/g, " ").replace(/ +/g, " ").replace(/^ | $/g, "");
+}
+
+/** Splits "entry # justification". The "#" counts only after white space, so URL fragments stay part of the entry. */
+function splitNote(item) {
+  const m = /[\t\n\f\r ]+#/.exec(item);
+  return m ? [item.slice(0, m.index), cleanNote(item.slice(m.index + m[0].length))] : [item, ""];
+}
+
+/**
+ * Lines, a JSON array, or {"allowed_scripts": […]}. Returns null for blank input.
+ * `notes` maps an exact URL, a prefix + "*", or an inline hash to its justification. The first one written wins.
+ */
 function parseAllowlist(source, base = NO_PAGE) {
   const raw = trimWs(source.replace(/^\ufeff/, ""));
   if (!raw) return null;
@@ -682,28 +699,42 @@ function parseAllowlist(source, base = NO_PAGE) {
     let data;
     try { data = JSON.parse(raw); } catch { throw new Error("The allowlist looks like JSON but cannot be parsed."); }
     items = Array.isArray(data) ? data : data.allowed_scripts;
-    if (!Array.isArray(items) || !items.every(v => typeof v === "string")) {
+    // "entry", or {"url": "entry", "justification": "why"}
+    const entry = v => typeof v === "string" || (isObject(v) && typeof v.url === "string" && (v.justification === undefined || typeof v.justification === "string"));
+    if (!Array.isArray(items) || !items.every(entry)) {
       throw new Error('A JSON allowlist must be an array of strings or {"allowed_scripts": [...]}.');
     }
-    items = items.map(trimWs).filter(Boolean);
+    items = items.map(v => (typeof v === "string" ? [trimWs(v), ""] : [trimWs(v.url), cleanNote(v.justification || "")])).filter(([v]) => v);
   } else {
-    items = raw.split(/\r\n?|\n/).map(trimWs).filter(line => line && line[0] !== "#");
+    items = raw.split(/\r\n?|\n/).map(trimWs).filter(line => line && line[0] !== "#").map(line => [line, ""]);
   }
-  const allow = { exact: new Set(), prefixes: [], inline: new Set() };
-  for (const item of items) {
+  const allow = { exact: new Set(), prefixes: [], inline: new Set(), notes: new Map() };
+  for (const [written, given] of items) {
+    const [item, inlineNote] = splitNote(written);
+    const note = given || inlineNote;
+    const keep = key => { if (note && !allow.notes.has(key)) allow.notes.set(key, note); };
     const bad = () => new Error(`Allowlist entry not understood: ${item} (use a full http(s) URL, a /path, a URL ending in /*, or an inline sha384- hash).`);
-    if (/^sha384-[A-Za-z0-9+/]{64}$/.test(item)) { allow.inline.add(item); continue; }
+    if (/^sha384-[A-Za-z0-9+/]{64}$/.test(item)) { allow.inline.add(item); keep(item); continue; }
     if (!/^(?:https?:\/\/[^/?#*]|\/)/i.test(item)) throw bad();
     const star = item.indexOf("*");
-    if (star < 0) { allow.exact.add(resolveUrl(item, base)); continue; }
+    if (star < 0) { allow.exact.add(resolveUrl(item, base)); keep(resolveUrl(item, base)); continue; }
     // A trailing * must come after the host, so https://cdn.example* cannot match cdn.example.evil.test.
     if (star !== item.length - 1 || !/^(?:https?:\/\/[^/?#*]+\/|\/(?!\/)|\/\/[^/?#*]+\/)/i.test(item)) throw bad();
     allow.prefixes.push(resolveUrl(item.slice(0, -1), base));
+    keep(`${resolveUrl(item.slice(0, -1), base)}*`);
   }
   return allow;
 }
 
 const isAllowed = (allow, url) => allow.exact.has(url) || allow.prefixes.some(p => url.startsWith(p));
+
+/** The note on the exact entry, or else on the first matching /* entry that has one. */
+function justificationOf(allow, url) {
+  const note = allow.exact.has(url) ? allow.notes.get(url) || "" : "";
+  if (note) return note;
+  const prefix = allow.prefixes.find(p => url.startsWith(p) && allow.notes.has(`${p}*`));
+  return prefix === undefined ? "" : allow.notes.get(`${prefix}*`);
+}
 
 // ---------- Captures ----------
 
@@ -944,12 +975,16 @@ async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" 
 
   // 6.4.3: authorization, integrity and inventory
   const inventory = [];
+  // `justification` is present only when the allowlist carries a note for this entry.
+  const record = (url, kind, authorized, sri, sha384, why = "") => inventory.push({
+    url, kind, authorized, sri_attribute: sri, observed_sha384: sha384, ...(why ? { justification: why } : {}),
+  });
   for (const s of cur.scripts) {
     const authorized = !allow ? "not_evaluated" : isAllowed(allow, s.url) ? "yes" : "no";
     if (authorized === "no") fail(s.kind === "external_dynamic" ? "unauthorized_dynamic_script" : "unauthorized_script", s.url);
     if (s.missingSri) fail("missing_sri", s.url);
     if (s.mismatch) fail("sri_hash_mismatch", s.url, `${s.sri} -> ${s.sha384}`);
-    inventory.push({ url: displayUrl(s.url), kind: s.kind, authorized, sri_attribute: s.sri, observed_sha384: s.sha384 });
+    record(displayUrl(s.url), s.kind, authorized, s.sri, s.sha384, allow ? justificationOf(allow, s.url) : "");
   }
   const checkInline = allow && allow.inline.size > 0;
   if (allow && !checkInline && cur.inline.length) note("inline_authorization_not_evaluated");
@@ -957,14 +992,17 @@ async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" 
     const url = `${displayUrl(cur.pageUrl)}#inline-script-${i + 1}`;
     const authorized = !checkInline ? "not_evaluated" : allow.inline.has(sha384) ? "yes" : "no";
     if (authorized === "no") fail("unauthorized_inline_script", url, sha384);
-    inventory.push({ url, kind: "inline", authorized, sri_attribute: "", observed_sha384: sha384 });
+    record(url, "inline", authorized, "", sha384, authorized === "yes" ? allow.notes.get(sha384) || "" : "");
   });
   for (const frame of cur.frames) {
     const approved = !allow ? "not_evaluated" : isAllowed(allow, frame.url) ? "yes" : "no";
+    const why = allow ? justificationOf(allow, frame.url) : "";
     if (approved === "no") fail("unauthorized_frame", frame.url);
-    inventory.push({ url: displayUrl(frame.url), kind: "frame_document", authorized: approved, sri_attribute: "", observed_sha384: frame.sha384 });
+    record(displayUrl(frame.url), "frame_document", approved, "", frame.sha384, why);
     for (const [url, kind, sha384] of frame.inside) {
-      inventory.push({ url: displayUrl(url), kind, authorized: allow && isAllowed(allow, url) ? "yes" : approved, sri_attribute: "", observed_sha384: sha384 });
+      const inside = allow && isAllowed(allow, url) ? "yes" : approved;
+      // A resource inside an approved frame is covered by the frame's note unless it has its own.
+      record(displayUrl(url), kind, inside, "", sha384, inside === "yes" ? justificationOf(allow, url) || why : "");
     }
     note("cross_origin_frame", frame.url);
   }
@@ -1046,7 +1084,7 @@ function inventoryCsv(report) {
     const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
-  const rows = report.inventory.map(r => [r.url, r.kind, r.authorized, r.sri_attribute, r.observed_sha384, JUSTIFICATION_PLACEHOLDER]);
+  const rows = report.inventory.map(r => [r.url, r.kind, r.authorized, r.sri_attribute, r.observed_sha384, r.justification || JUSTIFICATION_PLACEHOLDER]);
   return [CSV_COLUMNS, ...rows].map(r => r.map(cell).join(",") + "\r\n").join("");
 }
 

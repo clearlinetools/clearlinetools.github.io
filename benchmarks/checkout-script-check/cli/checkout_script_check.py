@@ -4,6 +4,7 @@
 
 Reads a HAR 1.2 capture (or saved HTML), compares it with an optional allowlist and an optional
 baseline capture, and reports findings mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1.
+--html-report and --markdown-report write the same result as an evidence report for a reviewer.
 
 Python 3.9+ standard library only. No network access. MIT License, Clearline Tools.
 Browser version: https://clearlinetools.github.io/checkout-script-pack-lab.html
@@ -16,14 +17,19 @@ import argparse
 import base64
 import binascii
 import csv
+import datetime
 import hashlib
+import html
 import io
 import json
+import os
 import pathlib
 import re
 import sys
 import urllib.parse
 from typing import Any, NamedTuple
+
+__version__ = "0.2.0"
 
 SECURITY_HEADERS = (
     "content-security-policy",
@@ -498,13 +504,35 @@ def _comparable_header(name: str, value: str) -> str:
 # ---------- Allowlist ----------
 
 
+NOTE_START_RE = re.compile(r"[\t\n\f\r ]+#")
+NOTE_CONTROL_RE = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
+
+
+def _clean_note(value: str) -> str:
+    """One line of plain text: control characters become spaces, runs of spaces collapse."""
+    value = NOTE_CONTROL_RE.sub(" ", re.sub("[\ud800-\udfff]", "\ufffd", value))
+    return re.sub(" +", " ", value).strip(" ")
+
+
+def _split_note(item: str) -> tuple[str, str]:
+    """Splits "entry # justification". The "#" counts only after white space, so URL fragments stay part of the entry."""
+    m = NOTE_START_RE.search(item)
+    return (item[:m.start()], _clean_note(item[m.end():])) if m else (item, "")
+
+
 class Allowlist(NamedTuple):
     exact: set[str]
     prefixes: list[str]
     inline: set[str]
+    notes: dict[str, str]  # Justification by exact URL, by prefix + "*", or by inline hash. The first one written wins.
 
     def allows(self, url: str) -> bool:
         return url in self.exact or any(url.startswith(p) for p in self.prefixes)
+
+    def justification(self, url: str) -> str:
+        """The note on the exact entry, or else on the first matching /* entry that has one."""
+        note = self.notes.get(url, "") if url in self.exact else ""
+        return note or next((self.notes[p + "*"] for p in self.prefixes if url.startswith(p) and p + "*" in self.notes), "")
 
 
 def _load_json(raw: str) -> Any:
@@ -526,28 +554,43 @@ def parse_allowlist(source: str, base: str = NO_PAGE) -> Allowlist | None:
         except (ValueError, RecursionError):
             raise InputError("The allowlist looks like JSON but cannot be parsed.") from None
         items = data if isinstance(data, list) else data.get("allowed_scripts")
-        if not isinstance(items, list) or not all(isinstance(v, str) for v in items):
+
+        def entry(v: Any) -> bool:  # "entry", or {"url": "entry", "justification": "why"}
+            return isinstance(v, str) or (isinstance(v, dict) and isinstance(v.get("url"), str) and isinstance(v.get("justification", ""), str))
+
+        if not isinstance(items, list) or not all(entry(v) for v in items):
             raise InputError('A JSON allowlist must be an array of strings or {"allowed_scripts": [...]}.')
-        items = [v.strip(WS) for v in items if v.strip(WS)]
+        pairs = [(v, "") if isinstance(v, str) else (v["url"], _clean_note(v.get("justification", ""))) for v in items]
+        pairs = [(v.strip(WS), note) for v, note in pairs if v.strip(WS)]
     else:
-        items = [line.strip(WS) for line in re.split(r"\r\n?|\n", raw)]
-        items = [line for line in items if line and line[0] != "#"]
-    allow = Allowlist(set(), [], set())
-    for item in items:
+        lines = [line.strip(WS) for line in re.split(r"\r\n?|\n", raw)]
+        pairs = [(line, "") for line in lines if line and line[0] != "#"]
+    allow = Allowlist(set(), [], set(), {})
+    for written, given in pairs:
+        item, note = _split_note(written)
+        note = given or note
+
+        def keep(key: str) -> None:
+            if note and key not in allow.notes:
+                allow.notes[key] = note
+
         bad = InputError(f"Allowlist entry not understood: {item} (use a full http(s) URL, a /path, a URL ending in /*, or an inline sha384- hash).")
         if re.fullmatch(r"sha384-[A-Za-z0-9+/]{64}", item):
             allow.inline.add(item)
+            keep(item)
             continue
         if not re.match(r"(?:https?://[^/?#*]|/)", item, re.IGNORECASE | re.ASCII):
             raise bad
         star = item.find("*")
         if star < 0:
             allow.exact.add(_resolve_url(item, base))
+            keep(_resolve_url(item, base))
             continue
         # A trailing * must come after the host, so https://cdn.example* cannot match cdn.example.evil.test.
         if star != len(item) - 1 or not re.match(r"(?:https?://[^/?#*]+/|/(?!/)|//[^/?#*]+/)", item, re.IGNORECASE | re.ASCII):
             raise bad
         allow.prefixes.append(_resolve_url(item[:-1], base))
+        keep(_resolve_url(item[:-1], base) + "*")
     return allow
 
 
@@ -564,6 +607,7 @@ class Entry(NamedTuple):
     body: Body | None
     referer: str
     dest: str
+    started: str
 
     def is_redirect(self) -> bool:
         return 300 <= self.status < 400 and self.status != 304
@@ -611,6 +655,8 @@ class Capture:
         self.inline: list[str] = []
         self.meta_csp: list[str] = []
         self.notices: list[tuple[str, str]] = []
+        self.started = ""  # When the page was requested, as written in the HAR.
+        self.recorder = ""  # HAR creator and browser, as written in the HAR.
 
 
 def _body_bytes(content: dict[str, Any], charset: str = "") -> Body | None:
@@ -672,6 +718,7 @@ def _read_entries(har: Any) -> list[Entry]:
             body=_body_bytes(content, _charset(headers.get("content-type", ""), mime)),
             referer=sent.get("referer", ""),
             dest=_lower(sent.get("sec-fetch-dest", "")),
+            started=_text(e.get("startedDateTime")),
         ))
     return result
 
@@ -689,6 +736,10 @@ def _load_capture(source: str, page_url: str) -> Capture:
         except (ValueError, RecursionError):
             raise InputError("not valid JSON. Export the HAR again.") from None
         entries = _read_entries(har)
+        cap.recorder = ", ".join(
+            " ".join(filter(None, (_text(tool.get("name")), _text(tool.get("version")))))
+            for tool in (har["log"].get("creator"), har["log"].get("browser")) if isinstance(tool, dict)
+        )
         documents = [e for e in entries if e.is_document() and e.is_loaded()]
         wanted = _resolve_url(page_url) if page_url else ""
         # A frame is never the payment page itself unless it is asked for by URL.
@@ -702,6 +753,7 @@ def _load_capture(source: str, page_url: str) -> Capture:
         cap.type = "har"
         cap.page_url = doc.url
         cap.headers = doc.headers
+        cap.started = doc.started
         if doc.body is not None:
             html = doc.body.data.decode("utf-8", "replace")
             cap.html = html[1:] if html.startswith("\ufeff") else html
@@ -816,6 +868,11 @@ def _load_named(label: str, source: str, page_url: str) -> Capture:
 
 def analyze(current: str, baseline: str | None = None, allowlist: str = "", page_url: str = "") -> dict[str, Any]:
     """Checks one capture. All inputs are file contents. Raises InputError on input that cannot be read."""
+    return _analyze(current, baseline, allowlist, page_url)[0]
+
+
+def _analyze(current: str, baseline: str | None, allowlist: str, page_url: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The report, and the details that only the evidence reports show (header values, frames, capture times)."""
     cur = _load_named("Current capture", current, page_url)
     old = None if baseline is None else _load_named("Baseline capture", baseline, page_url)
     if old and old.type != cur.type:
@@ -861,8 +918,11 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
     # 6.4.3: authorization, integrity and inventory
     inventory: list[dict[str, str]] = []
 
-    def record(url: str, kind: str, authorized: str, sri: str, sha384: str) -> None:
-        inventory.append({"url": url, "kind": kind, "authorized": authorized, "sri_attribute": sri, "observed_sha384": sha384})
+    def record(url: str, kind: str, authorized: str, sri: str, sha384: str, note: str = "") -> None:
+        row = {"url": url, "kind": kind, "authorized": authorized, "sri_attribute": sri, "observed_sha384": sha384}
+        if note:
+            row["justification"] = note  # Present only when the allowlist carries a note for this entry.
+        inventory.append(row)
 
     for s in cur.scripts:
         authorized = "not_evaluated" if not allow else "yes" if allow.allows(s.url) else "no"
@@ -872,7 +932,7 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
             fail("missing_sri", s.url)
         if s.mismatch:
             fail("sri_hash_mismatch", s.url, f"{s.sri} -> {s.sha384}")
-        record(_display_url(s.url), s.kind, authorized, s.sri, s.sha384)
+        record(_display_url(s.url), s.kind, authorized, s.sri, s.sha384, allow.justification(s.url) if allow else "")
     check_inline = bool(allow and allow.inline)
     if allow and not check_inline and cur.inline:
         note("inline_authorization_not_evaluated")
@@ -881,26 +941,53 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
         authorized = "not_evaluated" if not allow or not check_inline else "yes" if sha384 in allow.inline else "no"
         if authorized == "no":
             fail("unauthorized_inline_script", url, sha384)
-        record(url, "inline", authorized, "", sha384)
+        record(url, "inline", authorized, "", sha384, allow.notes.get(sha384, "") if authorized == "yes" and allow else "")
+    old_frames = {_origin(f.url) for f in old.frames} if old else set()
+    frames: list[dict[str, Any]] = []
     for frame in cur.frames:
         approved = "not_evaluated" if not allow else "yes" if allow.allows(frame.url) else "no"
+        why = allow.justification(frame.url) if allow else ""
         if approved == "no":
             fail("unauthorized_frame", frame.url)
-        record(frame.url, "frame_document", approved, "", frame.sha384)
+        record(frame.url, "frame_document", approved, "", frame.sha384, why)
+        frames.append({
+            "url": frame.url, "origin": _origin(frame.url), "rows": inventory[-1:],
+            "baseline": "not_compared" if not old else "present" if _origin(frame.url) in old_frames else "new",
+        })
         for url, kind, sha384 in frame.inside:
-            record(url, kind, "yes" if allow and allow.allows(url) else approved, "", sha384)
+            inside = "yes" if allow and allow.allows(url) else approved
+            # A resource inside an approved frame is covered by the frame's note unless it has its own.
+            record(url, kind, inside, "", sha384, (allow.justification(url) or why) if allow and inside == "yes" else "")
+            frames[-1]["rows"].append(inventory[-1])
         note("cross_origin_frame", frame.url)
 
     # 11.6.1: drift from the baseline
+    headers: list[dict[str, str]] = []
+    for name in SECURITY_HEADERS:
+        now = (cur.headers or {}).get(name, "")
+        before = (old.headers or {}).get(name, "") if old else ""
+        if cur.headers is None:
+            state = "not_available"
+        elif not old or old.headers is None:
+            state = "not_compared"
+        elif before and not now:
+            state = "removed"
+        elif now and not before:
+            state = "added"
+        elif not now:
+            state = "absent"
+        else:
+            state = "unchanged" if _comparable_header(name, before) == _comparable_header(name, now) else "changed"
+        headers.append({"name": name, "baseline": before, "current": now, "status": state})
     if old:
         if cur.headers is not None and old.headers is not None:
-            for name in SECURITY_HEADERS:
-                before, now = old.headers.get(name), cur.headers.get(name)
-                if before and not now:
+            for h in headers:
+                name, before, now = h["name"], h["baseline"], h["current"]
+                if h["status"] == "removed":
                     fail("header_removed_11_6_1", name, f"{before} -> (missing)")
-                elif now and not before:
+                elif h["status"] == "added":
                     note("header_added", name, now)
-                elif before and now and _comparable_header(name, before) != _comparable_header(name, now):
+                elif h["status"] == "changed":
                     fail("header_changed_11_6_1", name, f"{before} -> {now}")
             if set(NONCE_RE.findall(csp_header)) & set(NONCE_RE.findall(old.headers.get("content-security-policy", ""))):
                 note("csp_nonce_reused", "content-security-policy")
@@ -937,7 +1024,6 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
         for url in old_scripts:
             if url not in cur_scripts and url not in renamed:
                 fail("script_removed_11_6_1", url)
-        old_frames = {_origin(f.url) for f in old.frames}
         for frame in cur.frames:
             if _origin(frame.url) not in old_frames:
                 fail("new_frame_origin_11_6_1", _origin(frame.url), frame.url)
@@ -957,7 +1043,7 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
             if len(left) > changed:
                 fail("inline_script_removed_11_6_1", cur.page_url, " ".join(left))
 
-    return {
+    report = {
         "source_type": cur.type,
         "page_url": _display_url(cur.page_url),
         "allowlist_supplied": bool(allow),
@@ -967,6 +1053,12 @@ def analyze(current: str, baseline: str | None = None, allowlist: str = "", page
         "notices": notices,
         "inventory": inventory,
     }
+    captures = [("Current capture", cur)] + ([("Baseline capture", old)] if old else [])
+    return report, {
+        "headers": headers,
+        "frames": frames,
+        "captures": [{"role": role, "page_url": _display_url(c.page_url), "started": c.started, "recorder": c.recorder} for role, c in captures],
+    }
 
 
 def inventory_csv(report: dict[str, Any]) -> str:
@@ -975,7 +1067,7 @@ def inventory_csv(report: dict[str, Any]) -> str:
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
     for r in report["inventory"]:
-        cells = [r["url"], r["kind"], r["authorized"], r["sri_attribute"], r["observed_sha384"], JUSTIFICATION_PLACEHOLDER]
+        cells = [r["url"], r["kind"], r["authorized"], r["sri_attribute"], r["observed_sha384"], r.get("justification") or JUSTIFICATION_PLACEHOLDER]
         writer.writerow(["'" + c if c[:1] in tuple("=+-@\t\r") else c for c in cells])
     return out.getvalue()
 
@@ -1024,12 +1116,347 @@ def sarif(report: dict[str, Any], path: str) -> dict[str, Any]:
     }
 
 
+# ---------- Evidence reports ----------
+# Everything from a capture or an allowlist is untrusted text. The HTML report escapes it and never turns it into a
+# link, an attribute or a style. The Markdown report puts it in code spans, where GitHub applies no formatting.
+
+KIND_LABELS = {
+    "external_static": "External, script tag in the served HTML",
+    "external_dynamic": "External, added at runtime",
+    "external": "External (page HTML not captured)",
+    "inline": "Inline",
+    "frame_document": "Cross-origin frame document",
+    "external_frame": "Script requested inside the frame",
+}
+AUTHORIZED_LABELS = {"yes": "Yes", "no": "No", "not_evaluated": "Not evaluated"}
+HEADER_LABELS = {
+    "unchanged": "Unchanged",
+    "changed": "Changed",
+    "removed": "Removed",
+    "added": "Added since the baseline",
+    "absent": "Absent in both",
+    "not_compared": "Not compared (no baseline)",
+    "not_available": "Not available (HTML input)",
+}
+FRAME_LABELS = {"present": "Origin is in the baseline", "new": "New origin", "not_compared": "Not compared (no baseline)"}
+LIMITS = (
+    "One capture shows one session. Scripts that load only for some visitors, regions or checkout steps appear only if the capture includes them.",
+    "Code created with eval, and inline scripts inserted into the page at runtime, do not appear in a HAR.",
+    "Script tags, SRI attributes and inline scripts are read from the payment page document only. Scripts requested inside cross-origin frames are listed, "
+    "but they are not checked for SRI or compared with the baseline. That evidence comes from the provider of the frame.",
+    "Hashes are computed from the bodies stored in the capture. A recorder that truncates or re-encodes bodies changes the hash.",
+    "A missing CSP or SRI attribute is not by itself a PCI DSS violation. They are two common methods of authorizing scripts and assuring their integrity. "
+    "Where another method is used, record that method.",
+    "This report is evidence for a reviewer. It does not decide PCI DSS compliance, and it does not replace monitoring of real customer sessions.",
+)
+REPORT_CSS = """
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 20px 48px;max-width:1180px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1b1f24;background:#fff}
+h1{font-size:26px;line-height:1.25;margin:0 0 4px}
+h2{font-size:19px;margin:36px 0 8px;padding-top:12px;border-top:2px solid #1b1f24}
+p{margin:6px 0}
+ul{margin:6px 0;padding-left:22px}
+.sub,.muted{color:#4a5360}
+.result{margin:20px 0 0;padding:14px 16px;border:2px solid #1b1f24;border-left-width:10px}
+.result.findings{border-color:#a4161a}
+.result.partial{border-color:#7a4f00}
+.result.clear{border-color:#1a6b3c}
+.verdict{display:block;font-size:20px}
+.scroll{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+table.wide{min-width:940px}
+caption{caption-side:top;text-align:left;font-weight:600;padding:0 0 4px}
+th,td{border:1px solid #c5ccd6;padding:6px 8px;text-align:left;vertical-align:top}
+td{overflow-wrap:anywhere}
+th{background:#eef1f5}
+.label,.tag{white-space:nowrap}
+code{font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere;word-break:break-all}
+.tag{display:inline-block;margin:0 4px 2px 0;padding:0 6px;border:1px solid currentColor;border-radius:3px;font-size:12px;font-weight:600}
+.bad{color:#a4161a}
+.warn,.todo{color:#7a4f00}
+.ok{color:#1a6b3c}
+.todo{font-style:italic}
+tr.inside td:first-child{padding-left:26px}
+.sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;margin-top:12px}
+.sign div{border-bottom:1px solid #1b1f24;height:46px;font-size:12px;color:#4a5360}
+.box{border:1px solid #1b1f24;min-height:90px;margin-top:14px;padding:6px 8px;font-size:12px;color:#4a5360}
+footer{margin-top:36px;padding-top:10px;border-top:1px solid #c5ccd6;font-size:12px;color:#4a5360}
+@media (max-width:640px){body{padding:16px 12px 32px}.sign{grid-template-columns:1fr}}
+@page{size:A4 landscape;margin:12mm}
+@media print{body{max-width:none;padding:0}.scroll{overflow:visible}table.wide{min-width:0}table{font-size:8.5pt}code{font-size:7.5pt}
+thead{display:table-header-group}tr,.result,.box{break-inside:avoid}h2{break-after:avoid}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+"""
+MARKDOWN_MAX_ROWS = 200  # Rows per Markdown table. A GitHub job summary holds at most 1 MiB per step.
+
+
+def _visible(value: str) -> str:
+    """Control, format and bidirectional characters become visible \\uXXXX text."""
+    return "".join(c if c.isprintable() else f"\\u{ord(c):04x}" for c in value)
+
+
+def evidence(report: dict[str, Any], details: dict[str, Any], files: list[dict[str, Any]], strict: bool, generated: str) -> dict[str, Any]:
+    """One model for the HTML and Markdown reports, so both always say the same thing."""
+    codes: dict[str, list[str]] = {}
+    for f in report["findings"]:
+        codes.setdefault(f["target"], []).append(f["code"])
+    in_frames = {id(r) for frame in details["frames"] for r in frame["rows"]}
+    incomplete = [n for n in report["notices"] if n["incomplete"]]
+    count = len(report["findings"])
+    if count:
+        state, verdict = "findings", f"FINDINGS: {count}"
+    elif incomplete:
+        state, verdict = "partial", "NO FINDINGS in the checks that ran. Some checks did NOT run."
+    else:
+        state, verdict = "clear", "NO FINDINGS in the checks that ran"
+    drift_notes = ("header_added", "meta_csp_changed", "script_query_changed", "csp_nonce_reused")
+    return {
+        "generated": generated,
+        "tool": f"checkout-script-check {__version__}",
+        "page_url": report["page_url"],
+        "input": "HAR capture" if report["source_type"] == "har" else "Saved HTML (no response headers, no runtime scripts, no script bodies)",
+        "strict": strict,
+        "exit_code": 1 if count or (strict and incomplete) else 0,
+        "state": state,
+        "verdict": verdict,
+        "counts": [
+            ("Findings mapped to 6.4.3", sum(f["requirement"] == "6.4.3" for f in report["findings"])),
+            ("Findings mapped to 11.6.1", sum(f["requirement"] == "11.6.1" for f in report["findings"])),
+            ("Checks that did not run", len(incomplete)),
+            ("Scripts on the payment page", sum(id(r) not in in_frames for r in report["inventory"])),
+            ("Cross-origin frames", len(details["frames"])),
+        ],
+        "allowlist": report["allowlist_supplied"],
+        "baseline": report["baseline_supplied"],
+        "files": [dict(f, **next((c for c in details["captures"] if c["role"] == f["role"]), {})) for f in files],
+        "scripts": [dict(r, codes=codes.get(r["url"], [])) for r in report["inventory"] if id(r) not in in_frames],
+        "frames": [dict(
+            frame,
+            codes=codes.get(frame["url"], []) + (["new_frame_origin_11_6_1"] if frame["baseline"] == "new" else []),
+            rows=[dict(r, inside=i > 0) for i, r in enumerate(frame["rows"])],
+        ) for frame in details["frames"]],
+        "headers": details["headers"],
+        "drift": [f for f in report["findings"] if f["requirement"] == "11.6.1"],
+        "drift_notes": [n for n in report["notices"] if n["code"] in drift_notes],
+        "findings": report["findings"],
+        "not_run": incomplete,
+        "notes": [n for n in report["notices"] if not n["incomplete"]],
+        "rows": len(report["inventory"]),
+    }
+
+
+def _h(value: Any) -> str:
+    return html.escape(_visible(str(value)), quote=True)
+
+
+def _code(value: str) -> str:
+    return f"<code>{_h(value)}</code>" if value else '<span class="muted label">none</span>'
+
+
+def _tags(codes: list[str]) -> str:
+    return "".join(f'<span class="tag bad">{_h(c)}</span>' for c in codes) or '<span class="muted label">none</span>'
+
+
+def _justification(row: dict[str, Any]) -> str:
+    if row.get("justification"):
+        return f'{_h(row["justification"])} <span class="muted">(from the allowlist)</span>'
+    return f'<span class="todo">{_h(JUSTIFICATION_PLACEHOLDER)}</span>'
+
+
+def _authorized(value: str) -> str:
+    style = {"yes": "ok", "no": "bad"}.get(value, "warn")
+    return f'<span class="{style} label">{_h(AUTHORIZED_LABELS[value])}</span>'
+
+
+def _html_table(caption: str, head: list[str], rows: list[tuple[str, list[str]]], wide: bool = True) -> str:
+    """Cells are HTML that the caller has already escaped."""
+    out = ['<div class="scroll"><table class="wide">' if wide else '<div class="scroll"><table>', f"<caption>{_h(caption)}</caption>", "<thead><tr>"]
+    out += [f'<th scope="col">{_h(h)}</th>' for h in head]
+    out.append("</tr></thead><tbody>")
+    for style, cells in rows:
+        out.append(f'<tr class="{style}">' if style else "<tr>")
+        out += [f"<td>{c}</td>" for c in cells]
+        out.append("</tr>")
+    out.append("</tbody></table></div>")
+    return "\n".join(out)
+
+
+def _inventory_cells(n: str, r: dict[str, Any], codes: list[str]) -> list[str]:
+    return [f'<span class="label">{_h(n)}</span>', _code(r["url"]), _h(KIND_LABELS.get(r["kind"], r["kind"])), _authorized(r["authorized"]),
+            _code(r["sri_attribute"]), _code(r["observed_sha384"]), _justification(r), _tags(codes)]
+
+
+def html_report(ev: dict[str, Any]) -> str:
+    """A self-contained page: one inline style sheet, no scripts, no links, no images, no network requests."""
+    css_hash = base64.b64encode(hashlib.sha256(_utf8(REPORT_CSS)).digest()).decode("ascii")
+    inventory_head = ["#", "URL", "Kind", "On the allowlist", "SRI attribute", "Observed SHA-384", "Business or technical justification", "Findings"]
+    out = [
+        "<!doctype html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
+        f"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'sha256-{css_hash}'; base-uri 'none'; form-action 'none'\">",
+        '<meta name="referrer" content="no-referrer">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f'<meta name="generator" content="{_h(ev["tool"])}">',
+        f'<title>Payment page script and header evidence: {_h(ev["page_url"])}</title>',
+        f"<style>{REPORT_CSS}</style>", "</head>", "<body>",
+        "<header>", "<h1>Payment page script and header evidence</h1>",
+        '<p class="sub">Offline evidence pack mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1</p>', "</header>",
+        f'<section class="result {ev["state"]}" aria-label="Result">',
+        f'<strong class="verdict">{_h(ev["verdict"])}</strong>',
+        f'<p>Payment page: {_code(ev["page_url"])}</p>',
+        "<p>This is evidence for a reviewer, not a PCI DSS compliance decision.</p>",
+        "<ul>", *[f"<li>{_h(label)}: <strong>{n}</strong></li>" for label, n in ev["counts"]], "</ul>",
+        "</section>",
+        "<h2>1. Capture and tool</h2>",
+        _html_table("How this report was produced", ["Item", "Value"], [("", [f'<span class="label">{_h(k)}</span>', v]) for k, v in (
+            ("Report generated (UTC)", _h(ev["generated"])),
+            ("Tool", f'{_h(ev["tool"])} (Python standard library only, no network access)'),
+            ("Input type", _h(ev["input"])),
+            ("Allowlist", _h("Supplied" if ev["allowlist"] else "Not supplied. Script authorization was not evaluated.")),
+            ("Baseline", _h("Supplied" if ev["baseline"] else "Not supplied. The 11.6.1 comparison was not run.")),
+            ("Strict mode", _h("On: a check that could not run also fails the command" if ev["strict"] else "Off: a check that could not run does not change the exit status")),
+            ("Exit status of the command", _h(ev["exit_code"])),
+        )], wide=False),
+        _html_table("Input files", ["Role", "File", "Bytes", "SHA-256 of the file", "Page requested at (as written in the HAR)", "Recorded with (as written in the HAR)"], [
+            ("", [f'<span class="label">{_h(f["role"])}</span>', _code(f["path"]), _h(f["bytes"]), _code(f["sha256"]), _code(f.get("started", "")), _h(f.get("recorder", "")) or '<span class="muted label">none</span>'])
+            for f in ev["files"]]),
+        "<h2>2. Scope and limits</h2>", "<ul>", *[f"<li>{_h(line)}</li>" for line in LIMITS], "</ul>",
+        "<h2>3. Requirement 6.4.3: scripts on the payment page</h2>",
+        f'<p>The inventory CSV from the same run has {ev["rows"]} rows: the scripts in this table and the frame rows in section 4.</p>',
+    ]
+    if ev["scripts"]:
+        out.append(_html_table("Script inventory", inventory_head, [("", _inventory_cells(str(i), r, r["codes"])) for i, r in enumerate(ev["scripts"], 1)]))
+    else:
+        out.append("<p>No scripts were found on the payment page in this capture.</p>")
+    out.append("<h2>4. Cross-origin frames</h2>")
+    if ev["frames"]:
+        out.append("<p>Payment fields are often served in frames from the payment service provider. Each frame is listed with what was requested inside it.</p>")
+        rows = []
+        for i, frame in enumerate(ev["frames"], 1):
+            for j, r in enumerate(frame["rows"]):
+                cells = _inventory_cells(f"{i}.{j}" if j else str(i), r, frame["codes"] if not j else [])
+                cells[4] = _code(frame["origin"]) if not j else '<span class="muted label">same frame</span>'
+                cells.insert(7, f'<span class="label {"bad" if frame["baseline"] == "new" else "muted"}">{_h(FRAME_LABELS[frame["baseline"]])}</span>' if not j else "")
+                rows.append(("inside" if j else "", cells))
+        head = inventory_head[:4] + ["Frame origin"] + inventory_head[5:7] + ["Compared with the baseline", "Findings"]
+        out.append(_html_table("Frames and the scripts requested inside them", head, rows))
+    else:
+        out.append("<p>No cross-origin frame was found in this capture.</p>")
+    out.append("<h2>5. Requirement 11.6.1: security headers and script changes</h2>")
+    out.append(_html_table("Security headers of the payment page", ["Header", "Baseline value", "Current value", "Status"], [
+        ("", [_code(h["name"]), _code(h["baseline"]), _code(h["current"]),
+              f'<span class="label {"bad" if h["status"] in ("changed", "removed") else "muted"}">{_h(HEADER_LABELS[h["status"]])}</span>'])
+        for h in ev["headers"]]))
+    if not ev["baseline"]:
+        out.append('<p class="warn">No baseline was supplied, so headers and scripts were not compared with an approved capture.</p>')
+    elif ev["drift"] or ev["drift_notes"]:
+        out.append(_html_table("Differences from the baseline", ["Type", "Code", "Target", "Detail"], [
+            ("", ['<span class="tag bad">Finding</span>' if "requirement" in d else '<span class="tag">Note</span>', _code(d["code"]), _code(d["target"]), _code(d["detail"])])
+            for d in ev["drift"] + ev["drift_notes"]]))
+    else:
+        out.append("<p>No header or script difference from the baseline was found in the checks that ran. CSP nonces are ignored in the comparison.</p>")
+    out.append("<h2>6. Findings</h2>")
+    if ev["findings"]:
+        out.append(_html_table("All findings", ["Requirement", "Code", "Target", "Detail", "What it means"], [
+            ("", [_h(f["requirement"]), _code(f["code"]), _code(f["target"]), _code(f["detail"]), _h(f["message"])]) for f in ev["findings"]]))
+    else:
+        out.append("<p>No findings in the checks that ran.</p>")
+    out.append("<h2>7. Checks that did not run, and notes</h2>")
+    if ev["not_run"]:
+        out.append(_html_table("Checks that did not run on this input", ["Code", "Target", "What was not checked"], [
+            ("", [_code(n["code"]), _code(n["target"]), _h(n["message"])]) for n in ev["not_run"]]))
+    else:
+        out.append("<p>Every check ran on this input.</p>")
+    if ev["notes"]:
+        out.append(_html_table("Notes", ["Code", "Target", "Detail", "Note"], [
+            ("", [_code(n["code"]), _code(n["target"]), _code(n["detail"]), _h(n["message"])]) for n in ev["notes"]]))
+    out += [
+        "<h2>8. Review record</h2>",
+        "<p>To be completed by the person who reviews this evidence.</p>",
+        '<div class="sign"><div>Reviewed by</div><div>Role</div><div>Date</div><div>Signature</div></div>',
+        '<div class="box">Decision and follow-up actions</div>',
+        f'<footer>Generated by {_h(ev["tool"])}, MIT License, Clearline Tools. This file contains no scripts and loads nothing from the network.</footer>',
+        "</body>", "</html>", "",
+    ]
+    return "\n".join(out)
+
+
+def _md(value: Any) -> str:
+    """Untrusted text as a Markdown code span that is safe inside a table cell."""
+    # A pipe would end the cell even inside a code span, so it is written as \\u007c.
+    text = _visible(str(value)).replace("|", "\\u007c")
+    if not text:
+        return ""
+    fence = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
+    pad = " " if text[0] in "` " or text[-1] in "` " else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _md_table(head: list[str], rows: list[list[str]]) -> list[str]:
+    return ["| " + " | ".join(head) + " |", "|" + " --- |" * len(head), *("| " + " | ".join(r) + " |" for r in rows), ""]
+
+
+def markdown_report(ev: dict[str, Any]) -> str:
+    """GitHub-flavored Markdown for a job summary or a pull request comment."""
+    def inventory(rows: list[dict[str, Any]]) -> list[list[str]]:
+        return [[_md(r["url"]), KIND_LABELS.get(r["kind"], "") if not r.get("inside") else "↳ " + KIND_LABELS.get(r["kind"], ""), AUTHORIZED_LABELS[r["authorized"]],
+                 _md(r["sri_attribute"]), _md(r["observed_sha384"]), _md(r.get("justification", "")) or "*to complete*"] for r in rows]
+
+    def table(head: list[str], rows: list[list[str]], what: str) -> list[str]:
+        more = [f"Showing the first {MARKDOWN_MAX_ROWS} of {len(rows)} {what}. The HTML report lists all of them.", ""] if len(rows) > MARKDOWN_MAX_ROWS else []
+        return _md_table(head, rows[:MARKDOWN_MAX_ROWS]) + more
+
+    inventory_head = ["URL", "Kind", "On the allowlist", "SRI attribute", "Observed SHA-384", "Justification (from the allowlist)"]
+    out = [
+        "## Payment page script and header evidence", "",
+        f"**{ev['verdict']}**", "",
+        f"Payment page: {_md(ev['page_url'])}", "",
+        "Offline evidence mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1. This is evidence for a reviewer, not a PCI DSS compliance decision.", "",
+        *_md_table(["Item", "Value"], [[label, str(n)] for label, n in ev["counts"]] + [
+            ["Allowlist", "Supplied" if ev["allowlist"] else "Not supplied"],
+            ["Baseline", "Supplied" if ev["baseline"] else "Not supplied"],
+            ["Input type", ev["input"]],
+            ["Exit status", f"{ev['exit_code']} (strict mode {'on' if ev['strict'] else 'off'})"],
+            ["Report generated (UTC)", _md(ev["generated"])],
+            ["Tool", _md(ev["tool"])],
+        ]),
+        "### Input files", "",
+        *_md_table(["Role", "File", "Bytes", "SHA-256", "Page requested at"], [[f["role"], _md(f["path"]), str(f["bytes"]), _md(f["sha256"]), _md(f.get("started", ""))] for f in ev["files"]]),
+        "### Findings", "",
+    ]
+    if ev["findings"]:
+        out += table(["Requirement", "Code", "Target", "Detail"], [[f["requirement"], _md(f["code"]), _md(f["target"]), _md(f["detail"])] for f in ev["findings"]], "findings")
+    else:
+        out += ["No findings in the checks that ran.", ""]
+    if ev["not_run"]:
+        out += ["### Checks that did not run", "", *table(["Code", "Target"], [[_md(n["code"]), _md(n["target"])] for n in ev["not_run"]], "checks that did not run")]
+    out += ["### 6.4.3: scripts on the payment page", ""]
+    out += table(inventory_head, inventory(ev["scripts"]), "scripts") if ev["scripts"] else ["No scripts were found on the payment page in this capture.", ""]
+    if ev["frames"]:
+        out += ["### Cross-origin frames", "", *table(inventory_head, inventory([r for frame in ev["frames"] for r in frame["rows"]]), "frame rows")]
+    out += ["### 11.6.1: security headers", ""]
+    out += _md_table(["Header", "Baseline value", "Current value", "Status"], [[_md(h["name"]), _md(h["baseline"]), _md(h["current"]), HEADER_LABELS[h["status"]]] for h in ev["headers"]])
+    if not ev["baseline"]:
+        out += ["No baseline was supplied, so headers and scripts were not compared with an approved capture.", ""]
+    out += [
+        "### Limits", "",
+        *[f"- {line}" for line in LIMITS], "",
+        f"Generated by {ev['tool']}. Values from the capture and the allowlist are shown as code; control characters and pipes are written as \\uXXXX.", "",
+    ]
+    return "\n".join(out)
+
+
+def _now() -> str:
+    """UTC time of the report. SOURCE_DATE_EPOCH fixes it for reproducible output."""
+    epoch = os.environ.get("SOURCE_DATE_EPOCH", "")
+    fixed = epoch.isascii() and epoch.isdigit() and len(epoch) <= 11
+    when = datetime.datetime.fromtimestamp(int(epoch), datetime.timezone.utc) if fixed else datetime.datetime.now(datetime.timezone.utc)
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 # ---------- Command line ----------
 
 
 def _printable(value: str) -> str:
     """Capture data is untrusted: neutralize terminal controls and CI log commands."""
-    return "".join(c if c.isprintable() else f"\\u{ord(c):04x}" for c in value).replace("##[", "# #[")
+    return _visible(value).replace("##[", "# #[")
 
 
 def summary(report: dict[str, Any]) -> str:
@@ -1052,9 +1479,12 @@ def summary(report: dict[str, Any]) -> str:
     return "\n".join(_printable(line) for line in lines) + "\n"
 
 
-def _read(path: str, label: str) -> str:
+def _read(path: str, label: str, files: list[dict[str, Any]] | None = None) -> str:
     try:
-        return pathlib.Path(path).read_bytes().decode("utf-8")
+        raw = pathlib.Path(path).read_bytes()
+        if files is not None:
+            files.append({"role": label, "path": path, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+        return raw.decode("utf-8")
     except UnicodeDecodeError:
         raise InputError(f"{label} is not UTF-8 text: {path}") from None
     except OSError as err:
@@ -1074,28 +1504,36 @@ def _write(path: str, content: str) -> None:
 
 def run(args: argparse.Namespace) -> int:
     inputs = [p for p in (args.current, args.baseline, args.allowlist) if p]
-    outputs = [p for p in (args.csv, args.sarif) if p]
-    if [args.json, args.csv == "-", args.sarif == "-"].count(True) > 1:
-        raise InputError("Only one of --json, --csv - and --sarif - can write to standard output.")
+    outputs = [p for p in (args.csv, args.sarif, args.html_report, args.markdown_report) if p]
+    if [args.json, *(p == "-" for p in outputs)].count(True) > 1:
+        raise InputError("Only one of --json, --csv -, --sarif -, --html-report - and --markdown-report - can write to standard output.")
     files = [pathlib.Path(p).resolve() for p in outputs if p != "-"]
     if len(set(files)) != len(files) or set(files) & {pathlib.Path(p).resolve() for p in inputs}:
         raise InputError("Output files must differ from each other and from the input files.")
 
+    used: list[dict[str, Any]] = []
     allowlist = ""
     if args.allowlist:
-        allowlist = _read(args.allowlist, "Allowlist")
+        allowlist = _read(args.allowlist, "Allowlist", used)
         if parse_allowlist(allowlist) is None:
             raise InputError(f"Allowlist is empty: {args.allowlist}")
-    report = analyze(
-        _read(args.current, "Current capture"),
-        None if args.baseline is None else _read(args.baseline, "Baseline capture"),
+    report, details = _analyze(
+        _read(args.current, "Current capture", used),
+        None if args.baseline is None else _read(args.baseline, "Baseline capture", used),
         allowlist,
         args.page_url,
     )
+    used.sort(key=lambda f: f["role"] == "Allowlist")  # Captures first, in the order they were given.
     if args.csv:
         _write(args.csv, inventory_csv(report))
     if args.sarif:
         _write(args.sarif, json.dumps(sarif(report, args.current), indent=2) + "\n")
+    if args.html_report or args.markdown_report:
+        pack = evidence(report, details, used, args.strict, _now())
+        if args.html_report:
+            _write(args.html_report, html_report(pack))
+        if args.markdown_report:
+            _write(args.markdown_report, markdown_report(pack))
     if args.json:
         _write("-", json.dumps(report, indent=2) + "\n")
     else:
@@ -1119,7 +1557,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the full report as JSON")
     parser.add_argument("--csv", metavar="FILE", help="write the script inventory as CSV (- for standard output)")
     parser.add_argument("--sarif", metavar="FILE", help="write a SARIF 2.1.0 log (- for standard output)")
+    parser.add_argument("--html-report", metavar="FILE", help="write a self-contained HTML evidence report for 6.4.3 and 11.6.1 (- for standard output)")
+    parser.add_argument("--markdown-report", metavar="FILE", help="write a Markdown evidence report for a job summary or pull request (- for standard output)")
     parser.add_argument("--strict", action="store_true", help="also exit 1 when a check could not run on this input")
+    parser.add_argument("--version", action="version", version=f"checkout-script-check {__version__}")
     args = parser.parse_args(argv)
     try:
         return run(args)
