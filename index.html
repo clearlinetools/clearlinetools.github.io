@@ -57,10 +57,19 @@
 
       <section>
         <h2>GitHub Actions input checks</h2>
-        <p>Will an updated workflow still accept the names you pass? Try two YAML files or use a built-in example. The check runs in this tab.</p>
+        <p>Will an updated workflow still accept the names you pass? Try two YAML files or use a built-in example. The check runs in this tab, or use our MIT 1-command Python CLI to fetch remote definitions automatically.</p>
         <div class="actions">
           <a class="btn btn-sec" href="gha-contract-guard-lab.html">Check workflow inputs</a>
           <a href="blog/github-actions-input-drift.html">See the 30-update comparison</a>
+        </div>
+      </section>
+
+      <section>
+        <h2>Linux x86-64 Python wheel SIGILL checks</h2>
+        <p>Does a <code>manylinux</code> wheel carry unguarded AVX2 or AVX-512 instructions that crash on older x86-64 CPUs? Drop a local <code>.whl</code> or <code>.so</code> file or try four synthetic examples. Runs locally in this tab without uploading binaries.</p>
+        <div class="actions">
+          <a class="btn btn-sec" href="wheel-native-abi-guard-lab.html">Inspect a wheel offline</a>
+          <a href="blog/python-wheel-sigill-avx-check.html">Read the 30-wheel benchmark</a>
         </div>
       </section>
 

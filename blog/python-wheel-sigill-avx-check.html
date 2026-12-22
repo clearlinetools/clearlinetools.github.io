@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>Why auditwheel passes Python wheels that crash with SIGILL (30-wheel x86-64 benchmark) · Clearline Tools</title>
+    <meta name="description" content="A 30-wheel PyPI benchmark comparing auditwheel, abi3audit, elfx86exts, and vector-encoding ratio checks for catching accidental AVX2/AVX-512 SIGILL crashes.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/python-wheel-sigill-avx-check.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Why auditwheel passes Python wheels that crash with SIGILL (30-wheel x86-64 benchmark)">
+    <meta property="og:description" content="A 30-wheel PyPI benchmark comparing auditwheel, abi3audit, elfx86exts, and vector-encoding ratio checks for catching accidental AVX2/AVX-512 SIGILL crashes.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/python-wheel-sigill-avx-check.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.1rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.15rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-22">22 December 2026</time> · Python Packaging · x86-64 ELF</span>
+        <h1>Why <code>auditwheel</code> passes Python wheels that crash with <code>SIGILL</code></h1>
+        <p><em>AI disclosure: This article was drafted with AI assistance from verified benchmark logs and test artifacts. All corpus definitions, reproduction scripts, and raw outputs are published under the MIT license in <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/wheel-isa-check">benchmarks/wheel-isa-check</a>.</em></p>
+        <aside><strong>Try the offline checker:</strong> Drop a local Linux x86-64 <code>.whl</code> or ELF64 <code>.so</code> file into the <a href="../wheel-native-abi-guard-lab.html">free zero-network browser wheel ISA checker</a> (runs locally in your tab with <code>connect-src 'none'</code>).</aside>
+
+        <p>A Linux <code>manylinux</code> x86-64 Python wheel can pass <code>auditwheel repair</code> and <code>auditwheel show</code> cleanly, install without warnings, and still crash on import with <code>SIGILL</code> (<code>Illegal instruction</code>) on older x86-64 CPUs.</p>
+        <p>This happens because <code>auditwheel</code> inspects shared library dependencies, glibc symbol version floors, and optional GNU property notes—not whether <code>.text</code> executes unguarded AVX/AVX2/AVX-512 instructions. When a build pipeline compiles native extensions with <code>-march=native</code> or enables AVX2/AVX-512 globally on a modern CI runner, the resulting wheel carries a standard <code>manylinux</code> tag while containing unguarded vector instructions that fail on baseline x86-64-v2 hosts (see <a href="https://github.com/pypa/manylinux/issues/1725">pypa/manylinux#1725</a>).</p>
+        <p>Checking for AVX/AVX2/AVX-512 opcodes naively does not solve the problem either. Production scientific wheels routinely ship AVX2 and AVX-512 kernels guarded by runtime <code>CPUID</code> or GNU <code>IFUNC</code> dispatch. Any tool that flags the mere presence of a VEX or EVEX opcode will alert on every well-engineered fat binary.</p>
+
+        <h2>The 30-wheel corpus</h2>
+        <p>To measure how existing tools and simple heuristics behave on real packages, we built an offline corpus of 30 unmodified Linux x86-64 wheels from PyPI:</p>
+        <ul>
+          <li><strong>20 failing wheels</strong> across 8 projects and 15 releases that reproduced <code>SIGILL</code> (exit code 132) twice under QEMU user-mode 8.2.2 (<code>-cpu Nehalem</code>, no AVX/AVX2/AVX-512): <code>ambers</code> (0.4.5, 0.4.6), <code>imagededup</code> (0.3.3.post1, 0.3.3.post2), <code>imops</code> (0.11.0, 0.12.0), <code>ipctk</code> (1.6.1 — see <a href="https://github.com/ipc-sim/ipc-toolkit/issues/316">ipc-sim/ipc-toolkit#316</a>), <code>lancedb</code> (0.29.2, 0.30.2), <code>polars-bio</code> (0.37.0, 0.38.0), <code>pylibsparseir</code> (0.9.0), and <code>pywhispercpp</code> (1.4.1, 1.5.0, 1.5.1).</li>
+          <li><strong>10 clean control wheels</strong> across 10 projects that contain AVX2/AVX-512 SIMD instructions behind runtime <code>CPUID</code>/<code>IFUNC</code> dispatch and succeeded twice under QEMU Nehalem: <code>numpy 2.3.5</code>, <code>polars-lts-cpu 1.33.1</code>, <code>pyarrow 20.0.0</code>, <code>scipy 1.16.3</code>, <code>faiss-cpu 1.13.2</code>, <code>opencv-python-headless 4.12.0.88</code>, <code>rapidfuzz 3.14.3</code>, <code>simsimd 6.5.16</code>, <code>stringzilla 5.3.2</code>, and <code>pybase64 1.5.3</code>.</li>
+        </ul>
+
+        <h2>Scoreboard (30 wheels, network disabled)</h2>
+        <table>
+          <caption>Static checks on unmodified wheels with network access disabled</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tool / Method</th>
+              <th scope="col" style="text-align:right">Detected / 20</th>
+              <th scope="col" style="text-align:right">False alerts / 10</th>
+              <th scope="col">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>auditwheel 6.8.2</code> (ISA warnings)</td>
+              <td style="text-align:right">0</td>
+              <td style="text-align:right">0</td>
+              <td>Checks <code>manylinux</code> tags and GNU properties, not unguarded AVX execution</td>
+            </tr>
+            <tr>
+              <td><code>abi3audit 0.0.26</code></td>
+              <td style="text-align:right">N/A</td>
+              <td style="text-align:right">N/A</td>
+              <td>Checked 11 <code>abi3</code> members in 7 wheels; 0 ABI mismatches</td>
+            </tr>
+            <tr>
+              <td><code>elfx86exts</code> (<code>9ebf6de</code> + 24-line wrapper)</td>
+              <td style="text-align:right">20</td>
+              <td style="text-align:right">10</td>
+              <td>Flags any AVX/AVX2/AVX-512 opcode; alerts on every runtime-dispatched wheel</td>
+            </tr>
+            <tr>
+              <td>26-line <code>objdump</code> script (initial 75% rule)</td>
+              <td style="text-align:right">20</td>
+              <td style="text-align:right">2</td>
+              <td>False alerts on <code>numpy 2.3.5</code> and <code>stringzilla 5.3.2</code></td>
+            </tr>
+            <tr>
+              <td>107-line <code>iced-x86</code> regional prototype</td>
+              <td style="text-align:right">17</td>
+              <td style="text-align:right">1</td>
+              <td>Missed 3 <code>ipctk 1.6.1</code> wheels; false alert on <code>numpy 2.3.5</code></td>
+            </tr>
+            <tr>
+              <td>26-line <code>objdump</code> script (post-hoc 90% rule)</td>
+              <td style="text-align:right">17</td>
+              <td style="text-align:right">0</td>
+              <td>Post-hoc threshold; leave-one-project-out: 17/20, 1/10 FP (<code>stringzilla</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Why vector-encoding ratio works (most of the time)</h2>
+        <p>When a compiler targets AVX/AVX2 globally (for example via <code>-march=native</code> or <code>-mavx2</code>), it emits VEX-encoded (<code>v</code>-prefixed) mnemonics across nearly all floating-point and SIMD register operations, replacing legacy SSE encodings. In contrast, a runtime-dispatched wheel keeps baseline SSE code for the main binary and isolates AVX/AVX-512 kernels to dedicated dispatch targets or <code>_avx2</code>-suffixed sibling libraries.</p>
+        <p>Here is the actual 26-line <code>objdump</code> comparator from our MIT benchmark:</p>
+        <pre tabindex="0"><code class="language-python">import json, os, pathlib, re, subprocess, sys, tempfile, zipfile
+
+hits, count = [], 0
+awk = r'''/%[xyz]mm[0-9]/ {n++; if ($2 ~ /^v/) v++} END {print v+0, n+0}'''
+with zipfile.ZipFile(sys.argv[1]) as z, tempfile.TemporaryDirectory() as d:
+    tmp = pathlib.Path(d) / &quot;object&quot;
+    for f in z.infolist():
+        with z.open(f) as fp:
+            header = fp.read(20)
+            if not header.startswith(b&quot;\x7fELF\x02\x01&quot;) or header[18:20] != b&quot;&gt;\0&quot;:
+                continue
+            tmp.write_bytes(header + fp.read())
+        count += 1
+        base = re.sub(r&quot;[_-]avx(?:2|512)?(?=\.)&quot;, &quot;&quot;, f.filename, flags=re.I)
+        if base != f.filename and base in z.namelist():
+            continue
+        cmd = [os.getenv(&quot;OBJDUMP&quot;, &quot;objdump&quot;), &quot;-d&quot;, &quot;--no-show-raw-insn&quot;, tmp]
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE) as p:
+            v, n = map(int, subprocess.check_output([&quot;awk&quot;, awk], stdin=p.stdout).split())
+            if p.wait():
+                raise RuntimeError(f.filename)
+        if v &gt;= 32 and 4 * v &gt;= 3 * n:
+            hits.append([f.filename, v, n])
+assert count
+print(json.dumps({&quot;flag&quot;: bool(hits), &quot;objects&quot;: count, &quot;evidence&quot;: hits}))
+</code></pre>
+
+        <h2>Additional check and honest limitations</h2>
+        <p>We also tested the 90% <code>objdump</code> rule and the 107-line <code>iced-x86</code> regional prototype on 13 additional wheels from the same product families. Both agreed on 13/13 wheels: they caught 8/9 <code>SIGILL</code> crashes, produced 1/3 false alert (<code>imops 0.13.0</code>), and stayed silent on <code>ipctk 1.6.2</code> (which explicitly checks CPU capabilities and raises a clear <code>ImportError</code>).</p>
+        <p>Two limitations are worth stating plainly:</p>
+        <ol>
+          <li><strong>Mixed-binary misses:</strong> Both the 90% <code>objdump</code> check and the 107-line <code>iced-x86</code> prototype missed <code>ipctk 1.6.1</code> (3 wheels). Most of that binary uses legacy SSE, with unguarded AVX-512 (<code>vmovdqu8</code>) confined to a smaller region—making its overall vector ratio resemble a runtime-dispatched wheel. Flagging localized EVEX instructions when no <code>CPUID</code>/<code>XGETBV</code>/<code>IFUNC</code> signals are present surfaces this case for inspection, though static heuristics still cannot prove runtime reachability.</li>
+          <li><strong>Post-hoc threshold selection:</strong> The 90% threshold was chosen after inspecting the initial 75% results on the 30-wheel corpus. Under leave-one-project-out cross-validation, accuracy was 17/20 detected with 1/10 false alert (<code>stringzilla 5.3.2</code>)—identical to the 107-line prototype.</li>
+        </ol>
+        <p>Static ISA heuristics are useful as a fast CI pre-check, but they do not replace running import tests under an emulated baseline CPU such as QEMU Nehalem (<code>x86-64-v2</code>).</p>
+
+        <h2>Reproduce the benchmark</h2>
+        <pre tabindex="0"><code class="language-sh">cd benchmarks/wheel-isa-check
+python3 -B verify.py
+node --test check.test.mjs
+</code></pre>
+        <p>Full corpus manifests, SHA-256 hashes, and scripts are published under MIT in <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/wheel-isa-check">benchmarks/wheel-isa-check</a>.</p>
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../wheel-native-abi-guard-lab.html">Inspect a local .whl or .so file in the free offline checker</a> · <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/wheel-isa-check">Browse the MIT benchmark &amp; scripts</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+project	version	python	license	file	sha256	nehalem_A	nehalem_B	max
+ipctk	1.6.1	3.13	MIT	ipctk-1.6.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	64713c1477c791554f1d7307ed47ba9671d3b8bfa2534a067e4c58aa2f248e9c	SIGILL	-	SIGILL
+imops	0.12.0	3.11	MIT	imops-0.12.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	0586f796951d98b619e26b4e9a18d5899b6d10cf37f1723f4b1325f043b2b1c4	SIGILL	-	SIGILL
+imops	0.12.0	3.13	MIT	imops-0.12.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	c0e416770b2dc684e6b5365805c87f0f3e4b3b399ee99cd5c790ef570ed261c9	SIGILL	-	SIGILL
+ambers	0.4.6	3.14	MIT	ambers-0.4.6-cp314-cp314-manylinux_2_34_x86_64.whl	aa2fc0d740cb9a89f3614987342acd9fdb75793066025e94bce8b1047e9f9d19	SIGILL	-	SIGILL
+pywhispercpp	1.5.1	3.11	MIT	pywhispercpp-1.5.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	a70839d9a1f569e1e5424f27ed01a32133d658beae4cd1459eb39de1e0483bba	SIGILL	-	OK
+pywhispercpp	1.5.1	3.13	MIT	pywhispercpp-1.5.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	3078c551ae2ee638292333eaa982481c1118306971e4bbe376a24fedf759acf1	SIGILL	-	OK
+pywhispercpp	1.5.1	3.14	MIT	pywhispercpp-1.5.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	fb9d0ba10ddb7414ec0ce6f8c56d8cb3c0b156e6e68e771418a363af6891b321	SIGILL	-	OK
+polars-bio	0.36.2	3.12	Apache-2.0	polars_bio-0.36.2-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	650f3174f097b6871ec8b0f405bf04414d13d359cc73168d3c73869939ae6914	SIGILL	-	OK
+lancedb	0.30.1	3.12	Apache-2.0	lancedb-0.30.1-cp39-abi3-manylinux_2_28_x86_64.whl	7beb23b096b7798f65aac6203deab0e4b4c9d541050f17bc38312e6cf143fafd	SIGILL	-	OK
+ipctk	1.6.2	3.14	MIT	ipctk-1.6.2-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	a0cdda8b19983fc078e59cf0531c890dd0a3e9157837d9509b2889763c7a43ca	guard	-	OK
+imagededup	0.3.3	3.12	Apache-2.0	imagededup-0.3.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	d764e963a386984b6301a7cef04a31a8f070e432c7e60ecb71faa43a8237ce29	OK	-	OK
+ambers	0.4.7	3.12	MIT	ambers-0.4.7-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	5c0337e7b13a05081c152f91663e589d7058d2631fec34a0680adcf72fa0192e	OK	-	OK
+imops	0.13.0	3.12	MIT	imops-0.13.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	353083e260ee68844dc4029efcd00f4b3cae730f99fddb9c9dc206b5afe9747f	OK	-	OK

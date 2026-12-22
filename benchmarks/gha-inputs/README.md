@@ -56,6 +56,10 @@ ghalint exp validate-input
 
 Both actionlint and arbitre found the same six cases. Neither zizmor nor poutine flagged these specific input changes. A cold ghalint run needed online lookups, so it was unscored. In a separate test we populated ghalint’s own cache at `GHALINT_ROOT_DIR/actions/<owner>/<repo>/<sha>/` using `action.yaml` or the workflow's path. For tags we also provided the v0.0.3 `.github/workflows/actions.lock` mapping to the commit and public repository and owner IDs. Other dependencies were unresolved. The `cached_ghalint_new` column flags 20 cases and two controls with defaulted `github-token` inputs. Subtracting old warnings gives 20 and zero in `cached_ghalint_delta`.
 
+## 1-command CLI for your own repository
+
+To check your own `.github/workflows/*.yml` files automatically against remote `@ref` / `@sha` `action.yml` and reusable workflow definitions, see the MIT-licensed [`cli/gha_input_check.py`](cli/) utility.
+
 ## License and scope
 
 Original code and documentation here are released under the [MIT License](LICENSE). Third-party YAML and executables are retrieved separately and remain under their respective licenses. The optional JavaScript replay uses [yaml](https://github.com/eemeli/yaml) under its ISC license. The measured results refer to the snapshot collected on 21 December 2026.

@@ -1,0 +1,19 @@
+project	python_probe
+ambers	sys.path.insert(0,'/w/ambers');import _ambers
+faiss-cpu	import faiss; assert faiss.IndexFlatL2(8).ntotal==0
+imagededup	import brute_force_cython_ext
+imops	sys.path.insert(0,'/w/imops/src');import _argmax
+ipctk	import numpy as np,ipctk; ipctk.CollisionMesh(np.array([[0,0,0],[1,0,0],[0,1,0]],dtype=float),np.array([[0,1],[1,2],[2,0]],dtype=np.int32),np.array([[0,1,2]],dtype=np.int32))
+lancedb	import logging;sys.path.insert(0,'/w/lancedb'); import _lancedb
+numpy	import numpy as np; assert np.arange(24).sum()==276; assert (np.eye(4) @ np.ones(4)).sum()==4
+opencv-python-headless	import cv2,numpy as np;assert cv2.countNonZero(np.eye(16,dtype=np.uint8))==16
+polars-bio	import logging; sys.path.insert(0,'/w/polars_bio'); import polars_bio
+polars-lts-cpu	import polars as pl; assert pl.Series([1,2,3]).sum()==6
+pyarrow	import pyarrow as pa; import pyarrow.compute as pc; assert pc.sum(pa.array([1,2,3])).as_py()==6
+pybase64	import pybase64 as b;assert b.b64decode(b.b64encode(bytes(4096)))==bytes(4096)
+pylibsparseir	import sparse_ir; sparse_ir.FiniteTempBasis('F',10.0,1.0,eps=1e-6)
+pywhispercpp	import ctypes; ctypes.CDLL('/w/libggml-cpu.so').ggml_cpu_init()
+rapidfuzz	from rapidfuzz import fuzz;assert fuzz.ratio('same','same')==100
+scipy	from scipy import linalg;assert linalg.det([[1.,2.],[3.,4.]])==-2.
+simsimd	import simsimd as s;from array import array;a=array('f',[1.]*64);assert s.dot(a,a)==64
+stringzilla	import stringzilla as s;assert s.find(b'x'*4096+b'abc',b'abc')==4096

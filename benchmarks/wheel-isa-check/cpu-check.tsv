@@ -1,0 +1,8 @@
+file	matched_block_bytes	match_count	candidate_members	instruction	cpuid
+ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl	39	1	ambers/_ambers.cpython-312-x86_64-linux-gnu.so	vmovdqu64	AVX512F
+ambers-0.4.6-cp312-cp312-manylinux_2_34_x86_64.whl	39	1	ambers/_ambers.cpython-312-x86_64-linux-gnu.so	vmovdqu64	AVX512F
+imops-0.12.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	90	2	imops/src/_argmax.cpython-312-x86_64-linux-gnu.so,imops/src/_fast_argmax.cpython-312-x86_64-linux-gnu.so	vinserti64x2	AVX512VL,AVX512DQ
+imops-0.12.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	90	2	imops/src/_argmax.cpython-314-x86_64-linux-gnu.so,imops/src/_fast_argmax.cpython-314-x86_64-linux-gnu.so	vinserti64x2	AVX512VL,AVX512DQ
+ipctk-1.6.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	35	1	ipctk.cpython-312-x86_64-linux-gnu.so	vmovdqu8	AVX512VL,AVX512BW
+ipctk-1.6.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	38	1	ipctk.cpython-314-x86_64-linux-gnu.so	vmovdqu8	AVX512VL,AVX512BW
+pylibsparseir-0.9.0-cp314-cp314-manylinux_2_28_x86_64.whl	5	1	pylibsparseir/libsparse_ir_capi.so	vcmpunordsd	AVX512F

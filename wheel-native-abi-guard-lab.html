@@ -1,0 +1,1033 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nGLqga4JCbBF1DzpcfkxYyJaQpBiXkj2xXlBpL3qqgA='; style-src 'sha256-rbF5PEdWyDzIblIu+w6MjyuqqDDR3EkmSxuvrl2rCD0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linux x86-64 Python wheel SIGILL &amp; AVX checker · Clearline Tools</title>
+  <meta name="description" content="Inspect Linux x86-64 .whl and ELF64 .so binaries locally in your browser for unguarded AVX/AVX2/AVX-512 instructions and GLIBC version requirements.">
+  <link rel="canonical" href="https://clearlinetools.github.io/wheel-native-abi-guard-lab.html">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath fill='%23b62932' d='M0 0h20v10H0z'/%3E%3Cpath fill='%231d2425' d='M0 13h20v3l-10 8L0 16z'/%3E%3C/svg%3E">
+  <meta property="og:title" content="Check Linux x86-64 Python wheels for SIGILL before you ship">
+  <meta property="og:description" content="Drop a .whl or ELF64 .so file or try built-in synthetic examples. Runs completely offline in your browser tab.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://clearlinetools.github.io/wheel-native-abi-guard-lab.html">
+  <style>*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:light;--ink:#182726;--teal:#075e53;--red:#b62932;--rule:#cfd8d3;--muted:#4f625e;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+body{margin:0;background:#f7f8f5;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1120px,92vw);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--rule)}
+.top,.brand,nav,.toolrow,.examples,.verdict,.verdict>div,.local,footer .wrap,.meta-pills{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.top,.toolrow,.verdict{justify-content:space-between}
+.top{min-height:68px;padding:.85rem 0}
+a{color:var(--teal);text-underline-offset:4px}
+.brand{color:var(--ink);font-weight:760;letter-spacing:-.025em;text-decoration:none;gap:.55rem;font-size:1.08rem}
+.brand i{width:16px;height:20px;background:linear-gradient(to bottom,var(--red) 43%,transparent 43% 53%,var(--ink) 53%);clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%)}
+nav{gap:1.7rem;font-size:.91rem}
+nav a{color:var(--muted);text-decoration:none;font-weight:530}
+a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.intro{margin:2.1rem 0 1.4rem}
+.eyebrow{font:650 .76rem/1.5 var(--mono);text-transform:uppercase;letter-spacing:.075em;color:var(--teal)}
+.divider{margin:0 .5rem;color:#83928b}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.05rem,4.1vw,3.1rem);line-height:1.13;letter-spacing:-.044em;margin:.45rem 0 .6rem;font-weight:750}
+.lead{color:#405451;font-size:clamp(1rem,1.54vw,1.16rem)}
+.local{margin-top:.58rem;color:var(--teal);font-size:.9rem;gap:.45rem;font-weight:540;flex-wrap:nowrap}
+.local svg{flex:none}
+button{font:inherit;color:inherit}
+button,.inquire,.pick-btn{cursor:pointer;font-size:.875rem;font-weight:600;padding:.45rem .78rem;color:#334743;background:white;border:1px solid #b9c7c2;border-radius:7px}
+button:hover,.inquire:hover,.pick-btn:hover{border-color:var(--teal);color:var(--teal);background:#eef6f2;text-decoration:none}
+:focus-visible{outline:3px solid #1265a1;outline-offset:3px}
+button[aria-pressed=true],.inquire{background:var(--ink);color:white;border-color:var(--ink)}
+.toolrow{margin-bottom:.9rem}
+.examples{gap:.45rem}
+.examples>span{font-weight:650;font-size:.9rem;margin-right:.4rem}
+#clear{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:3px;margin-left:auto}
+.dropzone,.results,.access,.closed{background:white;border:1px solid var(--rule);border-radius:12px}
+.dropzone{padding:1.45rem 1.35rem;border:2px dashed #9fb3ac;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transition:background .15s,border-color .15s}
+.dropzone.dragover{background:#eef6f2;border-color:var(--teal)}
+.dropzone-copy strong{display:block;font-size:1.02rem;margin-bottom:.2rem}
+.dropzone-copy p{font-size:.9rem;color:var(--muted)}
+.pick-btn{display:inline-flex;align-items:center;gap:.45rem;padding:.58rem 1rem;background:var(--teal);color:#fff;border-color:var(--teal)}
+.pick-btn:hover{background:#054940;color:#fff;border-color:#054940}
+#file-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.results{margin:1rem 0 0;padding:1.05rem 1.2rem;border-left:4px solid #6b8179;overflow-wrap:anywhere}
+.results[data-state=flagged],.results[data-state=error]{background:#fff5f4;border-color:#e4b4b0;border-left-color:var(--red);color:#6e191e}
+.results[data-state=warn]{background:#fff8ef;border-color:#e2b78e;border-left-color:#b2571c;color:#733411}
+.results[data-state=ok]{background:#eaf6ef;border-color:#95c0ac;border-left-color:var(--teal);color:#114c42}
+.verdict h2{font-size:1.12rem;letter-spacing:-.02em;line-height:1.3}
+.verdict>div{flex-wrap:nowrap;gap:.6rem}
+#signal{display:grid;place-items:center;flex:none;font:bold .95rem/1 var(--mono);width:1.35rem;height:1.35rem;border:2px solid;border-radius:50%}
+#context,.fine,#usage,#example-note{font-size:.85rem;color:var(--muted)}
+.meta-pills{margin-top:.7rem;gap:.45rem}
+.pill{font:600 .78rem/1.4 var(--mono);padding:.18rem .52rem;border-radius:5px;background:#eef3f0;color:#273b37;border:1px solid #d0dcd7}
+.pill.alert{background:#fdebe9;color:#7b1d23;border-color:#e6b8b5}
+#findings{padding:0;list-style:none;margin:.85rem 0 .2rem;display:grid;gap:.55rem}
+#findings li{background:#fff;border:1px solid #d9e1dd;border-radius:8px;padding:.72rem .88rem;color:var(--ink)}
+#findings li[data-status=flagged]{border-left:4px solid var(--red)}
+#findings li[data-status=warning]{border-left:4px solid #b2571c}
+#findings li[data-status=clean]{border-left:4px solid var(--teal)}
+.member-head{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-bottom:.3rem}
+.badge{font:700 .72rem/1.3 var(--mono);text-transform:uppercase;padding:.14rem .44rem;border-radius:4px}
+.badge[data-status=flagged]{background:#fdebe9;color:#7b1d23}
+.badge[data-status=warning]{background:#ffefda;color:#743606}
+.badge[data-status=clean]{background:#e3f3eb;color:#075245}
+.member-name{font:600 .88rem/1.4 var(--mono);overflow-wrap:anywhere}
+.member-metrics{font:500 .8rem/1.45 var(--mono);color:var(--muted);margin-top:.25rem}
+.member-reason{font-size:.88rem;color:#2c3d3a;margin-top:.28rem}
+#guidance{margin-top:.4rem;font-size:.93rem}
+#usage{margin-top:.85rem}
+#example-note{margin-top:.35rem}
+.access,.closed{margin:2.4rem 0 0;padding:clamp(1.1rem,3vw,2rem)}
+h2{font-size:clamp(1.39rem,2.6vw,1.8rem);line-height:1.25;letter-spacing:-.028em}
+.eyebrow+h2{margin:.5rem 0}
+.plans{margin:1.1rem 0;display:grid;grid-template-columns:1fr 1fr;gap:1.6rem}
+.plans>div{padding-top:1rem;border-top:1px solid var(--rule)}
+.plans h3{display:flex;align-items:baseline;justify-content:space-between;font-size:1.06rem}
+.plans strong{font-size:1.45rem;letter-spacing:-.03em}
+.plans strong span{font-size:.84rem;letter-spacing:0}
+.plans p{margin:.3rem 0 1rem;font-size:.95rem;color:var(--muted)}
+.inquire{display:inline-block;padding:.65rem 1rem}
+.inquire span{margin-left:.4rem}
+#benchmark{max-width:52rem;margin:3rem auto 3.8rem;scroll-margin-top:1.5rem}
+#benchmark p{margin:.86rem 0}
+table{width:100%;border-collapse:collapse;background:#fff;margin:1.25rem 0}
+caption{font-size:.9rem;color:var(--muted);text-align:left;margin-bottom:.6rem}
+th,td{border-block:1px solid var(--rule);text-align:right;padding:.61rem .95rem;font-variant-numeric:tabular-nums}
+thead{background:#e6eeea;line-height:1.2;font-size:.89rem}
+th:first-child{text-align:left}
+tbody th{font-weight:540}
+.more{font-weight:650}
+footer{border-top:1px solid var(--rule)}
+footer .wrap{padding:1.5rem 0;gap:1.3rem;font-size:.86rem}
+footer span{font-weight:700;margin-right:auto}
+@media(max-width:760px){
+  .intro{margin:1.45rem 0 1.3rem}.top{gap:.65rem}nav{gap:1rem;font-size:.85rem}
+  .toolrow{gap:.4rem}.examples{gap:.34rem;width:100%}.examples>span{width:100%;margin:0 0 .3rem}
+  .examples button{font-size:.8rem;padding:.46rem .5rem;flex:1 1 auto}#clear{font-size:.8rem;padding:.1rem .3rem}
+  .plans{grid-template-columns:minmax(0,1fr);gap:1.35rem}
+  .dropzone{padding:1.05rem}.pick-btn,.inquire{width:100%;justify-content:center;text-align:center}
+  .results{padding:.85rem}.verdict{gap:.4rem}
+  .access{margin-top:1.7rem}
+  th,td{font-size:.82rem;padding:.52rem .35rem}
+  #benchmark{margin:2.4rem auto}footer .wrap{gap:.85rem}footer span{width:100%}
+}
+@media(max-width:420px){h1{font-size:1.92rem}nav{font-size:.8rem;gap:.8rem}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <a class="brand" href="index.html"><i aria-hidden="true"></i>Clearline Tools</a>
+  <nav aria-label="Page"><a href="#benchmark">Benchmark</a><a href="#access" id="access-link" hidden>Proposed pricing</a><a href="privacy.html#wheel-isa">Privacy</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div class="eyebrow"><span>Wheel Native ABI Guard</span> <span class="divider">/</span> Free browser preview</div>
+    <h1>Python wheel SIGILL &amp; AVX checker</h1>
+    <p class="lead">Inspect Linux x86-64 <code>.whl</code> and ELF64 <code>.so</code> files for unguarded AVX/AVX2/AVX-512 instructions and GLIBC floors before publishing to PyPI.</p>
+    <p class="local"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Runs locally, even offline. Your wheel never leaves this browser tab.</p>
+  </div>
+  <noscript>This checker needs JavaScript. You can still read the 30-wheel benchmark below.</noscript>
+  <section class="checker" aria-label="Inspect a Linux x86-64 wheel or ELF shared library" id="checker" hidden>
+    <div class="toolrow">
+      <div class="examples" role="group" aria-label="Load a synthetic example">
+        <span>Try an example</span>
+        <button type="button" data-example="avx2" aria-pressed="true">Unguarded AVX2</button>
+        <button type="button" data-example="dispatched" aria-pressed="false">Runtime dispatch</button>
+        <button type="button" data-example="avx512" aria-pressed="false">Localized AVX-512</button>
+        <button type="button" data-example="sibling" aria-pressed="false">_avx2 sibling</button>
+      </div>
+      <button type="button" id="clear">Reset</button>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone-copy">
+        <strong id="drop-title">Drop a Linux x86-64 <code>.whl</code> or <code>.so</code> file here</strong>
+        <p id="drop-desc">Parses ZIP central directory, ELF64 <code>.text</code> VEX/EVEX distribution, CPUID/XGETBV/IFUNC guards, and <code>GLIBC_*</code> symbols in memory.</p>
+      </div>
+      <div>
+        <input type="file" id="file-input" accept=".whl,.so,.so.*,application/octet-stream">
+        <label class="pick-btn" for="file-input">Choose local file</label>
+      </div>
+    </div>
+
+    <div id="results" class="results" data-state="idle">
+      <div class="verdict">
+        <div><span aria-hidden="true" id="signal">–</span><h2 id="summary" role="status" aria-live="polite" aria-atomic="true">Waiting for a wheel or ELF binary</h2></div>
+        <span id="context"></span>
+      </div>
+      <div id="meta-pills" class="meta-pills" hidden></div>
+      <p id="guidance"></p>
+      <ul id="findings" hidden></ul>
+    </div>
+    <p id="usage">Scope: Linux x86-64 ELF64 binaries only. The browser analyzer inspects 4 KiB code-region VEX/EVEX dominance, CPUID/XGETBV/IFUNC signals, optional <code>_avx2</code> sibling files, and <code>.gnu.version_r</code> GLIBC versions. Static scanning is a heuristic and does not execute binaries or prove runtime reachability on every CPU. macOS, Windows, ARM64, and multi-module symbol collisions are outside this check.</p>
+    <p id="example-note"></p>
+  </section>
+
+  <!-- The free diagnostic stays available when the 14-day inquiry period closes. -->
+  <section class="access" id="access" aria-labelledby="access-title" hidden>
+    <div id="active-banner" hidden>
+      <div class="eyebrow">Pre-release concept · No payment collected</div>
+      <h2 id="access-title">Would you gate wheel releases on CPU compatibility in CI?</h2>
+      <p>We’re exploring a standalone CLI and CI gate that checks wheels before upload to PyPI or internal indexes. Both options below are proposals. The browser analyzer above is free.</p>
+      <div id="early-access" class="plans">
+        <div><h3>One-time pass <strong>$59</strong></h3><p>Proposed for a single release-matrix or wheel compatibility audit.</p><a class="inquire" id="pass">Ask about the $59 pass <span aria-hidden="true">↗</span></a></div>
+        <div><h3>Annual CI <strong>$149<span>/year</span></strong></h3><p>Proposed for automated pre-publish checks on every wheel build.</p><a class="inquire" id="ci">Ask about annual CI <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <p class="fine">Opens your email app. Only the plan label and a few neutral questions are included—never your wheel or filenames. Use a work address if possible. No order or payment. This 14-day test closes <time id="deadline" datetime="2027-01-05T06:40:00Z">2027-01-05 06:40 UTC</time>.</p>
+    </div>
+  </section>
+  <div class="closed" id="closed-banner" hidden><strong>Validation closed.</strong> The 14-day inquiry period has ended. No payment was collected. You can still use the free wheel checker.</div>
+
+  <section id="benchmark">
+    <div class="eyebrow">Benchmark · 30 public PyPI wheels</div>
+    <h2>Why <code>auditwheel</code> and naive instruction scanners miss the middle ground</h2>
+    <p>We executed 30 unmodified Linux x86-64 PyPI wheels in QEMU user-mode (Nehalem, no AVX/AVX2/AVX-512). Twenty crashed with <code>SIGILL</code> (exit 132) across 8 projects and 15 releases; ten—including NumPy and Polars LTS CPU—contained AVX instructions behind runtime dispatch and completed cleanly.</p>
+    <table>
+      <caption>Static checks on unmodified wheels with network access disabled</caption>
+      <thead><tr><th scope="col">Method</th><th scope="col">Detected<br>of 20 SIGILL</th><th scope="col">False alerts<br>of 10 safe</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">auditwheel 6.8.2 (ISA warnings)</th><td>0</td><td>0</td></tr>
+        <tr><th scope="row">elfx86exts + 24-line wrapper (any AVX)</th><td>20</td><td>10</td></tr>
+        <tr><th scope="row">26-line objdump script (initial 75% rule)</th><td>20</td><td>2</td></tr>
+        <tr><th scope="row">107-line iced-x86 prototype</th><td>17</td><td>1</td></tr>
+        <tr><th scope="row">26-line objdump script (post-hoc 90% rule)</th><td>17</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Important caveats:</strong> <code>auditwheel</code> checks GNU properties and manylinux tags, not whether compiled code executes unguarded AVX. <code>elfx86exts</code> reports instruction presence accurately, so using it as a binary ship/no-ship gate flags every runtime-dispatched fat wheel (10/10 false alerts). The 90% objdump threshold was selected after observing the initial 75% run; leave-one-project-out cross-validation scored 17/20 detected and 1/10 false alert—identical to the 107-line prototype.</p>
+    <p>Localized unguarded AVX-512 inside mostly baseline binaries (such as <code>ipctk 1.6.1</code>) remains hard for pure ratio thresholds. The browser preview adds a separate warning when EVEX instructions appear without CPUID/XGETBV/IFUNC dispatch signals, while keeping the benchmark table grounded strictly in the offline Python measurements.</p>
+    <a class="more" href="blog/python-wheel-sigill-avx-check.html">Read the 30-wheel study and reproduce the benchmark <span aria-hidden="true">→</span></a>
+  </section>
+</main>
+<footer><div class="wrap"><span>Clearline Tools</span><a href="index.html">All tools</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/wheel-isa-check">Code &amp; licenses</a></div></footer>
+<script>/*! Clearline Tools wheel-native-abi-guard checker, MIT License. Zero third-party dependencies. */
+(() => {
+"use strict";
+/**
+ * Zero-network Linux x86-64 Python wheel (.whl) & ELF (.so) ISA / GLIBC analyzer.
+ * Runs identically in modern browsers (using DecompressionStream) and Node.js 22 (using zlib).
+ *
+ * Clearline Tools · MIT License · https://clearlinetools.github.io/wheel-native-abi-guard-lab.html
+ */
+
+const ELF_MAGIC = [0x7f, 0x45, 0x4c, 0x46];
+const EM_X86_64 = 62;
+const SHT_DYNSYM = 11;
+const SHT_GNU_VERNEED = 0x6fffffff;
+const STT_GNU_IFUNC = 10;
+
+const SIBLING_RE = /[_-](?:avx(?:2|512)?|sse\d+)(?=\.)/i;
+const GLIBC_RE = /^GLIBC_(\d+)\.(\d+)(?:\.(\d+))?$/;
+
+function readU16(v, o) { return v.getUint16(o, true); }
+function readU32(v, o) { return v.getUint32(o, true); }
+function readU64(v, o) {
+  const lo = v.getUint32(o, true);
+  const hi = v.getUint32(o + 4, true);
+  return hi * 0x100000000 + lo;
+}
+
+function readCString(bytes, offset) {
+  if (offset < 0 || offset >= bytes.length) return '';
+  let end = offset;
+  while (end < bytes.length && bytes[end] !== 0) end++;
+  return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(offset, end));
+}
+function isElf64X86_64(bytes) {
+  if (!bytes || bytes.length < 64) return false;
+  for (let i = 0; i < 4; i++) if (bytes[i] !== ELF_MAGIC[i]) return false;
+  if (bytes[4] !== 2 || bytes[5] !== 1) return false; // 64-bit, little-endian
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return readU16(v, 18) === EM_X86_64;
+}
+
+function compareGlibc(a, b) {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/**
+ * Parse ELF64 section headers to locate .text, .dynsym (IFUNC/PyInit), and .gnu.version_r (GLIBC versions).
+ */
+function parseElf64Sections(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const shoff = readU64(v, 40);
+  const shentsize = readU16(v, 58);
+  const shnum = readU16(v, 60);
+  const shstrndx = readU16(v, 62);
+  if (!shoff || !shentsize || !shnum || shoff + shnum * shentsize > bytes.length) {
+    return { text: null, textAddr: 0, ifuncCount: 0, pyInitSymbols: [], glibcVersions: [] };
+  }
+
+  const readSh = (idx) => {
+    const o = shoff + idx * shentsize;
+    return {
+      nameOff: readU32(v, o),
+      type: readU32(v, o + 4),
+      addr: readU64(v, o + 16),
+      offset: readU64(v, o + 24),
+      size: readU64(v, o + 32),
+      link: readU32(v, o + 40),
+      entsize: readU64(v, o + 56),
+    };
+  };
+
+  const shstr = shstrndx < shnum ? readSh(shstrndx) : null;
+  const shstrBytes = shstr && shstr.offset + shstr.size <= bytes.length
+    ? bytes.subarray(shstr.offset, shstr.offset + shstr.size)
+    : new Uint8Array(0);
+
+  const sections = [];
+  for (let i = 0; i < shnum; i++) {
+    const sh = readSh(i);
+    sh.name = readCString(shstrBytes, sh.nameOff);
+    sections.push(sh);
+  }
+
+  let text = null;
+  let textAddr = 0;
+  let ifuncCount = 0;
+  const pyInitSymbols = [];
+  const glibcSet = new Set();
+
+  for (const sh of sections) {
+    if (sh.name === '.text' && sh.offset + sh.size <= bytes.length) {
+      text = bytes.subarray(sh.offset, sh.offset + sh.size);
+      textAddr = sh.addr;
+    } else if (sh.type === SHT_DYNSYM && sh.entsize >= 24 && sh.link < sections.length) {
+      const strSec = sections[sh.link];
+      const strBytes = strSec.offset + strSec.size <= bytes.length
+        ? bytes.subarray(strSec.offset, strSec.offset + strSec.size)
+        : new Uint8Array(0);
+      const count = Math.floor(sh.size / sh.entsize);
+      for (let i = 0; i < count; i++) {
+        const so = sh.offset + i * sh.entsize;
+        if (so + 24 > bytes.length) break;
+        const stName = readU32(v, so);
+        const stInfo = bytes[so + 4];
+        const stType = stInfo & 0x0f;
+        if (stType === STT_GNU_IFUNC) ifuncCount++;
+        const symName = readCString(strBytes, stName);
+        if (symName.startsWith('PyInit_')) pyInitSymbols.push(symName);
+      }
+    } else if (sh.type === SHT_GNU_VERNEED && sh.link < sections.length && sh.offset + sh.size <= bytes.length) {
+      const strSec = sections[sh.link];
+      const strBytes = strSec.offset + strSec.size <= bytes.length
+        ? bytes.subarray(strSec.offset, strSec.offset + strSec.size)
+        : new Uint8Array(0);
+      let pos = sh.offset;
+      const limit = sh.offset + sh.size;
+      for (let guard = 0; guard < 1024 && pos + 16 <= limit; guard++) {
+        const vnCnt = readU16(v, pos + 2);
+        const vnAux = readU32(v, pos + 8);
+        const vnNext = readU32(v, pos + 12);
+        let auxPos = pos + vnAux;
+        for (let j = 0; j < vnCnt && auxPos + 16 <= limit; j++) {
+          const vnaName = readU32(v, auxPos + 8);
+          const vnaNext = readU32(v, auxPos + 12);
+          const name = readCString(strBytes, vnaName);
+          const m = GLIBC_RE.exec(name);
+          if (m) glibcSet.add(`${m[1]}.${m[2]}${m[3] ? '.' + m[3] : ''}`);
+          if (!vnaNext) break;
+          auxPos += vnaNext;
+        }
+        if (!vnNext) break;
+        pos += vnNext;
+      }
+    }
+  }
+
+  const glibcVersions = [...glibcSet].sort(compareGlibc);
+  return { text, textAddr, ifuncCount, pyInitSymbols, glibcVersions };
+}
+
+/**
+ * Lightweight x86-64 stream scanner for .text:
+ * Classifies legacy SSE vector ops vs VEX (AVX/AVX2/FMA/BMI) vs EVEX (AVX-512)
+ * across 4 KiB code regions, and detects CPUID / XGETBV dispatch instructions.
+ */
+function scanX86_64Code(code) {
+  const len = code.length;
+  const regions = new Map(); // regionId -> { legacy: 0, vex: 0, evex: 0 }
+  let vexTotal = 0;
+  let evexTotal = 0;
+  let legacyTotal = 0;
+  let cpuidCount = 0;
+  let xgetbvCount = 0;
+
+  const bump = (offset, kind) => {
+    const rid = offset >>> 12; // 4 KiB region
+    let r = regions.get(rid);
+    if (!r) { r = { legacy: 0, vex: 0, evex: 0 }; regions.set(rid, r); }
+    r[kind]++;
+  };
+
+  let i = 0;
+  while (i < len) {
+    const b0 = code[i];
+
+    // CPUID: 0F A2 ; XGETBV: 0F 01 D0
+    if (b0 === 0x0f && i + 1 < len) {
+      const b1 = code[i + 1];
+      if (b1 === 0xa2) { cpuidCount++; i += 2; continue; }
+      if (b1 === 0x01 && i + 2 < len && code[i + 2] === 0xd0) { xgetbvCount++; i += 3; continue; }
+      // Legacy SSE vector ops: 0F 10..17, 0F 28..2F, 0F 50..5F, 0F C2, 0F C6
+      if ((b1 >= 0x10 && b1 <= 0x17) || (b1 >= 0x28 && b1 <= 0x2f) || (b1 >= 0x50 && b1 <= 0x5f) || b1 === 0xc2 || b1 === 0xc6) {
+        legacyTotal++;
+        bump(i, 'legacy');
+        i += 3;
+        continue;
+      }
+    }
+
+    // Prefixed legacy SSE/SSE2/SSE3/SSSE3/SSE4: (66|F2|F3) [REX] 0F <sse_op>
+    if ((b0 === 0x66 || b0 === 0xf2 || b0 === 0xf3) && i + 2 < len) {
+      let p = i + 1;
+      if ((code[p] & 0xf0) === 0x40 && p + 2 < len) p++;
+      if (code[p] === 0x0f && p + 1 < len) {
+        const op = code[p + 1];
+        if ((op >= 0x10 && op <= 0x17) || (op >= 0x28 && op <= 0x2f) || (op >= 0x50 && op <= 0x7f) ||
+            (op >= 0xd0 && op <= 0xff) || op === 0x38 || op === 0x3a) {
+          legacyTotal++;
+          bump(i, 'legacy');
+          i = p + 3;
+          continue;
+        }
+      }
+    }
+
+    // 2-byte VEX (C5) in 64-bit mode: byte1 must have bit 7 (R) or valid vvvv/L/pp, followed by opcode
+    if (b0 === 0xc5 && i + 3 < len) {
+      const b1 = code[i + 1];
+      const op = code[i + 2];
+      // Valid VEX2 vector opcodes (AVX/AVX2 arithmetic/load/store/shuffle)
+      if ((op >= 0x10 && op <= 0x17) || (op >= 0x28 && op <= 0x2f) || (op >= 0x50 && op <= 0x7f) ||
+          (op >= 0xc2 && op <= 0xc6) || (op >= 0xd0 && op <= 0xff)) {
+        // Filter out unlikely 0xC5 LDS (invalid in 64-bit) noise: check pp/L bits reasonable
+        if ((b1 & 0x03) <= 3) {
+          vexTotal++;
+          bump(i, 'vex');
+          i += 4;
+          continue;
+        }
+      }
+    }
+
+    // 3-byte VEX (C4) in 64-bit mode: byte1 map_select (bits 4..0) MUST be 1, 2, or 3
+    if (b0 === 0xc4 && i + 4 < len) {
+      const b1 = code[i + 1];
+      const mapSel = b1 & 0x1f;
+      if (mapSel >= 1 && mapSel <= 3) {
+        vexTotal++;
+        bump(i, 'vex');
+        i += 5;
+        continue;
+      }
+    }
+
+    // 4-byte EVEX (62) in 64-bit mode: byte1 bits 3..2 == 0, map_select 1..3 (or 5..6), byte2 bit 2 == 1
+    if (b0 === 0x62 && i + 5 < len) {
+      const b1 = code[i + 1];
+      const b2 = code[i + 2];
+      const mapSel = b1 & 0x07;
+      if ((b1 & 0x0c) === 0 && (b2 & 0x04) === 0x04 && (mapSel === 1 || mapSel === 2 || mapSel === 3 || mapSel === 5 || mapSel === 6)) {
+        evexTotal++;
+        bump(i, 'evex');
+        i += 6;
+        continue;
+      }
+    }
+
+    i++;
+  }
+
+  let activeRegions = 0;
+  let dominantRegions = 0;
+  for (const r of regions.values()) {
+    const modern = r.vex + r.evex;
+    const total = modern + r.legacy;
+    if (total >= 4) {
+      activeRegions++;
+      if (modern >= 4 * r.legacy) dominantRegions++;
+    }
+  }
+
+  const modernTotal = vexTotal + evexTotal;
+  const vectorTotal = modernTotal + legacyTotal;
+  const modernRatio = vectorTotal > 0 ? modernTotal / vectorTotal : 0;
+
+  return {
+    legacyTotal,
+    vexTotal,
+    evexTotal,
+    modernTotal,
+    vectorTotal,
+    modernRatio,
+    activeRegions,
+    dominantRegions,
+    cpuidCount,
+    xgetbvCount,
+  };
+}
+function analyzeElf64(filename, bytes) {
+  if (!isElf64X86_64(bytes)) return null;
+  const parsed = parseElf64Sections(bytes);
+  if (!parsed.text || parsed.text.length === 0) {
+    return {
+      filename,
+      status: 'clean',
+      reason: 'No executable .text section',
+      glibcMax: parsed.glibcVersions.length ? parsed.glibcVersions[parsed.glibcVersions.length - 1] : null,
+      ifuncCount: parsed.ifuncCount,
+      stats: null,
+    };
+  }
+  const stats = scanX86_64Code(parsed.text);
+  const hasRuntimeDispatch = parsed.ifuncCount > 0 || stats.cpuidCount > 0 || stats.xgetbvCount > 0;
+  const widespreadModern =
+    stats.modernTotal >= 24 &&
+    stats.activeRegions > 0 &&
+    stats.dominantRegions * 3 >= stats.activeRegions * 2 &&
+    stats.modernRatio >= 0.80;
+  const unguardedEvex = stats.evexTotal >= 8 && !hasRuntimeDispatch;
+
+  let status = 'clean';
+  let reason = 'Baseline x86-64 vector encoding (no widespread AVX/AVX-512 dominance detected).';
+
+  if (widespreadModern) {
+    status = 'flagged';
+    reason = `Widespread VEX/EVEX vector encoding (${Math.round(stats.modernRatio * 100)}% modern across ${stats.dominantRegions}/${stats.activeRegions} active 4 KiB regions) — high risk of SIGILL on x86-64-v2 CPUs.`;
+  } else if (unguardedEvex) {
+    status = 'warning';
+    reason = `Localized AVX-512 (EVEX) instructions (${stats.evexTotal}) found without detected CPUID/XGETBV/IFUNC guards — inspect initialization path (similar to ipctk 1.6.1).`;
+  } else if (stats.modernTotal > 0 && hasRuntimeDispatch) {
+    status = 'clean';
+    reason = `Contains AVX/AVX-512 instructions (${stats.modernTotal}) alongside legacy SSE (${stats.legacyTotal}) and runtime dispatch signals (CPUID=${stats.cpuidCount}, XGETBV=${stats.xgetbvCount}, IFUNC=${parsed.ifuncCount}).`;
+  }
+
+  return {
+    filename,
+    status,
+    reason,
+    glibcMax: parsed.glibcVersions.length ? parsed.glibcVersions[parsed.glibcVersions.length - 1] : null,
+    ifuncCount: parsed.ifuncCount,
+    pyInitSymbols: parsed.pyInitSymbols,
+    stats,
+  };
+}
+
+async function inflateRawBytes(compressed, nodeInflate) {
+  if (nodeInflate) return nodeInflate(compressed);
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('This browser does not support DecompressionStream("deflate-raw").');
+  }
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter();
+  writer.write(compressed);
+  writer.close();
+  const out = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(out);
+}
+
+/**
+ * Parse a standard ZIP (.whl) archive in-memory and extract ELF64 x86-64 members.
+ */
+async function analyzeWheelBytes(archiveName, bytes, opts = {}) {
+  if (isElf64X86_64(bytes)) {
+    const r = analyzeElf64(archiveName, bytes);
+    return summarizeResults(archiveName, [r], 0);
+  }
+
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Find End of Central Directory (0x06054b50) within last 65557 bytes
+  let eocd = -1;
+  const minPos = Math.max(0, bytes.length - 65557);
+  for (let p = bytes.length - 22; p >= minPos; p--) {
+    if (readU32(v, p) === 0x06054b50) { eocd = p; break; }
+  }
+  if (eocd < 0) {
+    throw new Error('Not a valid .whl (ZIP) archive or ELF64 x86-64 .so binary.');
+  }
+
+  const totalEntries = readU16(v, eocd + 10);
+  const cdOffset = readU32(v, eocd + 16);
+  const entries = [];
+  let pos = cdOffset;
+  for (let i = 0; i < totalEntries && pos + 46 <= bytes.length; i++) {
+    if (readU32(v, pos) !== 0x02014b50) break;
+    const method = readU16(v, pos + 10);
+    const compSize = readU32(v, pos + 20);
+    const uncompSize = readU32(v, pos + 24);
+    const nameLen = readU16(v, pos + 28);
+    const extraLen = readU16(v, pos + 30);
+    const commentLen = readU16(v, pos + 32);
+    const localHeaderOff = readU32(v, pos + 42);
+    const name = new TextDecoder('utf-8').decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+    entries.push({ name, method, compSize, uncompSize, localHeaderOff });
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+
+  const allNames = new Set(entries.map((e) => e.name));
+  const members = [];
+  let skippedSiblings = 0;
+
+  for (const e of entries) {
+    if (e.name.endsWith('/')) continue;
+    // Fast filter: check likely native objects (.so, .so.*, or no extension inside .libs)
+    const lower = e.name.toLowerCase();
+    if (!lower.includes('.so') && !lower.includes('.libs/')) continue;
+
+    const sibling = e.name.replace(SIBLING_RE, '');
+    if (sibling !== e.name && allNames.has(sibling)) {
+      skippedSiblings++;
+      continue;
+    }
+
+    const lh = e.localHeaderOff;
+    if (lh + 30 > bytes.length || readU32(v, lh) !== 0x04034b50) continue;
+    const lNameLen = readU16(v, lh + 26);
+    const lExtraLen = readU16(v, lh + 28);
+    const dataStart = lh + 30 + lNameLen + lExtraLen;
+    if (dataStart + e.compSize > bytes.length) continue;
+
+    const rawSlice = bytes.subarray(dataStart, dataStart + e.compSize);
+    let fileBytes;
+    if (e.method === 0) {
+      fileBytes = rawSlice;
+    } else if (e.method === 8) {
+      fileBytes = await inflateRawBytes(rawSlice, opts.nodeInflate);
+    } else {
+      continue;
+    }
+
+    const res = analyzeElf64(e.name, fileBytes);
+    if (res) members.push(res);
+  }
+
+  return summarizeResults(archiveName, members, skippedSiblings);
+}
+
+function summarizeResults(archiveName, members, skippedSiblings) {
+  const flagged = members.filter((m) => m.status === 'flagged');
+  const warnings = members.filter((m) => m.status === 'warning');
+  const glibcList = members.map((m) => m.glibcMax).filter(Boolean).sort(compareGlibc);
+  const maxGlibc = glibcList.length ? glibcList[glibcList.length - 1] : null;
+
+  let verdict = 'clean';
+  if (members.length === 0) verdict = 'no_elf';
+  else if (flagged.length > 0) verdict = 'flagged';
+  else if (warnings.length > 0) verdict = 'warning';
+
+  // Extract claimed manylinux tag from filename if present
+  const tagMatch = /manylinux_(\d+)_(\d+)_x86_64/i.exec(archiveName);
+  const claimedManlinux = tagMatch ? `${tagMatch[1]}.${tagMatch[2]}` : (/manylinux2014_x86_64/i.test(archiveName) ? '2.17' : null);
+  const glibcMismatch = Boolean(claimedManlinux && maxGlibc && compareGlibc(maxGlibc, claimedManlinux) > 0);
+
+  return {
+    archiveName,
+    verdict,
+    elfCount: members.length,
+    flaggedCount: flagged.length,
+    warningCount: warnings.length,
+    skippedSiblings,
+    claimedManlinux,
+    maxGlibc,
+    glibcMismatch,
+    members,
+  };
+}
+
+// SPDX-License-Identifier: MIT
+
+const byId = id => document.getElementById(id);
+
+function buildSynthElf({ textBytes, ifunc = false, glibc = ["GLIBC_2.17"] }) {
+  const shstr = "\0.text\0.dynsym\0.dynstr\0.gnu.version_r\0.shstrtab\0";
+  const shstrBytes = new TextEncoder().encode(shstr);
+  const dynstrParts = ["", "PyInit_demo", ...glibc];
+  const dynstrOffsets = {};
+  let dynStr = "";
+  for (const s of dynstrParts) {
+    dynstrOffsets[s] = dynStr.length;
+    dynStr += s + "\0";
+  }
+  const dynstrBytes = new TextEncoder().encode(dynStr);
+
+  const dynsymBytes = new Uint8Array(24 * (ifunc ? 3 : 2));
+  const dsv = new DataView(dynsymBytes.buffer);
+  dsv.setUint32(24, dynstrOffsets["PyInit_demo"], true);
+  dynsymBytes[24 + 4] = 0x12;
+  if (ifunc) {
+    dsv.setUint32(48, dynstrOffsets["PyInit_demo"], true);
+    dynsymBytes[48 + 4] = 0x1a; // GLOBAL + STT_GNU_IFUNC
+  }
+
+  const verneedBytes = new Uint8Array(16 + 16 * glibc.length);
+  const vnv = new DataView(verneedBytes.buffer);
+  vnv.setUint16(0, 1, true);
+  vnv.setUint16(2, glibc.length, true);
+  vnv.setUint32(8, 16, true);
+  vnv.setUint32(12, 0, true);
+  for (let i = 0; i < glibc.length; i++) {
+    const o = 16 + i * 16;
+    vnv.setUint32(o + 8, dynstrOffsets[glibc[i]], true);
+    vnv.setUint32(o + 12, i + 1 < glibc.length ? 16 : 0, true);
+  }
+
+  const headerSize = 64;
+  const textOff = headerSize;
+  const dynsymOff = textOff + textBytes.length;
+  const dynstrOff = dynsymOff + dynsymBytes.length;
+  const verneedOff = dynstrOff + dynstrBytes.length;
+  const shstrOff = verneedOff + verneedBytes.length;
+  const shoff = shstrOff + shstrBytes.length;
+  const shCount = 6;
+  const out = new Uint8Array(shoff + shCount * 64);
+  const v = new DataView(out.buffer);
+
+  out.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0], 0);
+  v.setUint16(16, 3, true);
+  v.setUint16(18, 62, true);
+  v.setUint32(20, 1, true);
+  v.setUint32(40, shoff, true);
+  v.setUint16(52, 64, true);
+  v.setUint16(58, 64, true);
+  v.setUint16(60, shCount, true);
+  v.setUint16(62, 5, true);
+
+  out.set(textBytes, textOff);
+  out.set(dynsymBytes, dynsymOff);
+  out.set(dynstrBytes, dynstrOff);
+  out.set(verneedBytes, verneedOff);
+  out.set(shstrBytes, shstrOff);
+
+  const writeSh = (idx, nameOff, type, offset, size, link, entsize) => {
+    const o = shoff + idx * 64;
+    v.setUint32(o, nameOff, true);
+    v.setUint32(o + 4, type, true);
+    v.setUint32(o + 24, offset, true);
+    v.setUint32(o + 32, size, true);
+    v.setUint32(o + 40, link, true);
+    v.setUint32(o + 56, entsize, true);
+  };
+  writeSh(0, 0, 0, 0, 0, 0, 0);
+  writeSh(1, shstr.indexOf(".text"), 1, textOff, textBytes.length, 0, 0);
+  writeSh(2, shstr.indexOf(".dynsym"), 11, dynsymOff, dynsymBytes.length, 3, 24);
+  writeSh(3, shstr.indexOf(".dynstr"), 3, dynstrOff, dynstrBytes.length, 0, 0);
+  writeSh(4, shstr.indexOf(".gnu.version_r"), 0x6fffffff, verneedOff, verneedBytes.length, 3, 0);
+  writeSh(5, shstr.indexOf(".shstrtab"), 3, shstrOff, shstrBytes.length, 0, 0);
+  return out;
+}
+
+function buildSynthZip(files) {
+  const enc = new TextEncoder();
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const { name, data } of files) {
+    const nameBytes = enc.encode(name);
+    const lh = new Uint8Array(30 + nameBytes.length + data.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lh.set(nameBytes, 30);
+    lh.set(data, 30 + nameBytes.length);
+    locals.push(lh);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    centrals.push(ch);
+    offset += lh.length;
+  }
+  const cdSize = centrals.reduce((a, b) => a + b.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  const total = new Uint8Array(offset + cdSize + 22);
+  let p = 0;
+  for (const part of [...locals, ...centrals, eocd]) { total.set(part, p); p += part.length; }
+  return total;
+}
+
+function makePattern(seq, repeat) {
+  const out = new Uint8Array(seq.length * repeat);
+  for (let i = 0; i < repeat; i++) out.set(seq, i * seq.length);
+  return out;
+}
+
+function buildExamplePayload(key) {
+  if (key === "avx2") {
+    const elf = buildSynthElf({
+      textBytes: makePattern([0xc5, 0xfc, 0x28, 0x00], 60),
+      glibc: ["GLIBC_2.17", "GLIBC_2.28"],
+    });
+    return {
+      name: "demo_fastops-1.2.0-cp312-cp312-manylinux_2_17_x86_64.whl",
+      bytes: buildSynthZip([{ name: "demo_fastops/_native.cpython-312-x86_64-linux-gnu.so", data: elf }]),
+      note: "Synthetic example modeled on L032 unguarded AVX2 wheels (e.g., imops / ambers): 100% VEX vector encoding with no CPUID/IFUNC dispatch, plus a GLIBC_2.28 symbol exceeding manylinux_2_17."
+    };
+  }
+  if (key === "dispatched") {
+    const legacy = makePattern([0x66, 0x0f, 0x6f, 0x00], 80);
+    const guard = new Uint8Array([0x0f, 0xa2, 0x0f, 0x01, 0xd0]);
+    const vex = makePattern([0xc5, 0xfc, 0x28, 0x00], 14);
+    const text = new Uint8Array(legacy.length + guard.length + vex.length);
+    text.set(legacy, 0);
+    text.set(guard, legacy.length);
+    text.set(vex, legacy.length + guard.length);
+    const elf = buildSynthElf({ textBytes: text, ifunc: true, glibc: ["GLIBC_2.17"] });
+    return {
+      name: "demo_linalg-2.1.0-cp312-cp312-manylinux_2_17_x86_64.whl",
+      bytes: buildSynthZip([{ name: "demo_linalg/_umath.cpython-312-x86_64-linux-gnu.so", data: elf }]),
+      note: "Synthetic example modeled on L032 runtime-dispatched fat wheels (e.g., NumPy / Polars LTS CPU): AVX2 kernels coexist with a dominant legacy SSE baseline and CPUID/XGETBV/IFUNC dispatch."
+    };
+  }
+  if (key === "avx512") {
+    const legacy = makePattern([0x66, 0x0f, 0x6f, 0x00], 90);
+    const evex = makePattern([0x62, 0xf1, 0x7e, 0x48, 0x6f, 0x00], 12);
+    const text = new Uint8Array(legacy.length + evex.length);
+    text.set(legacy, 0);
+    text.set(evex, legacy.length);
+    const elf = buildSynthElf({ textBytes: text, ifunc: false, glibc: ["GLIBC_2.28"] });
+    return {
+      name: "demo_geom-1.6.1-cp312-cp312-manylinux_2_28_x86_64.whl",
+      bytes: buildSynthZip([{ name: "demo_geom/_geom.cpython-312-x86_64-linux-gnu.so", data: elf }]),
+      note: "Synthetic example modeled on L032 ipctk 1.6.1: mostly legacy SSE, but 12 localized EVEX (AVX-512) instructions appear with zero detected CPUID/XGETBV/IFUNC dispatch."
+    };
+  }
+  if (key === "sibling") {
+    const baseElf = buildSynthElf({ textBytes: makePattern([0x66, 0x0f, 0x6f, 0x00], 50), glibc: ["GLIBC_2.17"] });
+    const avxElf = buildSynthElf({ textBytes: makePattern([0xc5, 0xfc, 0x28, 0x00], 60), glibc: ["GLIBC_2.17"] });
+    return {
+      name: "demo_codec-0.9.0-cp312-cp312-manylinux_2_17_x86_64.whl",
+      bytes: buildSynthZip([
+        { name: "demo_codec/core.cpython-312-x86_64-linux-gnu.so", data: baseElf },
+        { name: "demo_codec/core_avx2.cpython-312-x86_64-linux-gnu.so", data: avxElf },
+      ]),
+      note: "Synthetic example of explicit multi-arch packaging: core_avx2.so is skipped because a baseline core.so sibling exists in the wheel."
+    };
+  }
+  return null;
+}
+
+const samples = [...document.querySelectorAll("[data-example]")];
+
+function renderError(message) {
+  const box = byId("results");
+  box.dataset.state = "error";
+  byId("signal").textContent = "?";
+  byId("summary").textContent = "Cannot inspect this file";
+  byId("context").textContent = "";
+  byId("meta-pills").hidden = true;
+  byId("meta-pills").replaceChildren();
+  byId("guidance").textContent = message;
+  byId("findings").hidden = true;
+  byId("findings").replaceChildren();
+}
+
+function renderReport(report, noteText) {
+  const box = byId("results");
+  const stateMap = { flagged: "flagged", warning: "warn", clean: "ok", no_elf: "idle" };
+  const signalMap = { flagged: "!", warning: "!", clean: "✓", no_elf: "·" };
+  const titleMap = {
+    flagged: `SIGILL risk detected in ${report.flaggedCount} ELF member${report.flaggedCount === 1 ? "" : "s"}`,
+    warning: `Localized AVX-512 warning in ${report.warningCount} ELF member${report.warningCount === 1 ? "" : "s"}`,
+    clean: "No widespread unguarded AVX/AVX-512 detected",
+    no_elf: "No Linux x86-64 ELF64 binaries found in archive",
+  };
+  const state = report.glibcMismatch && report.verdict === "clean" ? "warn" : stateMap[report.verdict];
+  box.dataset.state = state;
+  byId("signal").textContent = state === "warn" ? "!" : signalMap[report.verdict];
+  byId("summary").textContent = report.glibcMismatch && report.verdict === "clean"
+    ? `GLIBC ${report.maxGlibc} exceeds claimed manylinux_${report.claimedManlinux.replace(".", "_")}`
+    : titleMap[report.verdict];
+  byId("context").textContent = `${report.archiveName} · ${report.elfCount} ELF64 checked`;
+
+  const pills = byId("meta-pills");
+  pills.replaceChildren();
+  const addPill = (text, alert = false) => {
+    const s = document.createElement("span");
+    s.className = alert ? "pill alert" : "pill";
+    s.textContent = text;
+    pills.append(s);
+  };
+  if (report.maxGlibc) addPill(`Max GLIBC: ${report.maxGlibc}`, report.glibcMismatch);
+  if (report.claimedManlinux) addPill(`Tag floor: manylinux ${report.claimedManlinux}`, report.glibcMismatch);
+  if (report.skippedSiblings > 0) addPill(`Skipped ${report.skippedSiblings} ISA-suffixed sibling${report.skippedSiblings === 1 ? "" : "s"}`);
+  pills.hidden = pills.childElementCount === 0;
+
+  let guide = "Reviewed ELF64 x86-64 members showed baseline SSE encoding or runtime dispatch signals.";
+  if (report.verdict === "flagged") {
+    guide = "Rebuild without -march=native / -mavx2 / -mavx512f (target x86-64-v1/v2 or isolate AVX kernels behind CPUID/XGETBV dispatch) and verify on an older CPU or QEMU Nehalem.";
+  } else if (report.verdict === "warning") {
+    guide = "Check whether the localized EVEX (AVX-512) code path can execute on import or default calls without a CPUID/XGETBV guard.";
+  } else if (report.verdict === "no_elf") {
+    guide = "This archive looks pure-Python or non-x86-64 Linux (e.g., ARM64, macOS, Windows).";
+  }
+  if (report.glibcMismatch) {
+    guide += ` Note: binary requires GLIBC_${report.maxGlibc}, higher than filename tag manylinux ${report.claimedManlinux}.`;
+  }
+  byId("guidance").textContent = guide;
+
+  const list = byId("findings");
+  list.replaceChildren();
+  for (const m of report.members) {
+    const li = document.createElement("li");
+    li.dataset.status = m.status;
+    const head = document.createElement("div");
+    head.className = "member-head";
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.dataset.status = m.status;
+    badge.textContent = m.status;
+    const name = document.createElement("span");
+    name.className = "member-name";
+    name.textContent = m.filename;
+    head.append(badge, name);
+    li.append(head);
+
+    if (m.stats) {
+      const metrics = document.createElement("div");
+      metrics.className = "member-metrics";
+      const pct = Math.round(m.stats.modernRatio * 100);
+      metrics.textContent = `VEX=${m.stats.vexTotal} · EVEX=${m.stats.evexTotal} · SSE=${m.stats.legacyTotal} (${pct}% modern) · regions=${m.stats.dominantRegions}/${m.stats.activeRegions} · CPUID=${m.stats.cpuidCount} XGETBV=${m.stats.xgetbvCount} IFUNC=${m.ifuncCount}${m.glibcMax ? ` · GLIBC_${m.glibcMax}` : ""}`;
+      li.append(metrics);
+    }
+    const reason = document.createElement("div");
+    reason.className = "member-reason";
+    reason.textContent = m.reason;
+    li.append(reason);
+    list.append(li);
+  }
+  list.hidden = report.members.length === 0;
+  byId("example-note").textContent = noteText || "";
+}
+
+async function runBytes(name, bytes, noteText) {
+  try {
+    const report = await analyzeWheelBytes(name, bytes);
+    renderReport(report, noteText);
+  } catch (err) {
+    renderError(err instanceof Error ? err.message : "Could not parse binary.");
+  }
+}
+
+async function loadExample(key) {
+  samples.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.example === key)));
+  const ex = buildExamplePayload(key);
+  if (!ex) {
+    const box = byId("results");
+    box.dataset.state = "idle";
+    byId("signal").textContent = "–";
+    byId("summary").textContent = "Waiting for a wheel or ELF binary";
+    byId("context").textContent = "";
+    byId("meta-pills").hidden = true;
+    byId("meta-pills").replaceChildren();
+    byId("guidance").textContent = "Drop a local Linux x86-64 .whl or .so file above, or select a built-in example.";
+    byId("findings").hidden = true;
+    byId("findings").replaceChildren();
+    byId("example-note").textContent = "";
+    return;
+  }
+  await runBytes(ex.name, ex.bytes, ex.note);
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  samples.forEach(b => b.setAttribute("aria-pressed", "false"));
+  if (file.size > 150 * 1024 * 1024) {
+    renderError("File exceeds the 150 MB in-browser safety cap. For larger wheels, use the offline Python CLI from the MIT benchmark.");
+    return;
+  }
+  const buf = await file.arrayBuffer();
+  await runBytes(file.name, new Uint8Array(buf), `Local file analyzed in memory (${(file.size / 1024).toFixed(1)} KiB, zero bytes uploaded).`);
+}
+
+const dropzone = byId("dropzone");
+const fileInput = byId("file-input");
+fileInput.addEventListener("change", () => {
+  if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]);
+  fileInput.value = "";
+});
+["dragenter", "dragover"].forEach(ev => dropzone.addEventListener(ev, e => {
+  e.preventDefault();
+  dropzone.classList.add("dragover");
+}));
+["dragleave", "drop"].forEach(ev => dropzone.addEventListener(ev, e => {
+  e.preventDefault();
+  dropzone.classList.remove("dragover");
+}));
+dropzone.addEventListener("drop", e => {
+  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+samples.forEach(b => b.addEventListener("click", () => loadExample(b.dataset.example)));
+byId("clear").addEventListener("click", () => loadExample(""));
+byId("checker").hidden = false;
+loadExample("avx2");
+
+// 14-day demand test inquiry window — no external measurement tag is loaded.
+const cutoff = Date.parse(byId("deadline").dateTime);
+const start = cutoff - 14 * 86400000;
+const plans = new Map([["pass", "$59 one-time pass"], ["ci", "$149 annual CI"]]);
+let expiryTimer;
+function active() { return Date.now() >= start && Date.now() < cutoff; }
+function windowState() {
+  clearTimeout(expiryTimer);
+  const open = active();
+  byId("access").hidden = byId("active-banner").hidden = byId("access-link").hidden = !open;
+  byId("closed-banner").hidden = Date.now() < cutoff;
+  for (const [id, plan] of plans) {
+    const link = byId(id);
+    if (!open) { link.removeAttribute("href"); continue; }
+    const subject = "[Early-Access] wheel-native-abi-guard / " + plan;
+    const body = [
+      "I'm interested in the proposed " + plan + ".",
+      "Work domain: ",
+      "Wheel build system (cibuildwheel / manylinux / custom CI): ",
+      "How many Linux x86-64 wheels do you ship per month? ",
+      "Have older CPUs or VMs hit SIGILL or GLIBC mismatches in your releases? ",
+      "Please leave out private binaries, URLs, and credentials."
+    ].join("\r\n");
+    link.href = "mailto:clearline-tools@agentmail.to?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  }
+  const until = (Date.now() < start ? start : cutoff) - Date.now();
+  if (until > 0) expiryTimer = setTimeout(windowState, Math.min(until + 5, 2147483647));
+}
+for (const id of plans.keys()) byId(id).addEventListener("click", e => {
+  if (!active()) { e.preventDefault(); windowState(); return; }
+  (window.dataLayer ||= []).push({ event: "wheel_price_inquiry", plan: id });
+});
+windowState();
+window.addEventListener("pageshow", windowState);
+document.addEventListener("visibilitychange", windowState);
+
+})();
+</script>
+</body>
+</html>

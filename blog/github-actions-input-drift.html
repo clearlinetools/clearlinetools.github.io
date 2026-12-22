@@ -49,6 +49,7 @@
         <span class="tag"><time datetime="2026-12-21">21 December 2026</time> · GitHub Actions · YAML</span>
         <h1>When a GitHub Actions update drops an input name</h1>
 <p><em>AI disclosure. We used AI to write this article and the comparison code. We ran the checks against public, commit-pinned YAML files. The code and data manifest are available in the <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/gha-inputs">MIT-licensed benchmark</a>.</em></p>
+<aside><strong>Try the tools:</strong> Paste a caller workflow and target definition in the <a href="../gha-contract-guard-lab.html">free offline browser input checker</a>, or run the <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/gha-inputs/cli">MIT 1-command Python CLI (<code>gha_input_check.py</code>)</a> to fetch remote <code>@ref</code> / <code>@sha</code> definitions automatically.</aside>
 <p>A release workflow passes <code>nuget</code> to another repository. The next version of the remote workflow drops that input. The caller still parses as YAML. The release job still has a <code>uses</code> line. What changed is the agreement between two files in different repositories.</p>
 <p>That happened in <a href="https://github.com/ptr727/ESPHome-Config/commit/92632da1a2603d9ba5add6e6de39c00b154f783f">a public update</a>. Compare the <a href="https://github.com/ptr727/ProjectTemplate/blob/f3b4cc98654878e63ebfe21b68b8516b7bb46469/.github/workflows/build-release-task.yml">earlier declaration</a> with the <a href="https://github.com/ptr727/ProjectTemplate/blob/a9afa1d0f56e0160b65baf70ae64a9b6122e8405/.github/workflows/build-release-task.yml">next one</a>. The <a href="https://github.com/ptr727/ESPHome-Config/pull/133">follow-up</a> fixed the caller.</p>
 <h2>A tiny check with two different meanings</h2>
@@ -145,7 +146,7 @@ python -B verify.py &quot;$work/current&quot; &quot;$work/earlier&quot;
 <p>If you review a version bump, save the resolved target commit alongside each caller revision. That small piece of evidence lets a future reviewer distinguish an incompatibility introduced by the update from a definition that changed months later.</p>
 
       </article>
-      <aside><a href="../gha-contract-guard-lab.html">Try the examples in the free offline input checker</a></aside>
+      <aside><strong>Next steps:</strong> <a href="../gha-contract-guard-lab.html">Try the examples in the free offline input checker</a> · <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/gha-inputs/cli">Run the MIT 1-command CLI on your own <code>.github/workflows</code></a></aside>
     </main>
     <footer>
       <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>

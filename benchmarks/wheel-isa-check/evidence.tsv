@@ -1,0 +1,71 @@
+file	method	flagged_members	first_member	first_reason
+ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl	elfx	1	ambers/_ambers.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI,BMI2,F16C
+ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl	objdump	1	ambers/_ambers.cpython-312-x86_64-linux-gnu.so	21769/22423
+ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl	prototype	1	ambers/_ambers.cpython-312-x86_64-linux-gnu.so	widespread vector encoding 0x8dced
+ambers-0.4.6-cp312-cp312-manylinux_2_34_x86_64.whl	elfx	1	ambers/_ambers.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI,BMI2,F16C
+ambers-0.4.6-cp312-cp312-manylinux_2_34_x86_64.whl	objdump	1	ambers/_ambers.cpython-312-x86_64-linux-gnu.so	22504/23167
+ambers-0.4.6-cp312-cp312-manylinux_2_34_x86_64.whl	prototype	1	ambers/_ambers.cpython-312-x86_64-linux-gnu.so	widespread vector encoding 0x8e143
+ambers-0.4.6-cp313-cp313-manylinux_2_34_x86_64.whl	elfx	1	ambers/_ambers.cpython-313-x86_64-linux-gnu.so	AVX,AVX2,BMI,BMI2,F16C
+ambers-0.4.6-cp313-cp313-manylinux_2_34_x86_64.whl	objdump	1	ambers/_ambers.cpython-313-x86_64-linux-gnu.so	24494/25148
+ambers-0.4.6-cp313-cp313-manylinux_2_34_x86_64.whl	prototype	1	ambers/_ambers.cpython-313-x86_64-linux-gnu.so	widespread vector encoding 0x8c75d
+faiss_cpu-1.13.2-cp310-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	6	faiss/_swigfaiss.abi3.so	BMI
+imagededup-0.3.3.post1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	elfx	1	brute_force_cython_ext.cpython-311-x86_64-linux-gnu.so	AVX,AVX2
+imagededup-0.3.3.post1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	objdump	1	brute_force_cython_ext.cpython-311-x86_64-linux-gnu.so	53/53
+imagededup-0.3.3.post1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	prototype	1	brute_force_cython_ext.cpython-311-x86_64-linux-gnu.so	widespread vector encoding 0x4d97
+imagededup-0.3.3.post2-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl	elfx	1	brute_force_cython_ext.cpython-311-x86_64-linux-gnu.so	AVX,AVX2
+imagededup-0.3.3.post2-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl	objdump	1	brute_force_cython_ext.cpython-311-x86_64-linux-gnu.so	80/80
+imagededup-0.3.3.post2-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl	prototype	1	brute_force_cython_ext.cpython-311-x86_64-linux-gnu.so	widespread vector encoding 0x4ea7
+imagededup-0.3.3.post2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl	elfx	1	brute_force_cython_ext.cpython-312-x86_64-linux-gnu.so	AVX,AVX2
+imagededup-0.3.3.post2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl	objdump	1	brute_force_cython_ext.cpython-312-x86_64-linux-gnu.so	59/59
+imagededup-0.3.3.post2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl	prototype	1	brute_force_cython_ext.cpython-312-x86_64-linux-gnu.so	widespread vector encoding 0x4ed9
+imops-0.11.0-cp312-cp312-manylinux_2_28_x86_64.whl	elfx	20	imops/src/_argmax.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,BMI2
+imops-0.11.0-cp312-cp312-manylinux_2_28_x86_64.whl	objdump	20	imops/src/_argmax.cpython-312-x86_64-linux-gnu.so	1036/1036
+imops-0.11.0-cp312-cp312-manylinux_2_28_x86_64.whl	prototype	20	imops/src/_argmax.cpython-312-x86_64-linux-gnu.so	widespread vector encoding 0x82d6
+imops-0.12.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	20	imops/cpp/cpp_modules.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI,BMI2
+imops-0.12.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	20	imops/cpp/cpp_modules.cpython-312-x86_64-linux-gnu.so	1218/1218
+imops-0.12.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	prototype	20	imops/cpp/cpp_modules.cpython-312-x86_64-linux-gnu.so	widespread vector encoding 0x9049
+imops-0.12.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	20	imops/cpp/cpp_modules.cpython-314-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI,BMI2
+imops-0.12.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	20	imops/cpp/cpp_modules.cpython-314-x86_64-linux-gnu.so	1218/1218
+imops-0.12.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	prototype	20	imops/cpp/cpp_modules.cpython-314-x86_64-linux-gnu.so	widespread vector encoding 0x9089
+ipctk-1.6.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	1	ipctk.cpython-311-x86_64-linux-gnu.so	AVX,AVX2,BMI,BMI2
+ipctk-1.6.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	1	ipctk.cpython-311-x86_64-linux-gnu.so	121308/156424
+ipctk-1.6.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	1	ipctk.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI,BMI2
+ipctk-1.6.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	1	ipctk.cpython-312-x86_64-linux-gnu.so	122776/157464
+ipctk-1.6.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	1	ipctk.cpython-314-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI,BMI2
+ipctk-1.6.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	1	ipctk.cpython-314-x86_64-linux-gnu.so	123624/158331
+lancedb-0.29.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	elfx	1	lancedb/_lancedb.abi3.so	ADX,AVX,AVX2,AVX512,BMI,BMI2,F16C
+lancedb-0.29.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	objdump	1	lancedb/_lancedb.abi3.so	1806888/1853946
+lancedb-0.29.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	prototype	1	lancedb/_lancedb.abi3.so	widespread vector encoding 0x14911bc
+lancedb-0.30.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	elfx	1	lancedb/_lancedb.abi3.so	ADX,AVX,AVX2,AVX512,BMI,BMI2,F16C
+lancedb-0.30.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	objdump	1	lancedb/_lancedb.abi3.so	1684668/1745218
+lancedb-0.30.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	prototype	1	lancedb/_lancedb.abi3.so	widespread vector encoding 0x13de66d
+numpy-2.3.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	5	numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI2,F16C
+numpy-2.3.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	1	numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so	446697/568580
+numpy-2.3.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	prototype	1	numpy/_core/_simd.cpython-312-x86_64-linux-gnu.so	widespread vector encoding 0xd536b
+opencv_python_headless-4.12.0.88-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	elfx	12	cv2/cv2.abi3.so	AVX,AVX2,AVX512,BMI,BMI2,F16C
+polars_bio-0.37.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	elfx	1	polars_bio/polars_bio.abi3.so	ADX,AVX,AVX2,AVX512,BMI,BMI2,F16C
+polars_bio-0.37.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	objdump	1	polars_bio/polars_bio.abi3.so	2604536/2691253
+polars_bio-0.37.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	prototype	1	polars_bio/polars_bio.abi3.so	widespread vector encoding 0x3189c6c
+polars_bio-0.38.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	elfx	1	polars_bio/polars_bio.abi3.so	ADX,AVX,AVX2,AVX512,BMI,BMI2,F16C
+polars_bio-0.38.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	objdump	1	polars_bio/polars_bio.abi3.so	2422335/2508645
+polars_bio-0.38.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	prototype	1	polars_bio/polars_bio.abi3.so	widespread vector encoding 0x1c75588
+polars_lts_cpu-1.33.1-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	elfx	1	polars/polars.abi3.so	ADX,AVX,AVX2,AVX512,BMI,BMI2
+pyarrow-20.0.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	elfx	4	pyarrow/libarrow.so.2000	ADX,AVX,AVX2,AVX512,BMI,BMI2
+pybase64-1.5.3-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl	elfx	1	pybase64/_pybase64.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,AVX512
+pylibsparseir-0.9.0-cp314-cp314-manylinux_2_28_x86_64.whl	elfx	1	pylibsparseir/libsparse_ir_capi.so	AVX,AVX2,AVX512,BMI,BMI2
+pylibsparseir-0.9.0-cp314-cp314-manylinux_2_28_x86_64.whl	objdump	1	pylibsparseir/libsparse_ir_capi.so	236803/240360
+pylibsparseir-0.9.0-cp314-cp314-manylinux_2_28_x86_64.whl	prototype	1	pylibsparseir/libsparse_ir_capi.so	widespread vector encoding 0x6bd51
+pywhispercpp-1.4.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	2	libggml-cpu.so	AVX,AVX2,BMI2,F16C
+pywhispercpp-1.4.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	2	libggml-cpu.so	24659/24659
+pywhispercpp-1.4.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	prototype	2	libggml-cpu.so	widespread vector encoding 0xd665
+pywhispercpp-1.5.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	4	libggml-cpu.so	AVX,AVX2,BMI2,F16C
+pywhispercpp-1.5.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	4	libggml-cpu.so	30801/30801
+pywhispercpp-1.5.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	prototype	4	libggml-cpu.so	widespread vector encoding 0x12aa5
+pywhispercpp-1.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	4	libggml-cpu.so	AVX,AVX2,BMI2,F16C
+pywhispercpp-1.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	objdump	4	libggml-cpu.so	30980/30980
+pywhispercpp-1.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	prototype	4	libggml-cpu.so	widespread vector encoding 0x12ae5
+rapidfuzz-3.14.3-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	elfx	3	rapidfuzz/fuzz_cpp_avx2.cpython-312-x86_64-linux-gnu.so	AVX,AVX2
+scipy-1.16.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl	elfx	5	scipy.libs/libgfortran-040039e1-0352e75f.so.5.0.0	AVX,AVX2,AVX512
+simsimd-6.5.16-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl	elfx	1	simsimd.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI,BMI2,F16C
+stringzilla-5.3.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl	elfx	1	stringzilla.cpython-312-x86_64-linux-gnu.so	AVX,AVX2,AVX512,BMI,BMI2
+stringzilla-5.3.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl	objdump	1	stringzilla.cpython-312-x86_64-linux-gnu.so	24298/28544
