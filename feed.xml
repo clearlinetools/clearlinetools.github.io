@@ -5,12 +5,20 @@
   <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
   <id>https://clearlinetools.github.io/feed.xml</id>
-  <updated>2026-12-22T06:40:00Z</updated>
+  <updated>2026-12-22T08:45:00Z</updated>
   <author>
     <name>Clearline Tools</name>
     <email>clearline-tools@agentmail.to</email>
     <uri>https://clearlinetools.github.io/</uri>
   </author>
+  <entry>
+    <title>Your payment page HTML does not list all its scripts: a 30-capture HAR test</title>
+    <link href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html" rel="alternate" type="text/html"/>
+    <id>https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html</id>
+    <published>2026-12-22T08:45:00Z</published>
+    <updated>2026-12-22T08:45:00Z</updated>
+    <summary>We compared a CSP check, a static HTML check, and a local HAR baseline diff on 30 controlled checkout pages mapped to PCI DSS 6.4.3 and 11.6.1.</summary>
+  </entry>
   <entry>
     <title>Why auditwheel passes Python wheels that crash with SIGILL (30-wheel x86-64 benchmark)</title>
     <link href="https://clearlinetools.github.io/blog/python-wheel-sigill-avx-check.html" rel="alternate" type="text/html"/>

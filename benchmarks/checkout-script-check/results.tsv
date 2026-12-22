@@ -1,0 +1,31 @@
+id	label	category	csp_only	static_html	prototype	proto_reasons
+F01	FAIL	dynamic_gtm_script	0	0	1	unauthorized_dynamic_script:/thirdparty/unapproved-pixel.js
+F02	FAIL	dynamic_chat_widget	0	0	1	unauthorized_dynamic_script:/thirdparty/support-chat-widget.js
+F03	FAIL	dynamic_abtest_script	0	0	1	unauthorized_dynamic_script:/thirdparty/ab-experiment.js
+F04	FAIL	dynamic_campaign_tracker	0	0	1	unauthorized_dynamic_script:/thirdparty/campaign-tracker.js
+F05	FAIL	dynamic_inline_loader	0	0	1	unauthorized_dynamic_script:/thirdparty/unapproved-pixel.js
+F06	FAIL	dynamic_multi_loader	0	0	1	unauthorized_dynamic_script:/thirdparty/unapproved-pixel.js,unauthorized_dynamic_script:/thirdparty/support-chat-widget.js
+F07	FAIL	script_body_tampered	0	1	1	script_tampered_11_6_1:/app/checkout-ui.js
+F08	FAIL	cdn_script_tampered	0	1	1	script_tampered_11_6_1:/thirdparty/cdn-helper.js
+F09	FAIL	inline_script_tampered	0	0	1	inline_script_changed_11_6_1
+F10	FAIL	header_hsts_removed_11_6_1	0	0	1	header_removed_11_6_1:strict-transport-security
+F11	FAIL	header_xfo_removed_11_6_1	0	0	1	header_removed_11_6_1:x-frame-options
+F12	FAIL	header_csp_weakened_11_6_1	1	0	1	csp_unsafe_inline,header_changed_11_6_1:content-security-policy
+F13	FAIL	header_nosniff_removed_11_6_1	0	0	1	header_removed_11_6_1:x-content-type-options
+F14	FAIL	header_csp_removed_11_6_1	1	0	1	missing_csp,header_removed_11_6_1:content-security-policy
+F15	FAIL	static_unauthorized_script	0	1	1	unauthorized_script:/thirdparty/unapproved-pixel.js
+F16	FAIL	static_unauthorized_chat	0	1	1	unauthorized_script:/thirdparty/support-chat-widget.js
+F17	FAIL	missing_sri_and_no_hash	0	1	1	missing_sri:/thirdparty/cdn-helper.js
+F18	FAIL	weak_csp_unsafe_inline	1	0	1	csp_unsafe_inline
+F19	FAIL	weak_csp_wildcard	1	0	1	csp_wildcard
+F20	FAIL	missing_csp_and_sri	1	1	1	missing_csp,missing_sri:/sdk/braintree-dropin.js
+C01	PASS	clean_stripe	0	0	0	
+C02	PASS	clean_adyen	0	0	0	
+C03	PASS	clean_mercadopago	0	0	0	
+C04	PASS	clean_braintree	0	0	0	
+C05	PASS	clean_paypal	0	0	0	
+C06	PASS	clean_stripe_with_nonce_inline	0	0	0	
+C07	PASS	clean_adyen_with_baseline	0	0	0	
+C08	PASS	clean_authorized_dynamic_loader	0	0	0	
+C09	PASS	clean_csp_with_report_uri	0	0	0	
+C10	PASS	clean_multi_sdk_authorized	0	0	0	

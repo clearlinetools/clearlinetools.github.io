@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>Your payment page HTML does not list all its scripts: a 30-capture HAR test · Clearline Tools</title>
+    <meta name="description" content="We compared a CSP check, a static HTML check and a HAR baseline diff on 30 controlled checkout pages mapped to PCI DSS 6.4.3 and 11.6.1.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Your payment page HTML does not list all its scripts: a 30-capture HAR test">
+    <meta property="og:description" content="We compared a CSP check, a static HTML check and a HAR baseline diff on 30 controlled checkout pages mapped to PCI DSS 6.4.3 and 11.6.1.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.1rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.15rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-22">22 December 2026</time> · PCI DSS 4.0.1 · HAR</span>
+        <h1>Your payment page HTML does not list all its scripts: a 30-capture HAR test</h1>
+        <p><em>AI disclosure: We used AI to write this article and the test code. The numbers come from scripts we ran on synthetic checkout pages. The page generator, comparison script and raw results are in the <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/checkout-script-check">MIT-licensed benchmark</a>.</em></p><aside><strong>Try the offline checker:</strong> Drop a local checkout <code>.har</code> or <code>.html</code> capture into the <a href="../checkout-script-pack-lab.html">free zero-network browser PCI 6.4.3 / 11.6.1 checker</a> (<code>connect-src 'none'</code>), or add the zero-dependency MIT CLI / GitHub Action <a href="https://github.com/clearlinetools/checkout-script-check"><code>clearlinetools/checkout-script-check</code></a> to CI.</aside><p>A checkout page can have three approved script tags and run four scripts. One of the approved scripts is a tag manager, and it adds the fourth after the page loads. The served HTML does not mention it.</p><p>This matters for two requirements in PCI DSS v4.0.1. Requirement 6.4.3 asks you to authorize each script on a payment page, assure its integrity and keep an inventory with a written justification. Requirement 11.6.1 asks for a way to detect unauthorized changes to security-impacting HTTP headers and script contents, as the browser receives them.</p><p>Developers are asking for help with this in public trackers, for example <a href="https://github.com/Saldio-Systems/csp-scout/issues/15">an evidence view for 6.4.3 and 11.6.1</a> and <a href="https://github.com/anzellai/sky/issues/416">SRI plus a script inventory</a>. We wanted to know how much a simple check can see, depending on which file you give it.</p><h2>The test</h2><p>We wrote 30 small checkout pages and served them from a local HTTP server. Headless Chromium loaded each one, and we recorded a HAR 1.2 file through the DevTools protocol, with response headers and script bodies.</p><ul><li>20 pages have a deliberate problem.</li><li>10 are clean controls. One of them loads an approved script at runtime, so &quot;any dynamic script is bad&quot; would fail.</li></ul><p>Three methods then read the same files offline:</p><table><thead><tr><th scope="col">Method</th><th scope="col" style="text-align:right">Problems detected (of 20)</th><th scope="col" style="text-align:right">False alerts (of 10)</th></tr></thead><tbody><tr><td>CSP header check only</td><td style="text-align:right">5</td><td style="text-align:right">0</td></tr><tr><td>Static HTML script check only</td><td style="text-align:right">6</td><td style="text-align:right">0</td></tr><tr><td>HAR + HTML + SHA-384 + baseline diff</td><td style="text-align:right">20</td><td style="text-align:right">0</td></tr></tbody></table><p>The first two rows are our own minimal versions of each method. They are not scores for any named product.</p><h2>What each method saw</h2><table><thead><tr><th scope="col">Problem</th><th scope="col" style="text-align:right">Cases</th><th scope="col" style="text-align:right">CSP only</th><th scope="col" style="text-align:right">HTML only</th><th scope="col" style="text-align:right">HAR + diff</th></tr></thead><tbody><tr><td>Unapproved script added at runtime</td><td style="text-align:right">6</td><td style="text-align:right">0</td><td style="text-align:right">0</td><td style="text-align:right">6</td></tr><tr><td>External script body changed</td><td style="text-align:right">2</td><td style="text-align:right">0</td><td style="text-align:right">2</td><td style="text-align:right">2</td></tr><tr><td>Inline script changed</td><td style="text-align:right">1</td><td style="text-align:right">0</td><td style="text-align:right">0</td><td style="text-align:right">1</td></tr><tr><td>Security header removed or weakened</td><td style="text-align:right">5</td><td style="text-align:right">2</td><td style="text-align:right">0</td><td style="text-align:right">5</td></tr><tr><td>Unapproved script tag in the HTML</td><td style="text-align:right">2</td><td style="text-align:right">0</td><td style="text-align:right">2</td><td style="text-align:right">2</td></tr><tr><td>Missing SRI</td><td style="text-align:right">1</td><td style="text-align:right">0</td><td style="text-align:right">1</td><td style="text-align:right">1</td></tr><tr><td>Weak CSP</td><td style="text-align:right">2</td><td style="text-align:right">2</td><td style="text-align:right">0</td><td style="text-align:right">2</td></tr><tr><td>Missing CSP and SRI</td><td style="text-align:right">1</td><td style="text-align:right">1</td><td style="text-align:right">1</td><td style="text-align:right">1</td></tr></tbody></table><p>Two rows need an explanation.</p><p><strong>Runtime scripts.</strong> The HTML check cannot find a tag that is not there. The CSP check passed these pages because the policy allowed the host. Only the network record had the extra request.</p><p><strong>Changed script bodies.</strong> The HTML check gets credit for both cases, but not because it saw the change. We had also removed the <code>integrity</code> attribute from those tags, and it noticed that. If a script never had SRI and you accepted that, the HTML looks the same before and after the change.</p><h2>The part that does the work</h2><p>A HAR file is JSON. This is the loop from our prototype that builds the inventory:</p><pre tabindex="0"><code class="language-python">for e in har[&quot;log&quot;][&quot;entries&quot;]:
+    mime = e[&quot;response&quot;][&quot;content&quot;].get(&quot;mimeType&quot;, &quot;&quot;).lower()
+    rt = e.get(&quot;_resourceType&quot;, &quot;&quot;)
+    url = e[&quot;request&quot;][&quot;url&quot;]
+    if rt == &quot;script&quot; or &quot;javascript&quot; in mime or urlparse(url).path.endswith(&quot;.js&quot;):
+        body = e[&quot;response&quot;][&quot;content&quot;].get(&quot;text&quot;, &quot;&quot;)
+        runtime_scripts[url] = {
+            &quot;sha384&quot;: sha384_sri(body),
+            &quot;dynamic&quot;: url not in static_map,
+            &quot;sri&quot;: static_map.get(url, &quot;&quot;),
+        }</code></pre><p><code>static_map</code> holds the script tags from the served HTML. A script that is in the HAR but not in that map was added at runtime. Compare the URLs with an allowlist for 6.4.3. Compare the hashes and headers with an approved earlier HAR for 11.6.1.</p><h2>Before you use this on a real page</h2><p>The prototype is short because the test pages are tidy. Real captures need more care:</p><ol><li>1. <strong>A missing body is not an empty script.</strong> Browsers can leave <code>content.text</code> out of a HAR. The loop above would hash an empty string and report a change that never happened.</li><li>2. <strong>Nonces should change.</strong> If your CSP uses a new nonce for each response, a plain header comparison reports drift every time. Replace the nonce before comparing. The prototype does not do this.</li><li>3. <strong>Inline data causes noise.</strong> A script block with a cart ID or token has a new hash on every load. Move the data to a JSON block.</li><li>4. <strong>HAR files are sensitive.</strong> They can contain cookies, tokens and form values. Use a test card and a sanitized export, and do not attach the file to a public issue.</li></ol><h2>What this does not show</h2><p>We wrote both the pages and the checks. A score of 20 out of 20 means the rules fire on known problems. It does not tell you the detection rate on real stores. We did not use real payment captures, because they contain customer and session data that cannot be published.</p><p>A HAR also records one session. It misses scripts that load only for some visitors, regions or times of day. It does not show code run through <code>eval</code> or inline scripts inserted at runtime. Treat a HAR check as evidence for a release or a scheduled review. It complements monitoring of real user sessions and does not replace it. Passing it is not a PCI DSS compliance decision.</p><h2>Try it</h2><p>The <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/checkout-script-check">benchmark folder</a> has the generator, the comparison script and the result for each case. Set the Chromium path in the generator to the one on your machine, then run:</p><pre tabindex="0"><code class="language-sh">work=$(mktemp -d)
+node generate_har_corpus.mjs &quot;$work&quot;
+python3 -B compare_all.py &quot;$work&quot; &quot;$work/results.tsv&quot;</code></pre><p>To check one capture without installing anything, use the <a href="https://clearlinetools.github.io/checkout-script-pack-lab.html">free offline browser checker</a>. It reads the file in your tab and does not upload it. It handles missing bodies and nonces as described above.</p>
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../checkout-script-pack-lab.html">Inspect a local HAR or HTML file in the free offline checker</a> · <a href="https://github.com/clearlinetools/checkout-script-check">Run the zero-dep CLI / GitHub Action</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

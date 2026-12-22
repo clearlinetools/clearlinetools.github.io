@@ -1,0 +1,8 @@
+repo	issue	state	updated_at	title	url
+Saldio-Systems/csp-scout	15	open	2026-12-14	PCI DSS 6.4.3/11.6.1 evidence view for payment pages	https://github.com/Saldio-Systems/csp-scout/issues/15
+anzellai/sky	416	open	2026-12-10	Payment page script integrity: SRI and a script inventory	https://github.com/anzellai/sky/issues/416
+Ks7dev/Project_Senai	174	open	2026-11-18	AB-174 — Restringir os curingas de domínio da CSP do Mercado Pago	https://github.com/Ks7dev/Project_Senai/issues/174
+Ks7dev/Project_Senai	173	closed	2026-11-17	AB-173 — Trocar unsafe-inline da CSP por nonce nas páginas de pagamento	https://github.com/Ks7dev/Project_Senai/issues/173
+Moneris/Moneris-Checkout	9	open	2025-03-11	SRI Implementation	https://github.com/Moneris/Moneris-Checkout/issues/9
+UnitOneAI/SecuritySkills	2504	open	2026-06-14	[REVIEW] pci-dss-review: add payment iframe ownership and CSP evidence gates	https://github.com/UnitOneAI/SecuritySkills/issues/2504
+magento/magento2	39104	open	2026-12-01	Cannot instantiate interface Magento\Csp\Model\Collector\MergerInterface when Magento_Csp is disabled	https://github.com/magento/magento2/issues/39104

@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gcafA6dC+SjA/9AusVQaJp8HVQ2m9tMqjVz7cpAhSUo='; style-src 'sha256-XbzZbmUGsKF8Tfur00QfaEXf4u0vJgxce1ileu3cejM='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCI DSS 6.4.3 &amp; 11.6.1 checkout script checker for HAR files · Clearline Tools</title>
+  <meta name="description" content="Check a payment page HAR or HTML file for unapproved scripts, missing SRI, weak CSP and header or script changes. Runs locally in your browser and exports a script inventory CSV.">
+  <link rel="canonical" href="https://clearlinetools.github.io/checkout-script-pack-lab.html">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath fill='%23b62932' d='M0 0h20v10H0z'/%3E%3Cpath fill='%231d2425' d='M0 13h20v3l-10 8L0 16z'/%3E%3C/svg%3E">
+  <meta property="og:title" content="Check the scripts and headers on your payment page">
+  <meta property="og:description" content="Drop a HAR file or try a synthetic example. The check runs in this tab, even offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://clearlinetools.github.io/checkout-script-pack-lab.html">
+  <style>*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:light;--ink:#182726;--teal:#075e53;--red:#b62932;--rule:#cfd8d3;--muted:#4f625e;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+body{margin:0;background:#f7f8f5;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1120px,92vw);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--rule)}
+.top,.brand,nav,.toolrow,.examples,.verdict,.verdict>div,.local,footer .wrap,.meta-pills{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.top,.toolrow,.verdict{justify-content:space-between}
+.top{min-height:68px;padding:.85rem 0}
+a{color:var(--teal);text-underline-offset:4px}
+.brand{color:var(--ink);font-weight:760;letter-spacing:-.025em;text-decoration:none;gap:.55rem;font-size:1.08rem}
+.brand i{width:16px;height:20px;background:linear-gradient(to bottom,var(--red) 43%,transparent 43% 53%,var(--ink) 53%);clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%)}
+nav{gap:1.7rem;font-size:.91rem}
+nav a{color:var(--muted);text-decoration:none;font-weight:530}
+a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.intro{margin:2.1rem 0 1.4rem}
+.eyebrow{font:650 .76rem/1.5 var(--mono);text-transform:uppercase;letter-spacing:.075em;color:var(--teal)}
+.divider{margin:0 .5rem;color:#83928b}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.05rem,4.1vw,3.1rem);line-height:1.13;letter-spacing:-.044em;margin:.45rem 0 .6rem;font-weight:750}
+.lead{color:#405451;font-size:clamp(1rem,1.54vw,1.16rem)}
+.local{margin-top:.58rem;color:var(--teal);font-size:.9rem;gap:.45rem;font-weight:540;flex-wrap:nowrap}
+.local svg{flex:none}
+button{font:inherit;color:inherit}
+button,.inquire,.pick-btn{cursor:pointer;font-size:.875rem;font-weight:600;padding:.45rem .78rem;color:#334743;background:white;border:1px solid #b9c7c2;border-radius:7px}
+button:hover,.inquire:hover,.pick-btn:hover{border-color:var(--teal);color:var(--teal);background:#eef6f2;text-decoration:none}
+:focus-visible{outline:3px solid #1265a1;outline-offset:3px}
+button[aria-pressed=true],.inquire{background:var(--ink);color:white;border-color:var(--ink)}
+.toolrow{margin-bottom:.9rem}
+.examples{gap:.45rem}
+.examples>span{font-weight:650;font-size:.9rem;margin-right:.4rem}
+#clear{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:3px;margin-left:auto}
+.dropzone,.allow,.results,.access,.closed{background:white;border:1px solid var(--rule);border-radius:12px}
+.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}
+.dropzone,.allow{padding:1.05rem 1.1rem;display:flex;flex-direction:column}
+.dropzone{border:2px dashed #9fb3ac;align-items:flex-start;position:relative;transition:background .15s,border-color .15s}
+.dropzone.dragover{background:#eef6f2;border-color:var(--teal)}
+.dropzone strong,.allow label{font-weight:700;font-size:1.02rem}
+.dropzone strong span,.allow label span{font-weight:500;font-size:.85rem;color:var(--muted);margin-left:.3rem}
+.dropzone p,.allow p{font-size:.9rem;color:var(--muted);margin:.2rem 0 .7rem}
+.dropzone .file{font:600 .82rem/1.4 var(--mono);color:var(--ink);overflow-wrap:anywhere;margin:0 0 .7rem}
+.dropzone .file:empty{display:none}
+.dropzone .pick-btn{margin-top:auto}
+textarea{font:.82rem/1.5 var(--mono);width:100%;flex:1;min-height:6.4rem;resize:vertical;padding:.5rem .6rem;border:1px solid #8a9c95;border-radius:7px;color:var(--ink);background:#fbfcfa}
+.pick-btn{padding:.55rem .95rem;background:var(--teal);color:#fff;border-color:var(--teal)}
+.pick-btn:hover{background:#054940;color:#fff;border-color:#054940}
+.pick-btn.quiet{background:#fff;color:var(--teal)}
+.pick-btn.quiet:hover{background:#eef6f2}
+.dropzone input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);border:0}
+.dropzone input:focus-visible+.pick-btn{outline:3px solid #1265a1;outline-offset:3px}
+.oss{margin-top:.5rem;font-size:.95rem;font-weight:600}
+.results{margin:1rem 0 0;padding:1.05rem 1.2rem;border-left:4px solid #6b8179;overflow-wrap:anywhere}
+.results[data-state=flagged],.results[data-state=error]{background:#fff5f4;border-color:#e4b4b0;border-left-color:var(--red);color:#6e191e}
+.results[data-state=warn]{background:#fff8ef;border-color:#e2b78e;border-left-color:#b2571c;color:#733411}
+.results[data-state=ok]{background:#eaf6ef;border-color:#95c0ac;border-left-color:var(--teal);color:#114c42}
+.verdict h2{font-size:1.12rem;letter-spacing:-.02em;line-height:1.3}
+.verdict>div{flex-wrap:nowrap;gap:.6rem}
+#signal{display:grid;place-items:center;flex:none;font:bold .95rem/1 var(--mono);width:1.35rem;height:1.35rem;border:2px solid;border-radius:50%}
+#context,.fine,#usage,#example-note{font-size:.85rem;color:var(--muted)}
+.meta-pills{margin-top:.7rem;gap:.45rem}
+.pill{font:600 .78rem/1.4 var(--mono);padding:.18rem .52rem;border-radius:5px;background:#eef3f0;color:#273b37;border:1px solid #d0dcd7}
+.pill.alert{background:#fdebe9;color:#7b1d23;border-color:#e6b8b5}
+.findings{padding:0;list-style:none;margin:.85rem 0 .2rem;display:grid;gap:.55rem}
+.findings li{background:#fff;border:1px solid #d9e1dd;border-radius:8px;padding:.72rem .88rem;color:var(--ink)}
+.findings li[data-status=flagged]{border-left:4px solid var(--red)}
+.findings li[data-status=warning]{border-left:4px solid #b2571c}
+.findings li[data-status=clean]{border-left:4px solid var(--teal)}
+.finding-head{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-bottom:.25rem}
+.badge{font:700 .72rem/1.3 var(--mono);padding:.14rem .44rem;border-radius:4px;background:#fdebe9;color:#7b1d23}
+.badge[data-status=warning]{background:#ffefda;color:#743606}
+.badge[data-status=clean]{background:#e3f3eb;color:#075245}
+.finding-target{font:600 .86rem/1.4 var(--mono);overflow-wrap:anywhere}
+.finding-text{font-size:.9rem;color:#2c3d3a}
+.finding-detail{font:500 .78rem/1.45 var(--mono);color:var(--muted);margin-top:.25rem;overflow-wrap:anywhere}
+#notes{margin-top:.8rem;font-size:.93rem}
+summary{cursor:pointer;font-weight:600}
+#inventory{margin-top:1.6rem}
+.inventory-head{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap}
+.inventory-head h2{font-size:1.2rem}
+#download{background:var(--teal);border-color:var(--teal);color:#fff;padding:.6rem 1rem}
+#download:hover{background:#054940}
+.scroll{overflow-x:auto;margin-top:.7rem;border:1px solid var(--rule);border-radius:8px}
+.scroll table{margin:0;min-width:46rem}
+.scroll th,.scroll td{text-align:left;font-size:.84rem;vertical-align:top;padding:.55rem .75rem}
+.scroll td:first-child,.scroll td:last-child{font:500 .78rem/1.45 var(--mono);overflow-wrap:anywhere}
+.scroll td:nth-child(2),.scroll td:nth-child(3){white-space:nowrap}
+.scroll td:last-child{width:20rem}
+#guidance{margin-top:.4rem;font-size:.93rem}
+#usage{margin-top:.85rem}
+#example-note{margin-top:.35rem}
+.access,.closed{margin:2.4rem 0 0;padding:clamp(1.1rem,3vw,2rem)}
+h2{font-size:clamp(1.39rem,2.6vw,1.8rem);line-height:1.25;letter-spacing:-.028em}
+.eyebrow+h2{margin:.5rem 0}
+.plans{margin:1.1rem 0;display:grid;grid-template-columns:1fr 1fr;gap:1.6rem}
+.plans>div{padding-top:1rem;border-top:1px solid var(--rule)}
+.plans h3{display:flex;align-items:baseline;justify-content:space-between;font-size:1.06rem}
+.plans strong{font-size:1.45rem;letter-spacing:-.03em}
+.plans strong span{font-size:.84rem;letter-spacing:0}
+.plans p{margin:.3rem 0 1rem;font-size:.95rem;color:var(--muted)}
+.inquire{display:inline-block;padding:.65rem 1rem}
+.inquire span{margin-left:.4rem}
+#benchmark{max-width:52rem;margin:3rem auto 3.8rem;scroll-margin-top:1.5rem}
+#benchmark p{margin:.86rem 0}
+table{width:100%;border-collapse:collapse;background:#fff;margin:1.25rem 0}
+caption{font-size:.9rem;color:var(--muted);text-align:left;margin-bottom:.6rem}
+th,td{border-block:1px solid var(--rule);text-align:right;padding:.61rem .95rem;font-variant-numeric:tabular-nums}
+thead{background:#e6eeea;line-height:1.2;font-size:.89rem}
+th:first-child{text-align:left}
+tbody th{font-weight:540}
+.more{font-weight:650}
+footer{border-top:1px solid var(--rule)}
+footer .wrap{padding:1.5rem 0;gap:1.3rem;font-size:.86rem}
+footer span{font-weight:700;margin-right:auto}
+@media(max-width:760px){
+  .intro{margin:1.45rem 0 1.3rem}.top{gap:.65rem}nav{gap:1rem;font-size:.85rem}
+  .toolrow{gap:.4rem}.examples{gap:.34rem;width:100%}.examples>span{width:100%;margin:0 0 .3rem}
+  .examples button{font-size:.8rem;padding:.46rem .5rem;flex:1 1 auto}#clear{font-size:.8rem;padding:.1rem .3rem}
+  .plans{grid-template-columns:minmax(0,1fr);gap:1.35rem}
+  .inputs{grid-template-columns:minmax(0,1fr)}.pick-btn,.inquire,#download{width:100%;justify-content:center;text-align:center}
+  .results{padding:.85rem}.verdict{gap:.4rem}
+  .access{margin-top:1.7rem}
+  th,td{font-size:.82rem;padding:.52rem .35rem}
+  #benchmark{margin:2.4rem auto}footer .wrap{gap:.85rem}footer span{width:100%}
+}
+@media(max-width:420px){h1{font-size:1.92rem}nav{font-size:.8rem;gap:.8rem}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <a class="brand" href="index.html"><i aria-hidden="true"></i>Clearline Tools</a>
+  <nav aria-label="Page"><a href="#benchmark">Benchmark</a><a href="#access" id="access-link" hidden>Proposed pricing</a><a href="privacy.html#checkout-scripts">Privacy</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div class="eyebrow"><span>Checkout Script Pack</span> <span class="divider">/</span> Free browser preview</div>
+    <h1>Payment page script &amp; header checker</h1>
+    <p class="lead">Find unapproved scripts, missing SRI, weak CSP and changes since your last approved capture. Findings are mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1.</p>
+    <p class="local"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Runs locally, even offline. Your files never leave this browser tab.</p>
+    <p class="oss">Prefer the command line? <a href="https://github.com/clearlinetools/checkout-script-check">Get the free MIT CLI and GitHub Action <span aria-hidden="true">↗</span></a></p>
+  </div>
+  <noscript>This checker needs JavaScript. You can still read the benchmark below.</noscript>
+  <section class="checker" aria-label="Check a payment page capture" id="checker" hidden>
+    <div class="toolrow">
+      <div class="examples" role="group" aria-label="Load a synthetic example">
+        <span>Try a synthetic example</span>
+        <button type="button" data-example="pixel" aria-pressed="true">Dynamic GTM pixel leak</button>
+        <button type="button" data-example="drift" aria-pressed="false">Script &amp; header drift</button>
+        <button type="button" data-example="weak" aria-pressed="false">Missing SRI, weak CSP</button>
+        <button type="button" data-example="hardened" aria-pressed="false">Hardened checkout</button>
+      </div>
+      <button type="button" id="clear">Reset</button>
+    </div>
+
+    <div class="inputs">
+      <div class="dropzone" data-slot="current">
+        <strong>Current capture</strong>
+        <p>Drop a <code>.har</code> file here. A saved <code>.html</code> page also works, with fewer checks.</p>
+        <p class="file" id="current-name"></p>
+        <input type="file" id="current-file" accept=".har,.json,.html,.htm">
+        <label class="pick-btn" for="current-file">Choose current file</label>
+      </div>
+      <div class="dropzone" data-slot="baseline">
+        <strong>Baseline <span>optional</span></strong>
+        <p>An earlier capture you approved. It enables the 11.6.1 comparison.</p>
+        <p class="file" id="baseline-name"></p>
+        <input type="file" id="baseline-file" accept=".har,.json,.html,.htm">
+        <label class="pick-btn quiet" for="baseline-file">Choose baseline file</label>
+      </div>
+      <div class="allow">
+        <label for="allowlist">Approved scripts <span>optional</span></label>
+        <p id="allow-help">One URL per line. Use <code>/path</code> for the same site, or end with <code>/*</code>.</p>
+        <textarea id="allowlist" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-describedby="allow-help" placeholder="https://js.psp.example/v3/sdk.js"></textarea>
+      </div>
+    </div>
+
+    <div id="results" class="results" data-state="idle">
+      <div class="verdict">
+        <div><span aria-hidden="true" id="signal">–</span><h2 id="summary" role="status" aria-live="polite" aria-atomic="true">Waiting for a capture</h2></div>
+        <span id="context"></span>
+      </div>
+      <div id="meta-pills" class="meta-pills" hidden></div>
+      <p id="guidance"></p>
+      <ul id="findings" class="findings" hidden></ul>
+      <details id="notes" hidden><summary id="notes-title"></summary><ul id="notices" class="findings"></ul></details>
+    </div>
+    <p id="example-note"></p>
+
+    <div id="inventory" hidden>
+      <div class="inventory-head">
+        <h2>Script inventory</h2>
+        <button type="button" id="download">Download QSA Inventory CSV</button>
+      </div>
+      <p class="fine">The CSV is created in this tab. Its business justification column is a placeholder that you need to fill in.</p>
+      <div class="scroll" role="region" aria-label="Script inventory table" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Script</th><th scope="col">Kind</th><th scope="col">Approved</th><th scope="col">Observed SHA-384</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="fine" id="more-rows" hidden></p>
+    </div>
+
+    <p id="usage"><strong>Scope.</strong> This is evidence for a reviewer, not a compliance decision. One HAR shows one session, so it cannot show scripts that load only for other visitors, code run through <code>eval</code>, or inline scripts inserted at runtime. A HAR audit complements continuous monitoring of real sessions (RUM) and does not replace it. HAR files can contain cookies and tokens; use a sanitized export and a test card.</p>
+  </section>
+
+  <!-- The free diagnostic stays available when the 14-day inquiry period closes. -->
+  <section class="access" id="access" aria-labelledby="access-title" hidden>
+    <div id="active-banner" hidden>
+      <div class="eyebrow">Pre-release concept · No payment collected</div>
+      <h2 id="access-title">Would you pay for a packaged checkout script audit?</h2>
+      <p>We’re exploring a paid evidence pack for PCI DSS reviews. Both options below are proposals and neither exists yet. The checker above and the <a href="https://github.com/clearlinetools/checkout-script-check">MIT CLI and GitHub Action</a> are free.</p>
+      <div id="early-access" class="plans">
+        <div><h3>One-time audit pass <strong>$79</strong></h3><p>Proposed for a single evidence pack covering your payment pages.</p><a class="inquire" id="pass">Ask about the $79 pass <span aria-hidden="true">↗</span></a></div>
+        <div><h3>Annual CI <strong>$149<span>/year</span></strong></h3><p>Proposed for repeated checks against an approved baseline.</p><a class="inquire" id="ci">Ask about annual CI <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <p class="fine">Opens your email app with the plan name and a few neutral questions. Your files, URLs and results are never included. Use a work address if possible. No order or payment. This 14-day test closes <time id="deadline" datetime="2027-01-05T08:45:00Z">2027-01-05 08:45 UTC</time>.</p>
+    </div>
+  </section>
+  <div class="closed" id="closed-banner" hidden><strong>Validation closed.</strong> The 14-day inquiry period has ended. No payment was collected. You can still use the free checker.</div>
+
+  <section id="benchmark">
+    <div class="eyebrow">Benchmark · 30 controlled captures</div>
+    <h2>Why a header check or an HTML check misses most of it</h2>
+    <p>We built 30 small checkout pages, loaded each in headless Chromium and recorded a HAR 1.2 file. Twenty have a deliberate script or header problem. Ten are clean controls.</p>
+    <table>
+      <caption>The same HAR files, checked offline</caption>
+      <thead><tr><th scope="col">Method</th><th scope="col">Detected<br>of 20 problems</th><th scope="col">False alerts<br>of 10 controls</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">CSP header check only</th><td>5</td><td>0</td></tr>
+        <tr><th scope="row">Static HTML script check only</th><td>6</td><td>0</td></tr>
+        <tr><th scope="row">Local HAR + HTML + baseline diff</th><td>20</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Important caveats.</strong> These are controlled reproductions (Tier B in our test notes), not captures from real stores. Real payment page HAR files contain customer and session data, so we cannot publish them. We wrote both the test pages and the checks, so 20 of 20 shows that the rules work on known cases. It does not predict accuracy on your site.</p>
+    <p>The first two rows are our own minimal versions of each method, not scores for any named product. The third row is the Python prototype from the benchmark.</p>
+    <a class="more" href="blog/pci-6-4-3-har-script-audit.html">Read the study and reproduce the benchmark <span aria-hidden="true">→</span></a>
+  </section>
+</main>
+<footer><div class="wrap"><span>Clearline Tools</span><a href="index.html">All tools</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/checkout-script-check">Benchmark code</a></div></footer>
+<script>/*! Clearline Tools checkout-script-pack checker, MIT License. Zero third-party dependencies. */
+(() => {
+"use strict";
+// SPDX-License-Identifier: MIT
+// Local HAR 1.2 / HTML evidence checks mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1.
+// Pure ES module, zero dependencies, no network. Runs unchanged in browsers and Node 22.
+// ../cli/checkout_script_check.py mirrors this file finding-for-finding (see ../verify-parity.mjs).
+
+const SECURITY_HEADERS = [
+  "content-security-policy",
+  "strict-transport-security",
+  "x-frame-options",
+  "x-content-type-options",
+  "referrer-policy",
+  "permissions-policy",
+];
+
+const CSV_COLUMNS = ["url", "kind", "authorized", "sri_attribute", "observed_sha384", "business_justification_placeholder"];
+const JUSTIFICATION_PLACEHOLDER = "[TO COMPLETE: written business or technical justification]";
+
+// Findings make the check fail. The code is stable; the text is guidance.
+const FINDINGS = {
+  missing_csp: ["6.4.3", "No enforced Content-Security-Policy was found. CSP is one common way to control which scripts may run; without it, document another authorization method."],
+  missing_script_src: ["6.4.3", "The policy has neither script-src nor default-src, so it does not restrict scripts."],
+  csp_unsafe_inline: ["6.4.3", "The policy allows 'unsafe-inline' with no nonce, hash or 'strict-dynamic' to switch it off. Any injected inline script can run."],
+  csp_unsafe_eval: ["6.4.3", "The policy allows 'unsafe-eval', so strings can be turned into running code."],
+  csp_wildcard: ["6.4.3", "The policy allows scripts from any host or a whole scheme (*, http:, https: or data:)."],
+  unauthorized_script: ["6.4.3", "This script is in the page but not on the allowlist."],
+  unauthorized_dynamic_script: ["6.4.3", "This script was requested at runtime, has no matching tag in the served HTML, and is not on the allowlist."],
+  unauthorized_inline_script: ["6.4.3", "The SHA-384 of this inline script is not on the allowlist."],
+  missing_sri: ["6.4.3", "The script tag has no usable integrity attribute. Add SRI, or document another integrity method if the provider changes this file in place."],
+  sri_hash_mismatch: ["6.4.3", "The captured body does not match the integrity attribute. Browsers refuse to run such a script; check the file and how the HAR was recorded."],
+  header_removed_11_6_1: ["11.6.1", "A security header in the baseline is missing now."],
+  header_changed_11_6_1: ["11.6.1", "A security header differs from the baseline (CSP nonces are ignored)."],
+  script_tampered_11_6_1: ["11.6.1", "The script body at this URL has a different SHA-384 from the baseline."],
+  new_script_11_6_1: ["11.6.1", "This script URL is not in the baseline."],
+  script_removed_11_6_1: ["11.6.1", "This script is in the baseline but not in the current capture. Confirm the change, or that both captures cover the same steps."],
+  inline_script_changed_11_6_1: ["11.6.1", "This inline script is not in the baseline. Per-request data inside the script also causes this."],
+  inline_script_removed_11_6_1: ["11.6.1", "An inline script from the baseline is no longer present."],
+};
+
+// Notices never fail the check. `true` marks a check that could not run on this input.
+const NOTICES = {
+  allowlist_not_supplied: [true, "No allowlist supplied. Script authorization was not evaluated."],
+  baseline_not_supplied: [false, "No baseline supplied. The 11.6.1 comparison was not run."],
+  response_headers_not_available: [true, "HTML input has no response headers. Header checks were not run; a CSP in a meta tag is still checked."],
+  runtime_scripts_not_available: [true, "HTML input cannot show scripts added at runtime or script file contents. Use a HAR for those."],
+  document_body_not_captured: [true, "The HAR has no HTML body for the page. Script tags, SRI attributes and inline scripts were not evaluated."],
+  script_body_not_captured: [true, "The capture has no body for this script, so its hash was not evaluated."],
+  script_not_loaded: [false, "This script request was blocked or failed, so it is not listed as a loaded script."],
+  inline_authorization_not_evaluated: [false, "Inline scripts are listed but not checked against the allowlist. Add their sha384- values to the allowlist to check them."],
+  multiple_documents: [false, "The HAR contains more than one HTML document. Only the page shown was used for headers and script tags; scripts from every document are listed."],
+  header_added: [false, "This security header is new since the baseline."],
+  meta_csp_changed: [false, "The CSP in the HTML meta tag differs from the baseline."],
+  csp_unsafe_inline_ignored: [false, "'unsafe-inline' is present, but browsers that support nonces or hashes ignore it here."],
+  csp_nonce_reused: [false, "Baseline and current use the same CSP nonce. Two separate page loads should have different nonces."],
+};
+
+const WS = "[\\t\\n\\f\\r ]";
+function trimWs(s) {
+  let a = 0;
+  let b = s.length;
+  while (a < b && "\t\n\f\r ".includes(s[a])) a++;
+  while (b > a && "\t\n\f\r ".includes(s[b - 1])) b--;
+  return s.slice(a, b);
+}
+const asciiLower = s => s.replace(/[A-Z]/g, c => c.toLowerCase());
+const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const text = v => (typeof v === "string" ? v : "");
+
+// ---------- Hashing ----------
+
+async function digestBase64(algorithm, bytes) {
+  const subtle = globalThis.crypto && globalThis.crypto.subtle;
+  if (subtle) {
+    const raw = new Uint8Array(await subtle.digest(algorithm, bytes));
+    let binary = "";
+    for (const b of raw) binary += String.fromCharCode(b);
+    return btoa(binary);
+  }
+  if (typeof process === "undefined" || !process.versions || !process.versions.node) {
+    throw new Error("This browser context has no Web Crypto. Open the page over HTTPS or as a local file.");
+  }
+  const { createHash } = await import("node:crypto");
+  return createHash(algorithm.replace("-", "").toLowerCase()).update(bytes).digest("base64");
+}
+
+/** SRI string (`sha384-…`) for text or bytes. */
+async function sriHash(data, algorithm = "SHA-384") {
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+  return `${algorithm.replace("-", "").toLowerCase()}-${await digestBase64(algorithm, bytes)}`;
+}
+
+/** Only the strongest listed algorithm counts, as in the SRI specification. */
+function parseIntegrity(value) {
+  const found = { sha256: [], sha384: [], sha512: [] };
+  for (const token of value.split(new RegExp(`${WS}+`))) {
+    const m = /^(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})(?:\?.*)?$/.exec(token);
+    if (m) found[m[1]].push(m[2].replace(/-/g, "+").replace(/_/g, "/"));
+  }
+  for (const name of ["sha512", "sha384", "sha256"]) {
+    if (found[name].length) return { algorithm: name.replace("sha", "SHA-"), digests: found[name] };
+  }
+  return null;
+}
+
+async function integrityMatches(parsed, bytes) {
+  if (parsed.digests.includes(await digestBase64(parsed.algorithm, bytes))) return true;
+  // HAR writers drop a leading byte-order mark when they decode the body to text.
+  const withBom = new Uint8Array(bytes.length + 3);
+  withBom.set([0xef, 0xbb, 0xbf]);
+  withBom.set(bytes, 3);
+  return parsed.digests.includes(await digestBase64(parsed.algorithm, withBom));
+}
+
+// ---------- URLs ----------
+
+const NO_PAGE = "http://page.invalid/";
+
+function resolveUrl(raw, base) {
+  try {
+    const u = new URL(raw, base);
+    u.hash = "";
+    return u.href;
+  } catch {
+    return raw;
+  }
+}
+
+const displayUrl = url => (url.startsWith(NO_PAGE) ? url.slice(NO_PAGE.length - 1) : url);
+
+// ---------- HTML ----------
+
+const ENTITY = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", colon: ":", sol: "/", period: ".", num: "#", Tab: "\t", NewLine: "\n" };
+
+function decodeEntities(value) {
+  return value.replace(
+    /&(?:#[xX]([0-9a-fA-F]+);?|#([0-9]+);?|(amp|lt|gt|quot|apos|colon|sol|period|num|Tab|NewLine);|(amp|lt|gt|quot)(?![=A-Za-z0-9;]))/g,
+    (_, hex, dec, named, legacy) => {
+      if (named || legacy) return ENTITY[named || legacy];
+      const code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
+      return !code || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? "\ufffd" : String.fromCodePoint(code);
+    });
+}
+
+/** Reads one tag starting at the letter after "<" or "</". Returns null when it never closes. */
+function readTag(html, start) {
+  const at = (re, pos) => { re.lastIndex = pos; return re.exec(html); };
+  const nameMatch = at(/[^\t\n\f\r />]+/y, start);
+  let pos = start + nameMatch[0].length;
+  const attrs = new Map();
+  for (;;) {
+    pos += at(/[\t\n\f\r /]*/y, pos)[0].length;
+    if (pos >= html.length) return null;
+    if (html[pos] === ">") return { name: asciiLower(nameMatch[0]), attrs, end: pos + 1 };
+    const key = at(/=?[^\t\n\f\r />=]*/y, pos)[0];
+    pos += key.length;
+    let value = "";
+    const eq = at(/[\t\n\f\r ]*=[\t\n\f\r ]*/y, pos);
+    if (eq) {
+      pos += eq[0].length;
+      const quote = html[pos];
+      if (quote === '"' || quote === "'") {
+        const close = html.indexOf(quote, pos + 1);
+        if (close < 0) return null;
+        value = html.slice(pos + 1, close);
+        pos = close + 1;
+      } else {
+        value = at(/[^\t\n\f\r >]*/y, pos)[0];
+        pos += value.length;
+      }
+    }
+    const lower = asciiLower(key);
+    if (!attrs.has(lower)) attrs.set(lower, decodeEntities(value)); // The first duplicate wins.
+  }
+}
+
+/** End of a script element's text, honoring the legacy <\!-- <script> --> escape states. */
+function scriptTextEnd(html, start) {
+  const re = /<\!--|-->|<\/?script(?=[\t\n\f\r />])/gi;
+  re.lastIndex = start;
+  let state = 0; // 0 normal, 1 escaped, 2 double escaped
+  for (let m; (m = re.exec(html));) {
+    const token = m[0];
+    if (token === "<\!--") {
+      if (state === 0) { state = 1; re.lastIndex = m.index + 2; }
+    } else if (token === "-->") state = 0;
+    else if (token[1] === "/") {
+      if (state !== 2) return m.index;
+      state = 1;
+    } else if (state === 1) state = 2;
+  }
+  return -1;
+}
+
+const RAW_TEXT = new Set(["style", "textarea", "title", "iframe", "xmp", "noembed", "noframes", "noscript"]);
+const JS_TYPES = new Set(["", "module", "importmap",
+  "application/ecmascript", "application/javascript", "application/x-ecmascript", "application/x-javascript",
+  "text/ecmascript", "text/javascript", "text/javascript1.0", "text/javascript1.1", "text/javascript1.2",
+  "text/javascript1.3", "text/javascript1.4", "text/javascript1.5", "text/jscript", "text/livescript",
+  "text/x-ecmascript", "text/x-javascript"]);
+
+/** Script tags, inline scripts, <base> and meta CSP from served HTML. Data blocks such as JSON-LD are skipped. */
+function parseHtml(html) {
+  const out = { external: [], inline: [], metaCsp: [], base: null };
+  let pos = 0;
+  for (;;) {
+    const lt = html.indexOf("<", pos);
+    if (lt < 0 || lt + 1 >= html.length) return out;
+    if (html.startsWith("<\!--", lt)) {
+      if (html[lt + 4] === ">") { pos = lt + 5; continue; }
+      if (html.startsWith("->", lt + 4)) { pos = lt + 6; continue; }
+      const re = /--!?>/g;
+      re.lastIndex = lt + 4;
+      const close = re.exec(html);
+      if (!close) return out;
+      pos = close.index + close[0].length;
+      continue;
+    }
+    const closing = html[lt + 1] === "/";
+    const nameAt = lt + (closing ? 2 : 1);
+    if (!/^[A-Za-z]$/.test(html[nameAt] || "")) {
+      if (closing || html[lt + 1] === "!" || html[lt + 1] === "?") {
+        const gt = html.indexOf(">", lt + 2);
+        if (gt < 0) return out;
+        pos = gt + 1;
+      } else pos = lt + 1;
+      continue;
+    }
+    const tag = readTag(html, nameAt);
+    if (!tag) return out;
+    pos = tag.end;
+    if (closing) continue;
+    if (tag.name === "plaintext") return out;
+    if (tag.name === "base" && out.base === null && tag.attrs.has("href")) out.base = trimWs(tag.attrs.get("href"));
+    if (tag.name === "meta" && asciiLower(trimWs(tag.attrs.get("http-equiv") || "")) === "content-security-policy") {
+      const value = trimWs(tag.attrs.get("content") || "");
+      if (value) out.metaCsp.push(value);
+    }
+    if (tag.name === "script") {
+      const end = scriptTextEnd(html, pos);
+      if (end < 0) return out;
+      const code = html.slice(pos, end).replace(/\r\n?/g, "\n"); // Same normalization browsers apply before CSP hashing.
+      pos = end;
+      if (!JS_TYPES.has(asciiLower(trimWs(tag.attrs.get("type") || "")))) continue;
+      if (tag.attrs.has("src")) {
+        const src = trimWs(tag.attrs.get("src"));
+        if (src) out.external.push({ src, integrity: trimWs(tag.attrs.get("integrity") || "") });
+      } else if (trimWs(code)) out.inline.push(code);
+    } else if (RAW_TEXT.has(tag.name)) {
+      const re = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />])`, "gi");
+      re.lastIndex = pos;
+      const close = re.exec(html);
+      if (!close) return out;
+      pos = close.index;
+    }
+  }
+}
+
+// ---------- CSP ----------
+
+function parsePolicies(values) {
+  return values.flatMap(v => v.split(",")).map(policy => {
+    const directives = new Map();
+    for (const part of policy.split(";")) {
+      const tokens = asciiLower(part).split(new RegExp(`${WS}+`)).filter(Boolean);
+      if (tokens.length && !directives.has(tokens[0])) directives.set(tokens[0], tokens.slice(1));
+    }
+    return directives;
+  }).filter(d => d.size);
+}
+
+const NONCE_OR_HASH = /^'(?:nonce-|sha(?:256|384|512)-)/;
+const ANY_HOST = /^(?:\*|https?:|data:|(?:https?:\/\/)?\*(?::\*|:[0-9]+)?\/?)$/;
+
+/** Script weaknesses that remain after all enforced policies are combined. */
+function cspIssues(values) {
+  const policies = parsePolicies(values);
+  if (!policies.length) return { issues: ["missing_csp"], inlineIgnored: false };
+  const weak = [];
+  let inlineIgnored = false;
+  for (const d of policies) {
+    const base = d.get("script-src") || d.get("default-src");
+    if (!base) continue;
+    const elem = d.get("script-src-elem") || base;
+    const attr = d.get("script-src-attr") || base;
+    const issues = new Set();
+    for (const list of [elem, attr]) {
+      if (!list.includes("'unsafe-inline'")) continue;
+      if (list.includes("'strict-dynamic'") || list.some(t => NONCE_OR_HASH.test(t))) inlineIgnored = true;
+      else issues.add("csp_unsafe_inline");
+    }
+    if (base.includes("'unsafe-eval'")) issues.add("csp_unsafe_eval");
+    if (!elem.includes("'strict-dynamic'") && elem.some(t => ANY_HOST.test(t))) issues.add("csp_wildcard");
+    weak.push(issues);
+  }
+  if (!weak.length) return { issues: ["missing_script_src"], inlineIgnored: false };
+  // Every policy is enforced, so a weakness only counts when no policy blocks it.
+  const issues = ["csp_unsafe_inline", "csp_unsafe_eval", "csp_wildcard"].filter(code => weak.every(s => s.has(code)));
+  return { issues, inlineIgnored: inlineIgnored && !issues.includes("csp_unsafe_inline") };
+}
+
+const nonces = value => new Set([...value.matchAll(/'nonce-([^']*)'/gi)].map(m => m[1]));
+
+function comparableHeader(name, value) {
+  const flat = trimWs(value.replace(new RegExp(`${WS}+`, "g"), " "));
+  return name === "content-security-policy" ? flat.replace(/'nonce-[^']*'/gi, "'nonce-*'") : flat;
+}
+
+// ---------- Allowlist ----------
+
+/** Lines, a JSON array, or {"allowed_scripts": […]}. Returns null for blank input. */
+function parseAllowlist(source, base = NO_PAGE) {
+  const raw = trimWs(source.replace(/^\ufeff/, ""));
+  if (!raw) return null;
+  let items;
+  if (raw[0] === "[" || raw[0] === "{") {
+    let data;
+    try { data = JSON.parse(raw); } catch { throw new Error("The allowlist looks like JSON but cannot be parsed."); }
+    items = Array.isArray(data) ? data : data.allowed_scripts;
+    if (!Array.isArray(items) || !items.every(v => typeof v === "string")) {
+      throw new Error('A JSON allowlist must be an array of strings or {"allowed_scripts": [...]}.');
+    }
+    items = items.map(trimWs).filter(Boolean);
+  } else {
+    items = raw.split(/\r\n?|\n/).map(trimWs).filter(line => line && line[0] !== "#");
+  }
+  const allow = { exact: new Set(), prefixes: [], inline: new Set() };
+  for (const item of items) {
+    const bad = () => new Error(`Allowlist entry not understood: ${item} (use a full http(s) URL, a /path, a URL ending in /*, or an inline sha384- hash).`);
+    if (/^sha384-[A-Za-z0-9+/]{64}$/.test(item)) { allow.inline.add(item); continue; }
+    if (!/^(?:https?:\/\/[^/?#*]|\/)/i.test(item)) throw bad();
+    const star = item.indexOf("*");
+    if (star < 0) { allow.exact.add(resolveUrl(item, base)); continue; }
+    // A trailing * must come after the host, so https://cdn.example* cannot match cdn.example.evil.test.
+    if (star !== item.length - 1 || !/^(?:https?:\/\/[^/?#*]+\/|\/(?!\/)|\/\/[^/?#*]+\/)/i.test(item)) throw bad();
+    allow.prefixes.push(resolveUrl(item.slice(0, -1), base));
+  }
+  return allow;
+}
+
+const isAllowed = (allow, url) => allow.exact.has(url) || allow.prefixes.some(p => url.startsWith(p));
+
+// ---------- Captures ----------
+
+function bodyBytes(content) {
+  const value = content.text;
+  if (typeof value !== "string" || value === "") return null; // Unavailable, not an empty script.
+  if (asciiLower(text(content.encoding)) !== "base64") return new TextEncoder().encode(value);
+  try {
+    const binary = atob(value);
+    return binary ? Uint8Array.from(binary, c => c.charCodeAt(0)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function headerMap(response) {
+  const map = new Map();
+  for (const h of Array.isArray(response.headers) ? response.headers : []) {
+    if (!isObject(h) || typeof h.name !== "string" || typeof h.value !== "string") continue;
+    const name = asciiLower(trimWs(h.name));
+    for (const line of h.value.split("\n")) {
+      const value = trimWs(line);
+      if (value) map.set(name, map.has(name) ? `${map.get(name)}, ${value}` : value);
+    }
+  }
+  return map;
+}
+
+function readEntries(har) {
+  const entries = isObject(har) && isObject(har.log) ? har.log.entries : null;
+  if (!Array.isArray(entries)) throw new Error("not a HAR 1.2 file (log.entries is missing).");
+  return entries.filter(e => isObject(e) && isObject(e.request) && isObject(e.response) && typeof e.request.url === "string")
+    .map(e => {
+      const content = isObject(e.response.content) ? e.response.content : {};
+      return {
+        url: resolveUrl(e.request.url),
+        type: asciiLower(text(e._resourceType)),
+        mime: asciiLower(text(content.mimeType)),
+        status: Number.isInteger(e.response.status) ? e.response.status : 0,
+        redirect: text(e.response.redirectURL),
+        headers: headerMap(e.response),
+        body: bodyBytes(content),
+      };
+    });
+}
+
+const isRedirect = e => e.status >= 300 && e.status < 400 && e.status !== 304;
+const isLoaded = e => (e.status >= 200 && e.status < 300) || e.status === 304 || (e.status === 0 && e.body !== null);
+const isDocument = e => e.type === "document" || (e.type === "" && /^(?:text\/html|application\/xhtml\+xml)/.test(e.mime));
+
+function isScript(e) {
+  if (e.type === "document") return false;
+  if (e.type === "script" || /(?:java|ecma)script/.test(e.mime)) return true;
+  return e.type === "" && /\.m?js$/.test(e.url.split("?")[0]);
+}
+
+async function loadCapture(source, pageUrl) {
+  const raw = source.replace(/^\ufeff/, "");
+  const first = trimWs(raw)[0];
+  const cap = { type: "html", pageUrl: "", headers: null, html: null, scripts: [], inline: [], metaCsp: [], notices: [] };
+  let entries = [];
+  if (first === "{") {
+    let har;
+    try { har = JSON.parse(raw); } catch { throw new Error("not valid JSON. Export the HAR again."); }
+    entries = readEntries(har);
+    const documents = entries.filter(e => isDocument(e) && isLoaded(e));
+    const wanted = pageUrl ? resolveUrl(pageUrl) : "";
+    const doc = wanted ? documents.find(e => e.url === wanted) : documents[0];
+    if (!doc) {
+      throw new Error(wanted
+        ? `no loaded HTML document for ${wanted} in the HAR.`
+        : "no loaded HTML document in the HAR. Start recording, then reload the payment page.");
+    }
+    cap.type = "har";
+    cap.pageUrl = doc.url;
+    cap.headers = doc.headers;
+    cap.html = doc.body && new TextDecoder().decode(doc.body);
+    if (new Set(documents.map(e => e.url)).size > 1) cap.notices.push(["multiple_documents", doc.url]);
+    if (cap.html === null) cap.notices.push(["document_body_not_captured", doc.url]);
+  } else if (first === "<") {
+    cap.html = raw;
+    cap.pageUrl = pageUrl ? resolveUrl(pageUrl) : NO_PAGE;
+  } else {
+    throw new Error("neither a HAR file nor an HTML document.");
+  }
+
+  const page = parseHtml(cap.html || "");
+  const base = page.base === null ? cap.pageUrl : resolveUrl(page.base, cap.pageUrl);
+  cap.metaCsp = page.metaCsp;
+  for (const code of page.inline) cap.inline.push(await sriHash(code));
+
+  const tags = new Map(); // URL -> integrity attribute of every tag that loads it
+  for (const s of page.external) {
+    const url = resolveUrl(s.src, base);
+    tags.set(url, [...(tags.get(url) || []), s.integrity]);
+  }
+
+  const rows = new Map(); // URL -> Map(observed hash -> body)
+  const settled = new Set(); // Tag URLs that redirected or failed, so no body is expected.
+  const dynamicKind = cap.html === null ? "external" : "external_dynamic";
+  const staticUrls = new Set(tags.keys());
+  for (const e of entries.filter(isScript)) {
+    if (isRedirect(e)) {
+      const target = resolveUrl(e.redirect || e.headers.get("location") || "", e.url);
+      if (tags.has(e.url) && target !== e.url) {
+        tags.set(target, [...(tags.get(target) || []), ...tags.get(e.url)]);
+        settled.add(e.url);
+        staticUrls.delete(e.url);
+        staticUrls.add(target);
+      }
+      continue;
+    }
+    if (!isLoaded(e)) {
+      cap.notices.push(["script_not_loaded", e.url]);
+      settled.add(e.url);
+      continue;
+    }
+    const bodies = rows.get(e.url) || new Map();
+    bodies.set(e.body ? await sriHash(e.body) : "", e.body);
+    rows.set(e.url, bodies);
+  }
+  for (const url of staticUrls) if (!rows.has(url)) rows.set(url, new Map([["", null]]));
+
+  for (const [url, bodies] of rows) {
+    if (bodies.size > 1) bodies.delete("");
+    const integrity = tags.get(url);
+    const parsed = (integrity || []).map(parseIntegrity);
+    for (const [sha384, body] of bodies) {
+      let mismatch = false;
+      for (const p of parsed) if (p && body && !(await integrityMatches(p, body))) mismatch = true;
+      cap.scripts.push({
+        url,
+        kind: integrity ? "external_static" : dynamicKind,
+        sri: (integrity || []).find(Boolean) || "",
+        sha384,
+        missingSri: parsed.some(p => !p),
+        mismatch,
+      });
+    }
+    if (cap.type === "har" && bodies.has("") && !settled.has(url)) cap.notices.push(["script_body_not_captured", url]);
+  }
+  return cap;
+}
+
+// ---------- Report ----------
+
+async function loadNamed(label, source, pageUrl) {
+  try {
+    return await loadCapture(source, pageUrl);
+  } catch (err) {
+    throw new Error(`${label}: ${err.message}`);
+  }
+}
+
+/**
+ * Checks one capture, optionally against a baseline capture and an allowlist.
+ * All inputs are file contents (strings). Throws on input that cannot be read.
+ */
+async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" }) {
+  const cur = await loadNamed("Current capture", current, pageUrl);
+  const old = baseline === null ? null : await loadNamed("Baseline capture", baseline, pageUrl);
+  if (old && old.type !== cur.type) throw new Error("Current and baseline must be the same kind of file: two HARs or two HTML files.");
+  const allow = parseAllowlist(allowlist, cur.pageUrl);
+
+  const findings = [];
+  const notices = [];
+  const seen = new Set();
+  const add = (list, table, code, target, detail) => {
+    const key = JSON.stringify([code, target, detail]);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const [meta, message] = table[code];
+    list.push(table === FINDINGS
+      ? { code, requirement: meta, target: displayUrl(target), detail, message }
+      : { code, incomplete: meta, target: displayUrl(target), detail, message });
+  };
+  const fail = (code, target, detail = "") => add(findings, FINDINGS, code, target, detail);
+  const note = (code, target = "", detail = "") => add(notices, NOTICES, code, target, detail);
+
+  if (!allow) note("allowlist_not_supplied");
+  if (!old) note("baseline_not_supplied");
+  if (cur.type === "html") {
+    note("response_headers_not_available");
+    note("runtime_scripts_not_available");
+  }
+  for (const [code, target] of cur.notices) note(code, target);
+
+  // 6.4.3: policy
+  const cspHeader = cur.headers && cur.headers.get("content-security-policy");
+  const cspValues = [...(cspHeader ? [cspHeader] : []), ...cur.metaCsp];
+  if (cur.type === "har" || cspValues.length) {
+    const { issues, inlineIgnored } = cspIssues(cspValues);
+    for (const code of issues) fail(code, "content-security-policy", cspValues.join(", "));
+    if (inlineIgnored) note("csp_unsafe_inline_ignored", "content-security-policy");
+  }
+
+  // 6.4.3: authorization, integrity and inventory
+  const inventory = [];
+  for (const s of cur.scripts) {
+    const authorized = !allow ? "not_evaluated" : isAllowed(allow, s.url) ? "yes" : "no";
+    if (authorized === "no") fail(s.kind === "external_dynamic" ? "unauthorized_dynamic_script" : "unauthorized_script", s.url);
+    if (s.missingSri) fail("missing_sri", s.url);
+    if (s.mismatch) fail("sri_hash_mismatch", s.url, `${s.sri} -> ${s.sha384}`);
+    inventory.push({ url: displayUrl(s.url), kind: s.kind, authorized, sri_attribute: s.sri, observed_sha384: s.sha384 });
+  }
+  const checkInline = allow && allow.inline.size > 0;
+  if (allow && !checkInline && cur.inline.length) note("inline_authorization_not_evaluated");
+  cur.inline.forEach((sha384, i) => {
+    const url = `${displayUrl(cur.pageUrl)}#inline-script-${i + 1}`;
+    const authorized = !checkInline ? "not_evaluated" : allow.inline.has(sha384) ? "yes" : "no";
+    if (authorized === "no") fail("unauthorized_inline_script", url, sha384);
+    inventory.push({ url, kind: "inline", authorized, sri_attribute: "", observed_sha384: sha384 });
+  });
+
+  // 11.6.1: drift from the baseline
+  if (old) {
+    if (cur.headers && old.headers) {
+      for (const name of SECURITY_HEADERS) {
+        const before = old.headers.get(name);
+        const now = cur.headers.get(name);
+        if (before && !now) fail("header_removed_11_6_1", name, `${before} -> (missing)`);
+        else if (!before && now) note("header_added", name, now);
+        else if (before && comparableHeader(name, before) !== comparableHeader(name, now)) fail("header_changed_11_6_1", name, `${before} -> ${now}`);
+      }
+      const oldNonces = nonces(old.headers.get("content-security-policy") || "");
+      if ([...nonces(cspHeader || "")].some(n => oldNonces.has(n))) note("csp_nonce_reused", "content-security-policy");
+    }
+    const metaKey = cap => cap.metaCsp.map(v => comparableHeader("content-security-policy", v)).join("\n");
+    if (cur.html !== null && old.html !== null && metaKey(cur) !== metaKey(old)) note("meta_csp_changed", "content-security-policy");
+
+    const group = cap => {
+      const map = new Map();
+      for (const s of cap.scripts) map.set(s.url, [...(map.get(s.url) || []), s.sha384]);
+      return map;
+    };
+    const oldScripts = group(old);
+    const curScripts = group(cur);
+    for (const [url, hashes] of curScripts) {
+      const before = oldScripts.get(url);
+      if (!before) { fail("new_script_11_6_1", url); continue; }
+      if (cur.type !== "har") continue;
+      if (before.includes("")) { note("script_body_not_captured", url, "baseline"); continue; }
+      for (const h of hashes) if (h && !before.includes(h)) fail("script_tampered_11_6_1", url, `${before.join(" ")} -> ${h}`);
+    }
+    for (const url of oldScripts.keys()) if (!curScripts.has(url)) fail("script_removed_11_6_1", url);
+
+    if (old.html === null) note("document_body_not_captured", old.pageUrl, "baseline");
+    if (cur.html !== null && old.html !== null) {
+      const left = [...old.inline];
+      cur.inline.forEach((h, i) => {
+        const at = left.indexOf(h);
+        if (at >= 0) left.splice(at, 1);
+        else fail("inline_script_changed_11_6_1", `${displayUrl(cur.pageUrl)}#inline-script-${i + 1}`, h);
+      });
+      // A changed block already reports its new hash. Only report removals beyond one-for-one changes.
+      const changed = cur.inline.length - (old.inline.length - left.length);
+      if (left.length > changed) fail("inline_script_removed_11_6_1", cur.pageUrl, left.join(" "));
+    }
+  }
+
+  return {
+    source_type: cur.type,
+    page_url: displayUrl(cur.pageUrl),
+    allowlist_supplied: Boolean(allow),
+    baseline_supplied: Boolean(old),
+    verdict: findings.length ? "findings" : "no_findings",
+    findings,
+    notices,
+    inventory,
+  };
+}
+
+/** QSA script inventory. Formula-like cells are prefixed so spreadsheets show them as text. */
+function inventoryCsv(report) {
+  const cell = value => {
+    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const rows = report.inventory.map(r => [r.url, r.kind, r.authorized, r.sri_attribute, r.observed_sha384, JUSTIFICATION_PLACEHOLDER]);
+  return [CSV_COLUMNS, ...rows].map(r => r.map(cell).join(",") + "\r\n").join("");
+}
+
+// SPDX-License-Identifier: MIT
+
+
+const byId = id => document.getElementById(id);
+const MAX_BYTES = 100 * 1024 * 1024;
+const MAX_ROWS = 200;
+const KIND = { external_static: "In the HTML", external_dynamic: "Added at runtime", external: "External", inline: "Inline" };
+const APPROVED = { yes: "Yes", no: "No", not_evaluated: "Not checked" };
+
+// ---------- Synthetic examples: reserved .example hosts, invented script bodies ----------
+
+const SHOP = "https://shop.example";
+const SDK = { url: "https://js.psp.example/v3/sdk.js", body: "window.PaySdk = { version: '3.2.0' };" };
+const APP = { url: `${SHOP}/assets/checkout.js`, body: "window.checkoutReady = true;" };
+const TAGS = { url: "https://tags.example/gtm.js?id=GTM-DEMO", body: "var s = document.createElement('script'); s.src = 'https://tags.example/partner/collect.js'; document.head.append(s);" };
+const PIXEL = { url: "https://tags.example/partner/collect.js", body: "window.pixel = 'campaign';" };
+const strictHeaders = nonce => ({
+  "Content-Security-Policy": `default-src 'self'; script-src 'self' 'nonce-${nonce}' https://js.psp.example https://tags.example; object-src 'none'; base-uri 'none'`,
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=()",
+});
+
+async function tag(script, sri = true) {
+  const src = script.url.replace(SHOP, "").replace("&", "&amp;");
+  return `<script src="${src}"${sri ? ` integrity="${await sriHash(script.body)}" crossorigin="anonymous"` : ""}></` + "script>";
+}
+
+function har(html, headers, scripts) {
+  const entry = (type, url, mimeType, body, list = []) => ({
+    _resourceType: type,
+    request: { method: "GET", url },
+    response: { status: 200, headers: list, content: { mimeType, text: body } },
+  });
+  const list = Object.entries(headers).map(([name, value]) => ({ name, value }));
+  return JSON.stringify({ log: {
+    version: "1.2",
+    creator: { name: "synthetic-example", version: "1" },
+    entries: [entry("document", `${SHOP}/checkout`, "text/html", html, list), ...scripts.map(s => entry("script", s.url, "application/javascript", s.body))],
+  } });
+}
+
+const page = (tags, inline = "") => `<!doctype html><title>Checkout</title>${tags.join("")}${inline}<h1>Checkout</h1>`;
+
+const EXAMPLES = {
+  async pixel() {
+    return {
+      current: har(page([await tag(SDK), await tag(TAGS), await tag(APP)]), strictHeaders("k3Vd"), [SDK, TAGS, APP, PIXEL]),
+      allowlist: [SDK.url, TAGS.url, "/assets/checkout.js"].join("\n"),
+      note: "Synthetic example. Every tag in the HTML is approved and has SRI. The tag manager then loads a pixel that nobody approved. The CSP allows its host, so only the network capture shows it.",
+    };
+  },
+  async drift() {
+    const { "Strict-Transport-Security": _, ...headers } = strictHeaders("p8Qz");
+    const changed = { ...APP, body: `${APP.body} window.extra = document.forms.length;` };
+    return {
+      current: har(page([await tag(SDK), await tag(APP, false)]), headers, [SDK, changed]),
+      baseline: har(page([await tag(SDK), await tag(APP)]), strictHeaders("w1Rt"), [SDK, APP]),
+      allowlist: [SDK.url, "/assets/checkout.js"].join("\n"),
+      note: "Synthetic example. The script URLs are the same as in the baseline, but one body changed, its integrity attribute was dropped and the HSTS header is gone.",
+    };
+  },
+  async weak() {
+    return {
+      current: har(page([await tag(SDK, false), await tag(APP)], "<script>window.step = 'pay';</" + "script>"),
+        { ...strictHeaders("x"), "Content-Security-Policy": "script-src * 'unsafe-inline' 'unsafe-eval'" }, [SDK, APP]),
+      allowlist: [SDK.url, "/assets/checkout.js"].join("\n"),
+      note: "Synthetic example. Every script is approved, but the policy would let any other script run too, and one tag has no SRI.",
+    };
+  },
+  async hardened() {
+    const tags = [await tag(SDK), await tag(APP)];
+    return {
+      current: har(page(tags), strictHeaders("m5Yc"), [SDK, APP]),
+      baseline: har(page(tags), strictHeaders("t7Ha"), [SDK, APP]),
+      allowlist: [SDK.url, "/assets/checkout.js"].join("\n"),
+      note: "Synthetic example. Scripts, hashes and headers match the baseline. The CSP nonce differs, as it should between page loads.",
+    };
+  },
+};
+
+// ---------- State ----------
+
+const samples = [...document.querySelectorAll("[data-example]")];
+const allowBox = byId("allowlist");
+let input = { current: null, baseline: null };
+let fromExample = false;
+let run = 0;
+let report = null;
+
+function el(tagName, className, content) {
+  const node = document.createElement(tagName);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content; // Capture data is only ever set as text.
+  return node;
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const clip = (s, max = 400) => (s.length > max ? `${s.slice(0, max)}…` : s);
+
+function item(label, status, target, message, detail) {
+  const li = el("li");
+  li.dataset.status = status;
+  const head = el("div", "finding-head");
+  const badge = el("span", "badge", label);
+  badge.dataset.status = status;
+  head.append(badge);
+  if (target) head.append(el("span", "finding-target", clip(target)));
+  li.append(head, el("div", "finding-text", message));
+  if (detail) li.append(el("div", "finding-detail", clip(detail)));
+  return li;
+}
+
+function show(state, signal, title, guidance, context = "") {
+  byId("results").dataset.state = state;
+  byId("signal").textContent = signal;
+  byId("summary").textContent = title;
+  byId("guidance").textContent = guidance;
+  byId("context").textContent = context;
+}
+
+function clearReport() {
+  report = null;
+  for (const id of ["meta-pills", "findings", "notices", "rows"]) byId(id).replaceChildren();
+  for (const id of ["meta-pills", "findings", "notes", "inventory", "more-rows"]) byId(id).hidden = true;
+}
+
+function render() {
+  const { findings, notices, inventory } = report;
+  const skipped = notices.filter(n => n.incomplete);
+  if (findings.length) {
+    show("flagged", "!", `${plural(findings.length, "finding")} to review`, "Approve, fix or document each item below.", report.page_url);
+  } else if (skipped.length) {
+    show("warn", "!", "No findings, but some checks did not run", "See the notes below for what is missing.", report.page_url);
+  } else {
+    show("ok", "✓", "No findings in the checks that ran", report.baseline_supplied
+      ? "The capture matches your allowlist and baseline."
+      : "The capture matches your allowlist. Add a baseline to run the 11.6.1 comparison.", report.page_url);
+  }
+
+  const count = req => findings.filter(f => f.requirement === req).length;
+  const pill = (content, alert) => byId("meta-pills").append(el("span", alert ? "pill alert" : "pill", content));
+  const kinds = kind => inventory.filter(r => r.kind === kind).length;
+  pill(`6.4.3: ${plural(count("6.4.3"), "finding")}`, count("6.4.3") > 0);
+  pill(report.baseline_supplied ? `11.6.1: ${plural(count("11.6.1"), "finding")}` : "11.6.1: not run (no baseline)", count("11.6.1") > 0);
+  pill(`${plural(inventory.length, "script")}, ${kinds("external_dynamic")} added at runtime`);
+  byId("meta-pills").hidden = false;
+
+  byId("findings").append(...findings.slice(0, MAX_ROWS).map(f => item(f.requirement, "flagged", f.target, f.message, f.detail)));
+  if (findings.length > MAX_ROWS) byId("findings").append(el("li", "", `${findings.length - MAX_ROWS} more. Use the CLI for the full list.`));
+  byId("findings").hidden = !findings.length;
+  byId("notices").append(...notices.slice(0, MAX_ROWS).map(n =>
+    item(n.incomplete ? "Not checked" : "Note", n.incomplete ? "warning" : "clean", n.target, n.message, n.detail)));
+  byId("notes-title").textContent = `${plural(notices.length, "note")}${skipped.length ? `, including ${plural(skipped.length, "check")} that did not run` : ""}`;
+  byId("notes").open = !findings.length && skipped.length > 0;
+  byId("notes").hidden = !notices.length;
+
+  byId("rows").append(...inventory.slice(0, MAX_ROWS).map(r => {
+    const tr = el("tr");
+    tr.append(...[clip(r.url), KIND[r.kind], APPROVED[r.authorized], r.observed_sha384 || "Not captured"].map(v => el("td", "", v)));
+    return tr;
+  }));
+  byId("more-rows").textContent = `Showing the first ${MAX_ROWS} of ${inventory.length} scripts. The CSV has all of them.`;
+  byId("more-rows").hidden = inventory.length <= MAX_ROWS;
+  byId("inventory").hidden = !inventory.length;
+}
+
+async function update() {
+  const id = ++run;
+  for (const slot of ["current", "baseline"]) byId(`${slot}-name`).textContent = input[slot] ? input[slot].name : "";
+  if (!input.current) {
+    clearReport();
+    show("idle", "–", "Waiting for a capture", "Choose a HAR or HTML file, or try a synthetic example.");
+    return;
+  }
+  let result;
+  try {
+    result = await analyze({
+      current: input.current.text,
+      baseline: input.baseline ? input.baseline.text : null,
+      allowlist: allowBox.value,
+    });
+  } catch (err) {
+    if (id !== run) return;
+    clearReport();
+    show("error", "?", "Cannot check this input", err instanceof Error ? err.message : "Unknown error.");
+    return;
+  }
+  if (id !== run) return; // A newer input replaced this one.
+  clearReport();
+  report = result;
+  render();
+}
+
+async function loadExample(key) {
+  samples.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.example === key)));
+  const id = ++run;
+  const example = key ? await EXAMPLES[key]() : null;
+  if (id !== run) return;
+  fromExample = Boolean(example);
+  const file = (text, name) => (text ? { text, name } : null);
+  input = {
+    current: file(example && example.current, "synthetic-current.har"),
+    baseline: file(example && example.baseline, "synthetic-baseline.har"),
+  };
+  allowBox.value = example ? example.allowlist : "";
+  byId("example-note").textContent = example ? example.note : "";
+  await update();
+}
+
+async function loadFile(slot, file) {
+  const id = ++run;
+  // Never compare a visitor's file with synthetic example data.
+  if (fromExample) {
+    fromExample = false;
+    input = { current: null, baseline: null };
+    allowBox.value = "";
+    byId("example-note").textContent = "";
+  }
+  samples.forEach(b => b.setAttribute("aria-pressed", "false"));
+  const target = input;
+  target[slot] = null;
+  let problem = "";
+  if (file.size > MAX_BYTES) problem = "This file is over the 100 MB limit for the browser. Use the CLI for larger captures.";
+  else {
+    try { target[slot] = { name: file.name, text: await file.text() }; } catch { problem = "The browser could not read this file."; }
+  }
+  if (target !== input) return; // An example or a reset replaced this file while it was loading.
+  if (problem) {
+    if (id !== run) return;
+    byId(`${slot}-name`).textContent = "";
+    clearReport();
+    show("error", "?", "Cannot check this input", problem);
+  } else await update();
+}
+
+for (const zone of document.querySelectorAll("[data-slot]")) {
+  const slot = zone.dataset.slot;
+  const picker = byId(`${slot}-file`);
+  picker.addEventListener("change", () => {
+    if (picker.files[0]) loadFile(slot, picker.files[0]);
+    picker.value = "";
+  });
+  for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
+    zone.addEventListener(type, e => {
+      e.preventDefault();
+      zone.classList.toggle("dragover", type === "dragenter" || type === "dragover");
+      if (type === "drop" && e.dataTransfer.files[0]) loadFile(slot, e.dataTransfer.files[0]);
+    });
+  }
+}
+// A file dropped outside a zone would otherwise replace this page.
+for (const type of ["dragover", "drop"]) window.addEventListener(type, e => e.preventDefault());
+
+let typing;
+allowBox.addEventListener("input", () => {
+  clearTimeout(typing);
+  typing = setTimeout(update, 200);
+});
+samples.forEach(b => b.addEventListener("click", () => loadExample(b.dataset.example)));
+byId("clear").addEventListener("click", () => loadExample(""));
+byId("download").addEventListener("click", () => {
+  if (!report) return;
+  const url = URL.createObjectURL(new Blob([inventoryCsv(report)], { type: "text/csv;charset=utf-8" }));
+  const link = el("a");
+  link.href = url;
+  link.download = "qsa-script-inventory.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+byId("checker").hidden = false;
+loadExample("pixel");
+
+// ---------- 14-day demand test. No measurement tag is loaded. ----------
+
+const cutoff = Date.parse(byId("deadline").dateTime);
+const start = cutoff - 14 * 86400000;
+const plans = new Map([["pass", "$79 one-time audit pass"], ["ci", "$149 annual CI"]]);
+let expiryTimer;
+const active = () => Date.now() >= start && Date.now() < cutoff;
+function windowState() {
+  clearTimeout(expiryTimer);
+  const open = active();
+  byId("access").hidden = byId("active-banner").hidden = byId("access-link").hidden = !open;
+  byId("closed-banner").hidden = Date.now() < cutoff;
+  for (const [id, plan] of plans) {
+    const link = byId(id);
+    if (!open) { link.removeAttribute("href"); continue; }
+    // Fixed text only: nothing from a capture, allowlist or result may enter this link.
+    const subject = `[Early-Access] checkout-script-pack / ${plan}`;
+    const body = [
+      `I'm interested in the proposed ${plan}.`,
+      "Work domain: ",
+      "Your role (merchant, agency, service provider, QSA): ",
+      "How many payment pages do you review, and how often? ",
+      "How do you keep evidence for 6.4.3 and 11.6.1 today? ",
+      "Please leave out HAR files, page URLs, credentials and customer data.",
+    ].join("\r\n");
+    link.href = `mailto:clearline-tools@agentmail.to?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+  const until = (Date.now() < start ? start : cutoff) - Date.now();
+  if (until > 0) expiryTimer = setTimeout(windowState, Math.min(until + 5, 2147483647));
+}
+for (const id of plans.keys()) byId(id).addEventListener("click", e => {
+  if (!active()) { e.preventDefault(); windowState(); return; }
+  (window.dataLayer ||= []).push({ event: "checkout_price_inquiry", plan: id }); // Page memory only.
+});
+windowState();
+window.addEventListener("pageshow", windowState);
+document.addEventListener("visibilitychange", windowState);
+
+})();
+</script>
+</body>
+</html>
