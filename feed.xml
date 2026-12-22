@@ -12,6 +12,13 @@
     <uri>https://clearlinetools.github.io/</uri>
   </author>
   <entry>
+    <title>&quot;Unexpected input(s)&quot; in GitHub Actions: 7 input pitfalls with reusable workflows and actions</title>
+    <link href="https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html"/>
+    <id>https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html</id>
+    <updated>2026-12-22T12:30:00Z</updated>
+    <summary>Why a stale with: key is a warning on an action but a broken run on a reusable workflow, and six other input traps from checking 30 public version bumps.</summary>
+  </entry>
+  <entry>
     <title>Your payment page HTML does not list all its scripts: a 30-capture HAR test</title>
     <link href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html" rel="alternate" type="text/html"/>
     <id>https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html</id>
