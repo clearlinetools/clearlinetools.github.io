@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nFEi+st7OXT+JVPug7mbHvKy3RYSnD88aGqYvFxRYGw='; style-src 'sha256-Kaqk/U+QDC4Cp8Rs8pEeCGmxSyef+e+xenMLOB1ckj0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gFTJYEGihbwAq0lwJiH5T9g3YYoUj3zEmXliU8PMMXE='; style-src 'sha256-aRoBSRWcEq3T2nZUFZDiLJL8Ezl3mxsJw1JwboeZuGw='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Linux x86-64 Python wheel SIGILL &amp; AVX checker · Clearline Tools</title>
-  <meta name="description" content="Inspect Linux x86-64 .whl and ELF64 .so binaries locally in your browser for unguarded AVX/AVX2/AVX-512 instructions and GLIBC version requirements.">
+  <title>Python wheel SIGILL checker for Linux x86-64 (AVX) &amp; ARM64 (LSE/SVE) · Clearline Tools</title>
+  <meta name="description" content="Inspect Linux x86-64 and aarch64 (ARM64) .whl and ELF64 .so binaries locally in your browser for unguarded AVX/AVX2/AVX-512 or LSE/DotProd/SVE instructions and GLIBC version requirements.">
   <link rel="canonical" href="https://clearlinetools.github.io/wheel-native-abi-guard-lab.html">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath fill='%23b62932' d='M0 0h20v10H0z'/%3E%3Cpath fill='%231d2425' d='M0 13h20v3l-10 8L0 16z'/%3E%3C/svg%3E">
-  <meta property="og:title" content="Check Linux x86-64 Python wheels for SIGILL before you ship">
+  <meta property="og:title" content="Check Linux x86-64 and ARM64 Python wheels for SIGILL before you ship">
   <meta property="og:description" content="Drop a .whl or ELF64 .so file or try built-in synthetic examples. Runs completely offline in your browser tab.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://clearlinetools.github.io/wheel-native-abi-guard-lab.html">
@@ -141,6 +141,8 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
 .reads li{font-size:.93rem;color:var(--muted);overflow-wrap:anywhere}
 .reads .more{display:block;font-size:1rem}
 #benchmark a{overflow-wrap:anywhere}
+/* v0.4.0: architecture tag on each checked member */
+.arch{font:600 .72rem/1.3 var(--mono);padding:.1rem .4rem;border:1px solid #9fb3ac;border-radius:4px;color:#334743;background:#fff}
 </style>
 </head>
 <body>
@@ -151,12 +153,12 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
 <main class="wrap">
   <div class="intro">
     <div class="eyebrow"><span>Wheel Native ABI Guard</span> <span class="divider">/</span> Free browser preview</div>
-    <h1>Python wheel SIGILL &amp; AVX checker</h1>
-    <p class="lead"><code>Illegal instruction (core dumped)</code> on an older CPU, even though <code>auditwheel</code> passed? Check Linux x86-64 <code>.whl</code> and <code>.so</code> files for unguarded AVX/AVX2/AVX-512 code and GLIBC floors before you publish.</p>
+    <h1>Python wheel SIGILL checker: AVX &amp; ARM64 LSE/SVE</h1>
+    <p class="lead"><code>Illegal instruction (core dumped)</code> on an older x86 CPU, a Raspberry Pi 4 or another ARMv8.0 board, even though <code>auditwheel</code> passed? Check Linux x86-64 and aarch64 <code>.whl</code> and <code>.so</code> files for unguarded AVX/AVX2/AVX-512 or ARM64 LSE/DotProd/I8MM/BF16/SVE code and GLIBC floors before you publish.</p>
     <p class="local"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Runs locally, even offline. Your wheel never leaves this browser tab.</p>
   </div>
-  <noscript>This checker needs JavaScript. You can still copy the CI and pre-commit setup and read the 30-wheel benchmark below.</noscript>
-  <section class="checker" aria-label="Inspect a Linux x86-64 wheel or ELF shared library" id="checker" hidden>
+  <noscript>This checker needs JavaScript. You can still copy the CI and pre-commit setup and read the benchmark and the ARM64 results below.</noscript>
+  <section class="checker" aria-label="Inspect a Linux x86-64 or aarch64 wheel or ELF shared library" id="checker" hidden>
     <div class="toolrow">
       <div class="examples" role="group" aria-label="Load a synthetic example">
         <span>Try an example</span>
@@ -164,14 +166,16 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
         <button type="button" data-example="dispatched" aria-pressed="false">Runtime dispatch</button>
         <button type="button" data-example="avx512" aria-pressed="false">Localized AVX-512</button>
         <button type="button" data-example="sibling" aria-pressed="false">_avx2 sibling</button>
+        <button type="button" data-example="arm64" aria-pressed="false">ARM64 unguarded LSE/SVE</button>
+        <button type="button" data-example="arm64-outline" aria-pressed="false">ARM64 outline atomics</button>
       </div>
       <button type="button" id="clear">Reset</button>
     </div>
 
     <div class="dropzone" id="dropzone">
       <div class="dropzone-copy">
-        <strong id="drop-title">Drop a Linux x86-64 <code>.whl</code> or <code>.so</code> file here</strong>
-        <p id="drop-desc">Parses ZIP central directory, ELF64 <code>.text</code> VEX/EVEX distribution, CPUID/XGETBV/IFUNC guards, and <code>GLIBC_*</code> symbols in memory.</p>
+        <strong id="drop-title">Drop a Linux x86-64 or aarch64 <code>.whl</code> or <code>.so</code> file here</strong>
+        <p id="drop-desc">Parses the ZIP central directory, ELF64 code (x86-64 VEX/EVEX distribution; ARM64 LSE/DotProd/I8MM/BF16/SVE instruction words), CPU-detection signals (CPUID/XGETBV/IFUNC; <code>getauxval</code> imports and <code>MRS</code> ID-register reads) and <code>GLIBC_*</code> symbols in memory.</p>
       </div>
       <div>
         <input type="file" id="file-input" accept=".whl,.so,.so.*,application/octet-stream">
@@ -188,7 +192,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
       <p id="guidance"></p>
       <ul id="findings" hidden></ul>
     </div>
-    <p id="usage">Scope: Linux x86-64 ELF64 binaries only. The browser analyzer inspects 4 KiB code-region VEX/EVEX dominance, CPUID/XGETBV/IFUNC signals, optional <code>_avx2</code> sibling files, and <code>.gnu.version_r</code> GLIBC versions. Static scanning is a heuristic and does not execute binaries or prove runtime reachability on every CPU. macOS, Windows, ARM64, and multi-module symbol collisions are outside this check.</p>
+    <p id="usage">Scope: Linux x86-64 and aarch64 ELF64 binaries. On x86-64 the analyzer inspects 4 KiB code-region VEX/EVEX dominance, CPUID/XGETBV/IFUNC signals and optional <code>_avx2</code> sibling files. On aarch64 (new in v0.4.0) it counts LSE, DotProd, I8MM, BF16 and SVE/SVE2 instruction words outside guarded outline-atomics helpers and looks for <code>getauxval</code>-style imports, <code>MRS</code> ID-register reads, IFUNC and IRELATIVE; one such signal is enough for a binary to be reported clean. Both: <code>.gnu.version_r</code> GLIBC versions. Static scanning is a heuristic and does not execute binaries or prove runtime reachability on every CPU. macOS, Windows, 32-bit ARM and multi-module symbol collisions are outside this check.</p>
     <p id="example-note"></p>
   </section>
 
@@ -209,8 +213,8 @@ jobs:
       - uses: actions/checkout@v4
       # Or use your own build step that writes wheels to dist/
       - run: python3 -m pip wheel . --no-deps -w dist
-      - uses: clearlinetools/wheel-isa-check@v0.3.1</pre>
-    <p class="fine">Runs on Linux x86-64 wheels in <code>dist/</code>. <a href="https://github.com/clearlinetools/wheel-isa-check">Source and options <span aria-hidden="true">↗</span></a></p>
+      - uses: clearlinetools/wheel-isa-check@v0.4.0</pre>
+    <p class="fine">Runs on Linux x86-64 and aarch64 wheels in <code>dist/</code>. <a href="https://github.com/clearlinetools/wheel-isa-check">Source and options <span aria-hidden="true">↗</span></a></p>
   </section>
 
   <section class="ci-card" id="pre-commit-setup" aria-labelledby="pc-title" data-copy-group>
@@ -220,10 +224,10 @@ jobs:
     </div>
     <pre id="pc-snippet" role="region" aria-label="pre-commit configuration" tabindex="0">repos:
   - repo: https://github.com/clearlinetools/wheel-isa-check
-    rev: v0.3.1
+    rev: v0.4.0
     hooks:
       - id: wheel-isa-check</pre>
-    <p class="fine">This hook sees only files staged in a commit, such as vendored or prebuilt binaries. Wheels you build into an untracked <code>dist/</code> need the manual hook <code>wheel-isa-check-dist</code> or the CI job above. The hook reads files only; <code>pre-commit</code> installs it with pip on first run. <a href="https://github.com/clearlinetools/wheel-isa-check/blob/v0.3.1/README.md#pre-commit">Both hooks and their options <span aria-hidden="true">↗</span></a></p>
+    <p class="fine">This hook sees only files staged in a commit, such as vendored or prebuilt binaries. Wheels you build into an untracked <code>dist/</code> need the manual hook <code>wheel-isa-check-dist</code> or the CI job above. The hook reads files only; <code>pre-commit</code> installs it with pip on first run. <a href="https://github.com/clearlinetools/wheel-isa-check/blob/v0.4.0/README.md#pre-commit">Both hooks and their options <span aria-hidden="true">↗</span></a></p>
   </section>
 
   <!-- The free diagnostic stays available when the 14-day inquiry period closes. -->
@@ -250,7 +254,7 @@ jobs:
   <div class="closed" id="closed-banner" hidden><strong>Validation closed.</strong> The 14-day inquiry period has ended. No payment was collected. You can still use the free wheel checker and the MIT Action.</div>
 
   <section id="benchmark">
-    <div class="eyebrow">Benchmark · 30 public PyPI wheels</div>
+    <div class="eyebrow">Benchmark · 30 public PyPI wheels (x86-64)</div>
     <h2>Why <code>auditwheel</code> and naive instruction scanners miss the middle ground</h2>
     <p>We executed 30 unmodified Linux x86-64 PyPI wheels in QEMU user-mode (Nehalem, no AVX/AVX2/AVX-512). Twenty crashed with <code>SIGILL</code> (exit 132) across 8 projects and 15 releases; ten—including NumPy and Polars LTS CPU—contained AVX instructions behind runtime dispatch and completed cleanly.</p>
     <table>
@@ -268,6 +272,11 @@ jobs:
     <p>We also ran the v0.3.0 browser and CLI engines (x86-64 instruction-length decoder + imported CPU-dispatch symbol check) on 43 public PyPI wheels: these 30 and 13 more builds of the same projects (458 ELF members; 0 diffs between Python and JS). On the 30 benchmark wheels, the <code>flagged</code> rule scored <strong>17/20 SIGILL detected and 0/10 safe wheels flagged</strong> (extra 13 builds: 8/9 SIGILL detected, 1/3 safe flagged on <code>imops 0.13.0</code>).</p>
     <p>On the same 43 wheels, v0.3.0 reduced false <code>warning</code> alerts on safe multi-arch wheels from <strong>5/10 down to 0/10</strong> (0/3 on extra safe builds) and warns on all 3 <code>ipctk 1.6.1</code> wheels via the post-hoc <code>avx-without-os-guard</code> rule—bringing combined <code>flagged</code> + <code>warning</code> to <strong>20/20 SIGILL and 0/10 safe</strong> on the 30-wheel set (9/9 SIGILL and 1/3 safe on the extra 13). Note: <code>avx-without-os-guard</code> was tuned after inspecting <code>ipctk 1.6.1</code> and also warns on self-guarding <code>ipctk 1.6.2</code>.</p>
     <p><strong>v0.3.1</strong> adds the <code>pre-commit</code> hooks. Its checker file is byte-identical to v0.3.0, so the numbers above, measured with v0.3.0, describe both releases. Sources: <a href="https://github.com/clearlinetools/wheel-isa-check/blob/v0.3.1/README.md#accuracy-on-43-real-pypi-wheels">accuracy tables for the 43 wheels and which rules were set after seeing results <span aria-hidden="true">↗</span></a>, and the release notes for <a href="https://github.com/clearlinetools/wheel-isa-check/releases/tag/v0.3.0">v0.3.0 <span aria-hidden="true">↗</span></a> and <a href="https://github.com/clearlinetools/wheel-isa-check/releases/tag/v0.3.1">v0.3.1 <span aria-hidden="true">↗</span></a>.</p>
+    <h3 id="arm64">ARM64 (aarch64) in v0.4.0: what was and was not measured</h3>
+    <p><strong>v0.4.0</strong> adds the aarch64 check and leaves x86-64 as it was: on the same 43 wheels (458 ELF members, 5,683 compared fields) both engines give exactly the saved v0.3.0 results.</p>
+    <p>On 34 real PyPI <code>aarch64</code> wheels (402 ELF members) v0.4.0 reports <strong>0 <code>flagged</code> and 0 <code>warning</code></strong>. That is a static result. None of the 34 was executed on an ARMv8.0 CPU, and we found no real PyPI wheel with unguarded ARM64 extension code.</p>
+    <p>Detection was measured on 11 builds of one C file that we compiled ourselves and ran in QEMU user-mode, not on real hardware. Nine of them stop with <code>SIGILL</code> under the <code>cortex-a72</code> model (ARMv8.0, the core of the Raspberry Pi 4). The checker reported <strong>7 of those 9</strong> (5 <code>flagged</code>, 2 <code>warning</code>) and neither of the 2 builds that run.</p>
+    <p><strong>The 2 misses are limits of the rules:</strong> a build with a single LSE instruction (a family counts from 2), and a <code>-mcpu=neoverse-n1</code> build that also imports <code>getauxval</code> for an unrelated purpose (any runtime-detection signal makes a binary <code>clean</code>). The thresholds and that rule were set after looking at 22 of the 34 wheels, and the 0 false alerts depend on that rule. Sources: <a href="https://github.com/clearlinetools/wheel-isa-check/blob/v0.4.0/README.md#measured-results">measured results and limits for v0.4.0 <span aria-hidden="true">↗</span></a> and the <a href="https://github.com/clearlinetools/wheel-isa-check/releases/tag/v0.4.0">v0.4.0 release notes <span aria-hidden="true">↗</span></a>.</p>
     <h3>Read the studies</h3>
     <ul class="reads">
       <li><a class="more" href="blog/python-wheel-cpuid-ifunc-pitfalls.html">Follow-up: why finding CPUID or IFUNC does not prove a wheel is safe <span aria-hidden="true">→</span></a> Eight pitfalls of static wheel checks, including a <code>cpuid</code> instruction that guards nothing, byte matches that are not instructions, and CPU checks that live in another library.</li>
@@ -280,23 +289,27 @@ jobs:
 (() => {
 "use strict";
 /**
- * wheel-isa-check v0.3.0 — zero-network, zero-dependency Linux x86-64 Python wheel (.whl) and
- * ELF64 (.so) analyzer for AVX/AVX2/AVX-512 code that can crash with SIGILL, plus GLIBC floors.
+ * wheel-isa-check v0.4.0 — zero-network, zero-dependency Linux x86-64 and aarch64 Python wheel (.whl)
+ * and ELF64 (.so) analyzer for AVX/AVX2/AVX-512 (x86-64) or LSE/DotProd/I8MM/BF16/SVE (aarch64) code
+ * that can crash with SIGILL, plus GLIBC floors.
  *
  * Mirrors wheel_isa_check.py member for member: every executable section is decoded with a
  * linear-sweep x86-64 instruction-length decoder (no raw byte matching), runtime-dispatch evidence
  * is CPUID, XGETBV, STT_GNU_IFUNC symbols, R_X86_64_IRELATIVE relocations and imported CPU-feature
- * symbols such as libgcc's __cpu_model, and Mach-O, PE and non-x86-64 ELF files are counted as
- * skipped, never as checked.
+ * symbols such as libgcc's __cpu_model. aarch64 code (v0.4.0) is matched word by word against the A64
+ * encodings; LSE inside guarded outline-atomics helpers is never reported, and dispatch evidence is a
+ * getauxval-style import, an MRS read of an ID register, IFUNC symbols and R_AARCH64_IRELATIVE.
+ * Mach-O, PE and other ELF machines are counted as skipped, never as checked.
  *
  * Runs in modern browsers (DecompressionStream) and Node.js 18+ (pass opts.nodeInflate).
  * Only `export function` declarations are used, so the lab's build.mjs can inline this file.
  * Clearline Tools · MIT License · https://clearlinetools.github.io/wheel-native-abi-guard-lab.html
  */
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 const EM_X86_64 = 62;
+const EM_AARCH64 = 183;
 const SHT_RELA = 4;
 const SHT_NOBITS = 8;
 const SHT_DYNSYM = 11;
@@ -306,6 +319,7 @@ const PT_LOAD = 1;
 const PF_X = 0x1;
 const STT_GNU_IFUNC = 10;
 const R_X86_64_IRELATIVE = 37;
+const R_AARCH64_IRELATIVE = 1032;
 const MAX_VERNEED_RECORDS = 65536;
 
 // Rule thresholds.
@@ -324,12 +338,30 @@ const NO_OS_GUARD_MIN_MODERN = 32;
 const CPU_FEATURE_IMPORTS = ['__cpu_model', '__cpu_indicator_init', '__cpu_features2',
   '__x86_get_cpuid_feature_leaf', '_dl_x86_get_cpu_features', 'av_get_cpu_flags', 'OPENSSL_ia32cap_P'];
 
+/**
+ * aarch64 (v0.4.0). Undefined dynamic symbols through which a binary learns the CPU features at run time.
+ * `getauxval` and `__getauxval` (libgcc outline atomics) are the two seen in the 2026-12-23 PyPI corpus;
+ * the others are documented entry points of compiler-rt, libgcc, FreeBSD, Android, OpenSSL and FFmpeg.
+ */
+const A64_CPU_FEATURE_IMPORTS = ['getauxval', '__getauxval', 'elf_aux_info', 'android_getCpuFeatures',
+  '__aarch64_cpu_features', '__init_cpu_features', '__init_cpu_features_resolver',
+  '__aarch64_have_lse_atomics', 'OPENSSL_armcap_P', 'av_get_cpu_flags'];
+// A family counts only from 2 instructions (one stray data word in .text can match an encoding), SVE only
+// when at least 8 words of the SVE space come with a PTRUE/WHILE predicate setup, and the blocking verdict
+// needs 24 such instructions (the same count as WIDESPREAD_MIN_MODERN).
+const A64_FAMILY_MIN = 2;
+const A64_SVE_MIN = 8;
+const A64_FLAG_MIN = 24;
+const A64_OUTLINE_WINDOW = 3; // a CBZ/CBNZ on x16 at most this many words before an LSE instruction, no RET between
+
 const ELF_MACHINES = { 3: 'x86', 21: 'ppc64', 22: 's390x', 40: 'arm', 62: 'x86-64', 183: 'aarch64', 243: 'riscv' };
 const SIBLING_RE = /[_-](?:avx(?:2|512)?|sse\d+)(?=\.)/i;
 const BINARY_NAME_RE = /\.(?:so(?:\.\d+)*|pyd|dll|dylib)$/i;
 const GLIBC_RE = /^GLIBC_([0-9]{1,4})\.([0-9]{1,4})(?:\.([0-9]{1,4}))?$/;
-const MANYLINUX_RE = /manylinux_(\d{1,4})_(\d{1,4})_x86_64/gi;
-const LEGACY_MANYLINUX = { manylinux1_x86_64: '2.5', manylinux2010_x86_64: '2.12', manylinux2014_x86_64: '2.17' };
+const MANYLINUX_RE = /manylinux_(\d{1,4})_(\d{1,4})_(?:x86_64|aarch64)/gi;
+const LEGACY_MANYLINUX = {
+  manylinux1_x86_64: '2.5', manylinux2010_x86_64: '2.12', manylinux2014_x86_64: '2.17', manylinux2014_aarch64: '2.17',
+};
 
 const utf8 = new TextDecoder('utf-8', { fatal: false });
 
@@ -365,6 +397,11 @@ function ruleThresholds() {
     noOsGuardRatioPct: NO_OS_GUARD_RATIO_PCT,
     noOsGuardMinModern: NO_OS_GUARD_MIN_MODERN,
     cpuFeatureImports: [...CPU_FEATURE_IMPORTS],
+    a64CpuFeatureImports: [...A64_CPU_FEATURE_IMPORTS],
+    a64FamilyMin: A64_FAMILY_MIN,
+    a64SveMin: A64_SVE_MIN,
+    a64FlagMin: A64_FLAG_MIN,
+    a64OutlineWindow: A64_OUTLINE_WINDOW,
   };
 }
 
@@ -376,7 +413,7 @@ function isElf64X86_64(bytes) {
   return view(bytes).getUint16(18, true) === EM_X86_64;
 }
 
-/** Returns { kind, label }. kind: elf64-x86-64 | elf-truncated | elf-other | macho | pe | unknown. */
+/** Returns { kind, label }. kind: elf64-x86-64 | elf64-aarch64 | elf-truncated | elf-other | macho | pe | unknown. */
 function classifyBinary(bytes) {
   const n = bytes.length;
   const magic = n >= 4 ? ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0 : -1;
@@ -385,6 +422,9 @@ function classifyBinary(bytes) {
     const machine = view(bytes).getUint16(18, bytes[5] !== 2);
     if (bytes[4] === 2 && bytes[5] === 1 && machine === EM_X86_64) {
       return n >= 64 ? { kind: 'elf64-x86-64', label: 'ELF64 x86-64' } : { kind: 'elf-truncated', label: 'ELF (truncated header)' };
+    }
+    if (bytes[4] === 2 && bytes[5] === 1 && machine === EM_AARCH64) {
+      return n >= 64 ? { kind: 'elf64-aarch64', label: 'ELF64 aarch64' } : { kind: 'elf-truncated', label: 'ELF (truncated header)' };
     }
     const bits = { 1: '32', 2: '64' }[bytes[4]] || '?';
     return { kind: 'elf-other', label: `ELF${bits} ${ELF_MACHINES[machine] || `machine ${machine}`}` };
@@ -473,7 +513,7 @@ function execSegments(bytes) {
   return out;
 }
 
-function countDynsym(bytes, sec, strings) {
+function countDynsym(bytes, sec, strings, featureNames = CPU_FEATURE_IMPORTS) {
   let ifuncCount = 0;
   const pyInit = [];
   const cpuImports = [];
@@ -484,7 +524,7 @@ function countDynsym(bytes, sec, strings) {
     const stName = v.getUint32(so, true);
     if (v.getUint16(so + 6, true) === 0 && stName) { // undefined: provided by another library
       const name = readCString(strings, stName);
-      if (CPU_FEATURE_IMPORTS.includes(name) && !cpuImports.includes(name)) cpuImports.push(name);
+      if (featureNames.includes(name) && !cpuImports.includes(name)) cpuImports.push(name);
     }
     // "PyInit_"
     if (stName + 7 <= strings.length && strings[stName] === 0x50 && strings[stName + 1] === 0x79 &&
@@ -496,13 +536,13 @@ function countDynsym(bytes, sec, strings) {
   return { ifuncCount, pyInit, cpuImports: cpuImports.sort() };
 }
 
-/** Count R_X86_64_IRELATIVE entries: how hidden/static IFUNC resolvers appear in .rela.plt/.rela.dyn. */
-function countIrelative(bytes, sec) {
+/** Count IRELATIVE entries: how hidden/static IFUNC resolvers appear in .rela.plt/.rela.dyn. */
+function countIrelative(bytes, sec, rtype = R_X86_64_IRELATIVE) {
   const v = view(bytes);
   const end = Math.min(sec.offset + sec.size, bytes.length);
   let count = 0;
   for (let o = sec.offset; o < end - 23; o += sec.entsize) {
-    if (v.getUint32(o + 8, true) === R_X86_64_IRELATIVE) count++;
+    if (v.getUint32(o + 8, true) === rtype) count++;
   }
   return count;
 }
@@ -541,7 +581,7 @@ function readVerneed(bytes, sec, strings) {
  * codeSource is "sections", "segments" (no usable section table) or null (nothing to scan).
  * truncated is true when any code range extends past the end of the file.
  */
-function parseElf64Sections(bytes) {
+function parseElf64Sections(bytes, machine = EM_X86_64) {
   need(bytes, 64);
   const secs = readSectionTable(bytes);
   let ranges = secs.filter(isCodeSection).map((s) => ({ name: s.name || '(unnamed)', offset: s.offset, size: s.size }));
@@ -574,7 +614,8 @@ function parseElf64Sections(bytes) {
   let glibcSet = new Set();
   const dynsym = secs.find((s) => s.type === SHT_DYNSYM && s.link < secs.length);
   if (dynsym && dynsym.entsize >= 24) {
-    const r = countDynsym(bytes, dynsym, sectionBytes(bytes, secs[dynsym.link]));
+    const r = countDynsym(bytes, dynsym, sectionBytes(bytes, secs[dynsym.link]),
+      machine === EM_AARCH64 ? A64_CPU_FEATURE_IMPORTS : CPU_FEATURE_IMPORTS);
     ifuncCount = r.ifuncCount;
     pyInitSymbols = r.pyInit;
     cpuFeatureImports = r.cpuImports;
@@ -582,7 +623,9 @@ function parseElf64Sections(bytes) {
   const verneed = secs.find((s) => s.type === SHT_GNU_VERNEED && s.link < secs.length);
   if (verneed) glibcSet = readVerneed(bytes, verneed, sectionBytes(bytes, secs[verneed.link]));
   for (const s of secs) {
-    if (s.type === SHT_RELA && s.entsize >= 24) irelativeCount += countIrelative(bytes, s);
+    if (s.type === SHT_RELA && s.entsize >= 24) {
+      irelativeCount += countIrelative(bytes, s, machine === EM_AARCH64 ? R_AARCH64_IRELATIVE : R_X86_64_IRELATIVE);
+    }
   }
 
   const text = code.find((c) => c.name === '.text');
@@ -950,31 +993,178 @@ function isAvxMajority(s) {
   return s.modernTotal >= NO_OS_GUARD_MIN_MODERN && s.modernTotal * 100 >= s.vectorTotal * NO_OS_GUARD_RATIO_PCT;
 }
 
+// ------------------------------------------------------------------------- aarch64 (v0.4.0)
+//
+// A64 instructions are 32-bit little-endian words. The masks below are the fixed bits of the encodings in
+// the Arm A-profile A64 instruction set; each was derived from LLVM 18 `llvm-mc --show-encoding` output and
+// checked against `llvm-objdump` on every aarch64 binary of the 2026-12-23 PyPI corpus (see REPORT.md).
+// The same masks are applied by the same statements in wheel_isa_check.py. `>>> 0` keeps masked words
+// unsigned (JavaScript bitwise operators return signed 32-bit integers).
+
+/** Candidate class by the top byte of the word; 0 = not a candidate (skipped at once). */
+function buildA64TopTable() {
+  const t = new Uint8Array(256);
+  for (let b = 0; b < 256; b++) {
+    if ((b & 0x1e) === 0x04) t[b] = 1; // SVE/SVE2 encoding space (bits 28:25 = 0010)
+    else if ((b & 0x3f) === 0x38) t[b] = 2; // atomic memory operations share this byte with register-offset loads
+    else if ((b & 0x3f) === 0x08) t[b] = 3; // CAS/CASP share this byte with the exclusive loads and stores
+    else if ((b & 0x9f) === 0x0e) t[b] = 4; // Advanced SIMD three-same
+    else if ((b & 0x9f) === 0x0f) t[b] = 5; // Advanced SIMD by element
+    else if (b === 0xd5) t[b] = 6; // system instructions (MRS)
+    else if (b === 0x1e) t[b] = 7; // scalar floating point (BFCVT)
+  }
+  return t;
+}
+
+const A64_RET = 0xd65f03c0;
+const A64_TOP = buildA64TopTable();
+const A64_KEYS = ['lseTotal', 'lseOutlined', 'lseInline', 'dotprodTotal', 'i8mmTotal', 'bf16Total', 'sveTotal',
+  'svePredTotal', 'mrsIdCount', 'wordCount'];
+
+/**
+ * Classify every 32-bit word of one executable section.
+ * lseTotal = CAS/CASP/SWP/LD<op> (ST<op> aliases included); lseOutlined = those with a CBZ/CBNZ on w16/x16
+ * in the three words before and no RET in between (the libgcc/compiler-rt outline-atomics helper shape);
+ * sveTotal = words in the
+ * SVE/SVE2 encoding space (allocated or not); svePredTotal = PTRUE(S)/WHILE*; mrsIdCount = MRS of an ID
+ * register (op0=3, op1=0, CRn=0), the trapped-and-emulated feature probe.
+ */
+function scanAarch64Code(code) {
+  const n = code.length >>> 2;
+  const v = view(code);
+  const top = A64_TOP;
+  let lse = 0, outlined = 0, dot = 0, i8mm = 0, bf16 = 0, sve = 0, svePred = 0, mrs = 0;
+  for (let i = 0; i < n; i++) {
+    const w = v.getUint32(i << 2, true);
+    const k = top[w >>> 24];
+    if (!k) continue;
+    if (k === 1) {
+      sve++;
+      if (((w & 0xff3efc10) >>> 0) === 0x2518e000 || ((w & 0xff20e000) >>> 0) === 0x25200000) svePred++;
+    } else if (k === 2 || k === 3) {
+      let hit;
+      if (k === 2) {
+        // size 111 0 00 A R 1 Rs o3 opc 00 Rn Rt: o3=0 is LD<op>, o3=1 with opc=000 is SWP
+        hit = (w & 0x3f200c00) === 0x38200000 && (!(w & 0x8000) || !(w & 0x7000));
+      } else {
+        // CAS; CASP (its register pairs start at an even register: bit 16 of Rs and bit 0 of Rt are 0)
+        hit = (w & 0x3fa07c00) === 0x08a07c00 || ((w & 0xbfa17c01) >>> 0) === 0x08207c00;
+      }
+      if (hit) {
+        lse++;
+        const stop = Math.max(0, i - A64_OUTLINE_WINDOW);
+        for (let j = i - 1; j >= stop; j--) {
+          const x = v.getUint32(j << 2, true);
+          if (x === A64_RET) break; // another function ends here: its flag test does not guard this one
+          if ((x & 0x7e00001f) === 0x34000010) { outlined++; break; } // CBZ/CBNZ w16|x16
+        }
+      }
+    } else if (k === 4) {
+      if (((w & 0x9fe0fc00) >>> 0) === 0x0e809400) dot++; // SDOT/UDOT (vector)
+      else if (((w & 0xbfe0fc00) >>> 0) === 0x0e809c00 || ((w & 0xdfe0fc00) >>> 0) === 0x4e80a400 ||
+        ((w & 0xffe0fc00) >>> 0) === 0x4e80ac00) i8mm++; // USDOT (vector), SMMLA/UMMLA, USMMLA
+      else if (((w & 0xbfe0fc00) >>> 0) === 0x2e40fc00 || ((w & 0xffe0fc00) >>> 0) === 0x6e40ec00 ||
+        ((w & 0xbfe0fc00) >>> 0) === 0x2ec0fc00 || ((w & 0xbffffc00) >>> 0) === 0x0ea16800) bf16++; // BFDOT, BFMMLA, BFMLAL, BFCVTN(2)
+    } else if (k === 5) {
+      if (((w & 0x9fc0f400) >>> 0) === 0x0f80e000) dot++; // SDOT/UDOT (by element)
+      else if (((w & 0xbf00f400) >>> 0) === 0x0f00f000) { // opcode 1111, U=0: SUDOT/USDOT or BFDOT/BFMLAL (by element)
+        if (w & 0x00400000) bf16++; else i8mm++;
+      }
+    } else if (k === 6) {
+      if (((w & 0xfffff000) >>> 0) === 0xd5380000) mrs++;
+    } else if (((w & 0xfffffc00) >>> 0) === 0x1e634000) bf16++; // BFCVT
+  }
+  return {
+    lseTotal: lse, lseOutlined: outlined, lseInline: lse - outlined, dotprodTotal: dot, i8mmTotal: i8mm,
+    bf16Total: bf16, sveTotal: sve, svePredTotal: svePred, mrsIdCount: mrs, wordCount: n,
+  };
+}
+
+/** Extension instructions that count for the aarch64 rules, and the families they belong to. */
+function a64Unguarded(s) {
+  let total = 0;
+  const families = [];
+  if (s.lseInline >= A64_FAMILY_MIN) { total += s.lseInline; families.push(`LSE=${s.lseInline}`); }
+  for (const [label, key] of [['DotProd', 'dotprodTotal'], ['I8MM', 'i8mmTotal'], ['BF16', 'bf16Total']]) {
+    if (s[key] >= A64_FAMILY_MIN) { total += s[key]; families.push(`${label}=${s[key]}`); }
+  }
+  if (s.sveTotal >= A64_SVE_MIN && s.svePredTotal > 0) { total += s.sveTotal; families.push(`SVE=${s.sveTotal}`); }
+  return { total, families };
+}
+
+function analyzeAarch64(filename, parsed, info) {
+  const scans = parsed.code.map((c) => scanAarch64Code(c.bytes));
+  const a64 = {};
+  for (const k of A64_KEYS) a64[k] = scans.reduce((acc, s) => acc + s[k], 0);
+  const { total: extTotal, families } = a64Unguarded(a64);
+  a64.extTotal = extTotal;
+  // The x86-64 counters stay present (all zero) so that consumers of v0.3.0 reports keep working.
+  const stats = info.stats = { ...mergeStats([]), ...a64 };
+  const imports = parsed.cpuFeatureImports;
+  const hasGuard = imports.length > 0 || a64.mrsIdCount > 0 || parsed.ifuncCount > 0 || parsed.irelativeCount > 0;
+  const signals = `CPU-feature imports=${imports.length ? imports.join('+') : 0}, MRS ID reads=${a64.mrsIdCount}, ` +
+    `IFUNC=${parsed.ifuncCount}, IRELATIVE=${parsed.irelativeCount}`;
+
+  let status = 'clean';
+  let rule = null;
+  let reason = 'Baseline aarch64 code (no LSE/DotProd/I8MM/BF16/SVE outside guarded outline-atomics helpers).';
+  if (extTotal && !hasGuard) {
+    let tail;
+    if (extTotal >= A64_FLAG_MIN) {
+      status = 'flagged';
+      rule = 'aarch64-unguarded-ext';
+      tail = '— high risk of SIGILL on ARMv8.0 CPUs (Cortex-A72: Raspberry Pi 4, Graviton1).';
+    } else {
+      status = 'warning';
+      rule = 'aarch64-ext-without-guard';
+      tail = '— unless the importer checks the CPU first, it crashes with SIGILL on CPUs without them.';
+    }
+    reason = `${extTotal} aarch64 extension instructions (${families.join(', ')}) and nothing in this binary can ` +
+      `check the CPU for them (${signals}) ${tail}`;
+  } else if (parsed.truncated) {
+    status = 'unreadable';
+    rule = 'unreadable-binary';
+    reason = 'Some executable code extends past the end of the file (truncated); the rest looks baseline.';
+  } else if (extTotal) {
+    reason = `aarch64 extension code (${families.join(', ')}) with runtime detection (${signals}).`;
+  } else if (stats.lseOutlined) {
+    reason = `Baseline aarch64 code; ${stats.lseOutlined} LSE instruction(s) sit in guarded outline-atomics helpers.`;
+  }
+  if (parsed.codeSource === 'segments') {
+    reason += ' Section headers are unavailable: executable segments were scanned; GLIBC, IFUNC, IRELATIVE and imports were not checked.';
+  }
+  return member(filename, status, reason, rule, info);
+}
+
 // ------------------------------------------------------------------------- reports
 
 function member(filename, status, reason, rule = null, extra = {}) {
   return {
     filename, status, reason, rule,
     glibcMax: null, ifuncCount: 0, irelativeCount: 0, cpuFeatureImports: [], codeSource: null, sectionsScanned: [], pyInitSymbols: [], stats: null,
+    arch: null,
     ...extra,
   };
 }
 
-/** Analyze one binary. Returns null when it is not an ELF64 x86-64 file. */
+/** Analyze one binary. Returns null when it is not an ELF64 x86-64 or aarch64 file. */
 function analyzeElf64(filename, bytes) {
   const { kind, label } = classifyBinary(bytes);
   if (kind === 'elf-truncated') return member(filename, 'unreadable', `${label}; not analyzed.`, 'unreadable-binary');
-  if (kind !== 'elf64-x86-64') return null;
+  if (kind !== 'elf64-x86-64' && kind !== 'elf64-aarch64') return null;
+  const aarch64 = kind === 'elf64-aarch64';
+  const arch = aarch64 ? 'aarch64' : 'x86-64';
   let parsed;
   try {
-    parsed = parseElf64Sections(bytes);
+    parsed = parseElf64Sections(bytes, aarch64 ? EM_AARCH64 : EM_X86_64);
   } catch (exc) {
     if (!(exc instanceof ElfError) && !(exc instanceof RangeError)) throw exc;
-    return member(filename, 'unreadable', `Malformed ELF structure: ${exc.message}`, 'unreadable-binary');
+    return member(filename, 'unreadable', `Malformed ELF structure: ${exc.message}`, 'unreadable-binary', { arch });
   }
 
   const code = parsed.code;
   const info = {
+    arch,
     glibcMax: parsed.glibcVersions.length ? parsed.glibcVersions[parsed.glibcVersions.length - 1] : null,
     ifuncCount: parsed.ifuncCount,
     irelativeCount: parsed.irelativeCount,
@@ -989,6 +1179,7 @@ function analyzeElf64(filename, bytes) {
       : 'No executable code found (section and program headers are missing or unusable).';
     return member(filename, 'unreadable', reason, 'unreadable-binary', info);
   }
+  if (aarch64) return analyzeAarch64(filename, parsed, info);
 
   const perSection = code.map((c) => ({ name: c.name, stats: scanX86_64Code(c.bytes) }));
   const stats = info.stats = mergeStats(perSection.map((p) => p.stats));
@@ -1226,10 +1417,11 @@ function summarize(archiveName, members, siblings, skipped) {
 
 const byId = id => document.getElementById(id);
 
-function buildSynthElf({ textBytes, ifunc = false, glibc = ["GLIBC_2.17"] }) {
+// machine: 62 = EM_X86_64, 183 = EM_AARCH64. imports: names of undefined dynamic symbols (e.g. "__getauxval").
+function buildSynthElf({ textBytes, ifunc = false, glibc = ["GLIBC_2.17"], machine = 62, imports = [] }) {
   const shstr = "\0.text\0.dynsym\0.dynstr\0.gnu.version_r\0.shstrtab\0";
   const shstrBytes = new TextEncoder().encode(shstr);
-  const dynstrParts = ["", "PyInit_demo", ...glibc];
+  const dynstrParts = ["", "PyInit_demo", ...glibc, ...imports];
   const dynstrOffsets = {};
   let dynStr = "";
   for (const s of dynstrParts) {
@@ -1238,7 +1430,8 @@ function buildSynthElf({ textBytes, ifunc = false, glibc = ["GLIBC_2.17"] }) {
   }
   const dynstrBytes = new TextEncoder().encode(dynStr);
 
-  const dynsymBytes = new Uint8Array(24 * (ifunc ? 3 : 2));
+  const fixedSyms = ifunc ? 3 : 2;
+  const dynsymBytes = new Uint8Array(24 * (fixedSyms + imports.length));
   const dsv = new DataView(dynsymBytes.buffer);
   dsv.setUint32(24, dynstrOffsets["PyInit_demo"], true);
   dynsymBytes[24 + 4] = 0x12;
@@ -1246,6 +1439,10 @@ function buildSynthElf({ textBytes, ifunc = false, glibc = ["GLIBC_2.17"] }) {
     dsv.setUint32(48, dynstrOffsets["PyInit_demo"], true);
     dynsymBytes[48 + 4] = 0x1a; // GLOBAL + STT_GNU_IFUNC
   }
+  imports.forEach((name, i) => { // st_shndx stays 0: undefined, provided by another library
+    dsv.setUint32(24 * (fixedSyms + i), dynstrOffsets[name], true);
+    dynsymBytes[24 * (fixedSyms + i) + 4] = 0x12;
+  });
 
   const verneedBytes = new Uint8Array(16 + 16 * glibc.length);
   const vnv = new DataView(verneedBytes.buffer);
@@ -1272,7 +1469,7 @@ function buildSynthElf({ textBytes, ifunc = false, glibc = ["GLIBC_2.17"] }) {
 
   out.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0], 0);
   v.setUint16(16, 3, true);
-  v.setUint16(18, 62, true);
+  v.setUint16(18, machine, true);
   v.setUint32(20, 1, true);
   v.setUint32(40, shoff, true);
   v.setUint16(52, 64, true);
@@ -1357,6 +1554,23 @@ function makePattern(seq, repeat) {
   return out;
 }
 
+// Little-endian code bytes for A64 instruction words given as hex. Every word below is LLVM 18 llvm-mc output
+// (wheel-isa-check v0.4.0, repro/logs/encodings_llvm_mc.log), not a hand-made encoding.
+function a64Words(hex, repeat = 1) {
+  const words = hex.trim().split(/\s+/).map(w => parseInt(w, 16));
+  const out = new Uint8Array(words.length * 4 * repeat);
+  const v = new DataView(out.buffer);
+  for (let i = 0; i < words.length * repeat; i++) v.setUint32(i * 4, words[i % words.length], true);
+  return out;
+}
+function joinBytes(...parts) {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+const A64_NEON = "4ea29c20 4ea2bc20 d65f03c0 d503201f"; // mul v0.4s; addp v0.4s; ret; nop (ARMv8.0 baseline)
+
 function buildExamplePayload(key) {
   if (key === "avx2") {
     const elf = buildSynthElf({
@@ -1397,6 +1611,28 @@ function buildExamplePayload(key) {
       note: "Synthetic example of localized EVEX (AVX-512) instructions inside a mostly legacy-SSE binary with no detected CPUID/XGETBV/IFUNC/dispatch signals."
     };
   }
+  if (key === "arm64") {
+    // ptrue p0.b; whilelo p0.s,x1,x2; ld1d; fmla z0.d; add z0.s; st1w; incw x0; ret  (SVE loop body)
+    const sve = a64Words("2518e3e0 25a21c20 a5e24020 65e20020 04a20020 e5424020 04b0e3e0 d65f03c0", 6);
+    // ldaddal w1,w2,[x3]; casal x1,x2,[x3]; ret; nop  (LSE atomics inline, no flag test before them)
+    const lse = a64Words("b8e10062 c8e1fc62 d65f03c0 d503201f", 3);
+    const elf = buildSynthElf({ textBytes: joinBytes(a64Words(A64_NEON, 20), sve, lse), machine: 183, glibc: ["GLIBC_2.17"] });
+    return {
+      name: "demo_vecops-3.0.0-cp312-cp312-manylinux_2_17_aarch64.whl",
+      bytes: buildSynthZip([{ name: "demo_vecops/_kernels.cpython-312-aarch64-linux-gnu.so", data: elf }]),
+      note: "Synthetic ARM64 example (not a real package), a simplified version of our own -mcpu=neoverse-v1 test build: SVE and inline LSE instructions, and no getauxval import, ID-register read or IFUNC that could check the CPU. Our real build of that kind stopped with SIGILL under QEMU's cortex-a72 model (ARMv8.0, the Raspberry Pi 4 core)."
+    };
+  }
+  if (key === "arm64-outline") {
+    // adrp x16; ldrb w16,[x16]; cbz w16,<fallback>; casb w0,w1,[x2]; ret  (an outline-atomics helper as found in a real PyPI aarch64 wheel)
+    const helper = a64Words("f0000a30 394fe210 34000070 08a07c41 d65f03c0", 8);
+    const elf = buildSynthElf({ textBytes: joinBytes(a64Words(A64_NEON, 30), helper), machine: 183, glibc: ["GLIBC_2.17"], imports: ["__getauxval"] });
+    return {
+      name: "demo_atomics-1.4.0-cp312-cp312-manylinux_2_17_aarch64.whl",
+      bytes: buildSynthZip([{ name: "demo_atomics/_core.cpython-312-aarch64-linux-gnu.so", data: elf }]),
+      note: "Synthetic ARM64 example of a healthy default build: the only LSE instructions sit in compiler outline-atomics helpers, which test a flag first, and the binary imports __getauxval. A check that fails on any LSE instruction would flag this."
+    };
+  }
   if (key === "sibling") {
     const baseElf = buildSynthElf({ textBytes: makePattern([0x66, 0x0f, 0x6f, 0x00], 50), glibc: ["GLIBC_2.17"] });
     const avxElf = buildSynthElf({ textBytes: makePattern([0xc5, 0xfc, 0x28, 0x00], 60), glibc: ["GLIBC_2.17"] });
@@ -1429,14 +1665,19 @@ function renderError(message) {
 
 function renderReport(report, noteText) {
   const box = byId("results");
+  const archs = [...new Set(report.members.map(m => m.arch).filter(Boolean))].sort();
+  const archsOf = status => [...new Set(report.members.filter(m => m.status === status).map(m => m.arch).filter(Boolean))];
+  const only = (list, arch) => list.length === 1 && list[0] === arch;
+  const warnArchs = archsOf("warning");
   const stateMap = { flagged: "flagged", warning: "warn", unreadable: "error", clean: "ok", no_elf: "idle" };
   const signalMap = { flagged: "!", warning: "!", unreadable: "?", clean: "✓", no_elf: "·" };
   const titleMap = {
     flagged: `SIGILL risk detected in ${report.flaggedCount} ELF member${report.flaggedCount === 1 ? "" : "s"}`,
-    warning: `AVX / AVX-512 warning in ${report.warningCount} ELF member${report.warningCount === 1 ? "" : "s"}`,
+    warning: `${only(warnArchs, "aarch64") ? "ARM64 extension" : only(warnArchs, "x86-64") ? "AVX / AVX-512" : "CPU extension"} warning in ${report.warningCount} ELF member${report.warningCount === 1 ? "" : "s"}`,
     unreadable: `Could not verify ${report.unreadableCount} binary member${report.unreadableCount === 1 ? "" : "s"}`,
-    clean: "No widespread unguarded AVX/AVX-512 detected",
-    no_elf: "No Linux x86-64 ELF64 binaries found in archive",
+    clean: only(archs, "aarch64") ? "No unguarded ARM64 LSE/DotProd/I8MM/BF16/SVE detected"
+      : only(archs, "x86-64") ? "No widespread unguarded AVX/AVX-512 detected" : "No unguarded AVX or ARM64 extension code detected",
+    no_elf: "No Linux x86-64 or aarch64 ELF64 binaries found in archive",
   };
   const state = report.glibcMismatch && report.verdict === "clean" ? "warn" : stateMap[report.verdict];
   box.dataset.state = state;
@@ -1444,7 +1685,7 @@ function renderReport(report, noteText) {
   byId("summary").textContent = report.glibcMismatch && report.verdict === "clean"
     ? `GLIBC ${report.maxGlibc} exceeds claimed manylinux_${report.claimedManlinux.replace(".", "_")}`
     : titleMap[report.verdict];
-  byId("context").textContent = `${report.archiveName} · ${report.elfCount} ELF64 checked`;
+  byId("context").textContent = `${report.archiveName} · ${report.elfCount} ELF64 checked${archs.length ? ` (${archs.join(" + ")})` : ""}`;
 
   const pills = byId("meta-pills");
   pills.replaceChildren();
@@ -1454,20 +1695,29 @@ function renderReport(report, noteText) {
     s.textContent = text;
     pills.append(s);
   };
+  if (archs.length) addPill(`Architecture: ${archs.join(" + ")}`);
   if (report.maxGlibc) addPill(`Max GLIBC: ${report.maxGlibc}`, report.glibcMismatch);
   if (report.claimedManlinux) addPill(`Tag floor: manylinux ${report.claimedManlinux}`, report.glibcMismatch);
   if (report.skippedSiblings > 0) addPill(`Skipped ${report.skippedSiblings} ISA-suffixed sibling${report.skippedSiblings === 1 ? "" : "s"}`);
   pills.hidden = pills.childElementCount === 0;
 
-  let guide = "Reviewed ELF64 x86-64 members showed baseline SSE encoding or runtime dispatch signals.";
+  const X86_FIX = "Rebuild without -march=native / -mavx2 / -mavx512f (target x86-64-v1/v2 or isolate AVX kernels behind CPUID/XGETBV dispatch) and verify on an older CPU or QEMU Nehalem.";
+  const A64_FIX = "Rebuild for the ARMv8.0 baseline (-march=armv8-a instead of -mcpu=native or +lse/+sve, with outline atomics left on) or put LSE/SVE kernels behind a getauxval(AT_HWCAP) check, and verify with qemu-aarch64 -cpu cortex-a72.";
+  const X86_WARN = "Check whether the flagged AVX or AVX-512 code path can execute on import or default calls without a CPUID/XGETBV or runtime-dispatch guard.";
+  const A64_WARN = "Check whether the listed LSE/DotProd/I8MM/BF16/SVE instructions can execute on import or default calls without a getauxval(AT_HWCAP) or ID-register check.";
+  const forArchs = (list, x86, a64) => [list.includes("x86-64") || !list.length ? x86 : "", list.includes("aarch64") ? a64 : ""].filter(Boolean).join(" ");
+  let guide = only(archs, "aarch64")
+    ? "Reviewed ELF64 aarch64 members showed baseline code, guarded outline-atomics helpers or runtime-detection signals."
+    : only(archs, "x86-64") ? "Reviewed ELF64 x86-64 members showed baseline SSE encoding or runtime dispatch signals."
+      : "Reviewed ELF64 members showed baseline code or runtime-detection signals.";
   if (report.verdict === "flagged") {
-    guide = "Rebuild without -march=native / -mavx2 / -mavx512f (target x86-64-v1/v2 or isolate AVX kernels behind CPUID/XGETBV dispatch) and verify on an older CPU or QEMU Nehalem.";
+    guide = forArchs(archsOf("flagged"), X86_FIX, A64_FIX);
   } else if (report.verdict === "warning") {
-    guide = "Check whether the flagged AVX or AVX-512 code path can execute on import or default calls without a CPUID/XGETBV or runtime-dispatch guard.";
+    guide = forArchs(warnArchs, X86_WARN, A64_WARN);
   } else if (report.verdict === "unreadable") {
     guide = "One or more archive members could not be parsed cleanly (corrupt ZIP CRC, truncated ELF, or missing executable sections). Inspect the member details below.";
   } else if (report.verdict === "no_elf") {
-    guide = "This archive looks pure-Python or non-x86-64 Linux (e.g., ARM64, macOS, Windows).";
+    guide = "This archive looks pure-Python or holds no Linux x86-64 or aarch64 ELF64 binary (e.g., macOS, Windows, 32-bit ARM).";
   }
   if (report.glibcMismatch) {
     guide += ` Note: binary requires GLIBC_${report.maxGlibc}, higher than filename tag manylinux ${report.claimedManlinux}.`;
@@ -1488,10 +1738,23 @@ function renderReport(report, noteText) {
     const name = document.createElement("span");
     name.className = "member-name";
     name.textContent = m.filename;
-    head.append(badge, name);
+    head.append(badge);
+    if (m.arch) {
+      const arch = document.createElement("span");
+      arch.className = "arch";
+      arch.textContent = m.arch;
+      head.append(arch);
+    }
+    head.append(name);
     li.append(head);
 
-    if (m.stats) {
+    if (m.stats && m.arch === "aarch64") {
+      const s = m.stats;
+      const metrics = document.createElement("div");
+      metrics.className = "member-metrics";
+      metrics.textContent = `LSE=${s.lseInline} inline, ${s.lseOutlined} in outline helpers · DotProd=${s.dotprodTotal} · I8MM=${s.i8mmTotal} · BF16=${s.bf16Total} · SVE=${s.sveTotal} (predicate setup ${s.svePredTotal}) · CPU-feature imports=${m.cpuFeatureImports.length ? m.cpuFeatureImports.join("+") : 0} MRS-ID=${s.mrsIdCount} IFUNC=${m.ifuncCount} IRELATIVE=${m.irelativeCount}${m.glibcMax ? ` · GLIBC_${m.glibcMax}` : ""}`;
+      li.append(metrics);
+    } else if (m.stats) {
       const metrics = document.createElement("div");
       metrics.className = "member-metrics";
       const pct = Math.round(m.stats.modernRatio * 100);
@@ -1528,7 +1791,7 @@ async function loadExample(key) {
     byId("context").textContent = "";
     byId("meta-pills").hidden = true;
     byId("meta-pills").replaceChildren();
-    byId("guidance").textContent = "Drop a local Linux x86-64 .whl or .so file above, or select a built-in example.";
+    byId("guidance").textContent = "Drop a local Linux x86-64 or aarch64 .whl or .so file above, or select a built-in example.";
     byId("findings").hidden = true;
     byId("findings").replaceChildren();
     byId("example-note").textContent = "";
