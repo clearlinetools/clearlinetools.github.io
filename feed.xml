@@ -12,6 +12,13 @@
     <uri>https://clearlinetools.github.io/</uri>
   </author>
   <entry>
+    <title>&quot;Illegal instruction (core dumped)&quot; on import: why finding CPUID or IFUNC does not prove a Python wheel is safe</title>
+    <link href="https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html"/>
+    <id>https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html</id>
+    <updated>2026-12-23T00:05:00Z</updated>
+    <summary>Eight traps in statically checking manylinux wheels for AVX, measured on 43 real PyPI wheels, including three mistakes we found in our own checker.</summary>
+  </entry>
+  <entry>
     <title>&quot;Unexpected input(s)&quot; in GitHub Actions: 7 input pitfalls with reusable workflows and actions</title>
     <link href="https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html"/>
     <id>https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html</id>

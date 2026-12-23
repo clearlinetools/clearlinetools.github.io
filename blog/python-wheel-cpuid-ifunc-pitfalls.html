@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>&quot;Illegal instruction (core dumped)&quot; on import: why finding CPUID or IFUNC does not prove a Python wheel is safe · Clearline Tools</title>
+    <meta name="description" content="Eight traps in statically checking manylinux wheels for AVX, measured on 43 real PyPI wheels, including three mistakes we found in our own checker.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="&quot;Illegal instruction (core dumped)&quot; on import: why finding CPUID or IFUNC does not prove a Python wheel is safe">
+    <meta property="og:description" content="Eight traps in statically checking manylinux wheels for AVX, measured on 43 real PyPI wheels, including three mistakes we found in our own checker.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-23">23 December 2026</time> · Python Packaging · x86-64 ELF</span>
+        <h1>&quot;Illegal instruction (core dumped)&quot; on import: why finding CPUID or IFUNC does not prove a Python wheel is safe</h1>
+<p><em>AI disclosure: this article was written with AI assistance. The corpus is public PyPI wheels. Its manifest and the first benchmark are published under the MIT license in the <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/wheel-isa-check">benchmark folder</a>, and the checker with its tests is in <a href="https://github.com/clearlinetools/wheel-isa-check">clearlinetools/wheel-isa-check</a>. The before-and-after figures for the checker come from our own runs of it on those wheels. We maintain that tool. Pitfalls 3, 4 and 8 are mistakes in our own earlier releases.</em></p>
+<aside><strong>Try the tools:</strong> Drop a local <code>.whl</code> or <code>.so</code> file into the <a href="../wheel-native-abi-guard-lab.html">offline browser checker</a>, or run the <a href="https://github.com/clearlinetools/wheel-isa-check">MIT zero-dependency CLI and GitHub Action (<code>wheel-isa-check@v0.3.0</code>)</a> on your <code>dist/</code> directory.</aside>
+<pre tabindex="0"><code class="language-text">$ python -c &quot;import yourpackage&quot;
+Illegal instruction (core dumped)
+</code></pre>
+<p>The wheel has a <code>manylinux</code> tag. <code>auditwheel show</code> is happy. It installs without a warning. Then it dies with <code>SIGILL</code> on an older Xeon, a budget VPS, or a CI runner with a conservative CPU model.</p>
+<p>The usual cause is a native extension built with <code>-march=native</code> or a global <code>-mavx2</code> on a modern build machine (see the long-running thread at <a href="https://github.com/pypa/manylinux/issues/1725">pypa/manylinux#1725</a>). The fix is known. The hard part is catching it before upload, because the obvious static checks are wrong in both directions.</p>
+<p>We measured this on 30 unmodified x86-64 wheels from PyPI. Twenty crash with exit code 132 under QEMU user-mode 8.2.2 with <code>-cpu Nehalem</code> (no AVX), reproduced twice. Ten are healthy controls that contain AVX2 or AVX-512 code behind runtime dispatch, such as <code>numpy 2.3.5</code>, <code>scipy 1.16.3</code>, <code>pyarrow 20.0.0</code> and <code>polars-lts-cpu 1.33.1</code>. Thirteen further wheels from the same projects bring the corpus to 43.</p>
+<h2>1. <code>auditwheel</code> passing tells you nothing about instructions</h2>
+<p><code>auditwheel 6.8.2</code> raised an ISA warning on 0 of the 20 crashing wheels. That is not a defect. It checks library dependencies, symbol versions and the platform tag. Whether <code>.text</code> runs AVX without asking the CPU first is outside what it looks at.</p>
+<h2>2. "Contains AVX" flags every well-built wheel</h2>
+<p>The opposite check, "fail if any AVX opcode is present", found all 20 crashing wheels and also flagged all 10 healthy ones. NumPy ships AVX-512 kernels on purpose and picks them at runtime. A gate that blocks NumPy is a gate people turn off.</p>
+<p>So the question is never "is AVX in there". It is "can AVX run on a CPU that lacks it".</p>
+<h2>3. A <code>cpuid</code> instruction in the binary is not a guard</h2>
+<p>The tempting shortcut: if the binary contains <code>cpuid</code>, <code>xgetbv</code> or a GNU IFUNC symbol, assume it dispatches at runtime and wave it through. Our checker did a version of this up to v0.2.0. Here is what that looks like on <code>ipctk 1.6.1</code> (cp312), which crashes under QEMU Nehalem (<a href="https://github.com/ipc-sim/ipc-toolkit/issues/316">upstream report</a>; 1.6.2 added an explicit CPU check):</p>
+<pre tabindex="0"><code class="language-text">$ objdump -d --no-show-raw-insn ipctk.cpython-312-x86_64-linux-gnu.so &gt; ipctk.dis
+$ grep -cE '\scpuid' ipctk.dis
+20
+$ grep -cE '\sxgetbv' ipctk.dis
+0
+$ readelf -sW ipctk.cpython-312-x86_64-linux-gnu.so | grep -c IFUNC
+0
+</code></pre>
+<p>Twenty <code>cpuid</code> instructions, and the wheel still executes AVX unconditionally. Libraries call <code>cpuid</code> for many reasons that have nothing to do with choosing a code path, such as reading cache sizes or CPU brand strings.</p>
+<p>The zero next to <code>xgetbv</code> is the more useful signal. Using AVX safely means checking that the operating system saves the wider registers, which is what <code>xgetbv</code> reports. A binary full of AVX with <code>cpuid</code> but no <code>xgetbv</code> is unlikely to be guarding that AVX correctly.</p>
+<p>Releases up to v0.2.0 treated any <code>cpuid</code> as a dispatch signal and reported all four <code>ipctk 1.6.1</code> builds we tried as clean. That is a miss. v0.3.0 adds a rule for it, <code>avx-without-os-guard</code>, and reports the same file like this:</p>
+<pre tabindex="0"><code class="language-text">$ python3 wheel_isa_check.py ipctk.cpython-312-x86_64-linux-gnu.so
+[WARNING] ipctk.cpython-312-x86_64-linux-gnu.so — 1 ELF64 checked (GLIBC&lt;=2.14)
+  - WARNING: ipctk.cpython-312-x86_64-linux-gnu.so — VEX/EVEX is 78% of the vector code (122980 instructions) and nothing in this binary can check that AVX is usable (CPUID=20, XGETBV=0, IFUNC=0, IRELATIVE=0, CPU-feature imports=0) — unless the importer checks the CPU first, it crashes with SIGILL on CPUs without AVX.
+</code></pre>
+<p>Read that result with three limits in mind:</p>
+<ul>
+<li><strong>It is a warning.</strong> The exit code stays 0 unless you pass <code>--fail-on-warning</code>. The blocking level still misses these builds.</li>
+<li><strong>The rule was written after looking at this wheel.</strong> Its evidence is one project and four builds. When we held out one project at a time, the remaining projects could not pin the threshold down.</li>
+<li><strong>It also fires on <code>ipctk 1.6.2</code>, which is safe.</strong> That release checks the CPU in a small separate module before it loads the main one. The main module has almost the same instruction mix as before, so a per-file static check cannot tell the two releases apart. This is why the message says "unless the importer checks the CPU first".</li>
+</ul>
+<p><code>xgetbv</code> on its own is not a rule either. The healthy <code>simsimd 6.5.16</code> dispatches with <code>cpuid</code> and no <code>xgetbv</code>. Its vector code is 61.8% VEX/EVEX, below the 75% the rule requires, so it stays clean. Any threshold from 65% to 75% gives the same result on this corpus. At 50% to 60% the rule warns on <code>simsimd</code>. At 80% or above it misses <code>ipctk</code> again.</p>
+<h2>4. Matching bytes is not decoding instructions</h2>
+<p>To find AVX-512 without a disassembler, it is tempting to search the code section for the EVEX prefix byte <code>0x62</code> followed by plausible bytes. Our v0.2.0 did that, and its warning level fired on 5 of the 10 healthy wheels: <code>numpy</code>, <code>opencv-python-headless</code>, <code>pyarrow</code>, <code>rapidfuzz</code> and <code>scipy</code>.</p>
+<p>Those warnings came from 19 shared objects. When we decoded the same files one instruction at a time, the number of real EVEX instructions in them was 0 in all 19. The matches were bytes in the middle of other instructions or in data, not instructions.</p>
+<p>The same scan was wrong in the other direction. The bundled <code>libgfortran</code> in <code>numpy</code> and <code>scipy</code> has 3,978 real EVEX instructions and no <code>cpuid</code>. The <code>libavcodec</code> inside <code>opencv-python-headless</code> has 142 and no <code>cpuid</code>. The byte scan "found" two <code>cpuid</code> patterns in those bytes, and 20 <code>xgetbv</code> patterns in <code>libavcodec</code>, and concluded that these files dispatch at runtime. It reported them as clean for the wrong reason.</p>
+<p>v0.3.0 walks every executable section with an instruction-length decoder: prefixes, REX, ModRM, SIB, displacement and immediate. It counts a VEX or EVEX prefix only where an instruction starts. That change alone took the healthy wheels with a warning from 5 to 3. Against GNU objdump 2.42 on the 462 x86-64 shared objects in the corpus, the decoder's count of VEX and EVEX vector instructions is 20,219,982 and objdump's is 20,215,255, a difference of 0.023%. The <code>xgetbv</code> count is identical in all 462 files.</p>
+<p>If you write a scanner like this, compare it with a real disassembler on real files before trusting either direction of its output.</p>
+<h2>5. The CPU check can live in another library</h2>
+<p>Decoding correctly left three healthy wheels with a warning, and this time the AVX-512 was real. <code>libgfortran</code> and <code>libavcodec</code> contain EVEX code and no CPU test of their own. They are still safe, because they ask a neighbour. <code>libgfortran</code> imports <code>__cpu_model</code> from libgcc. <code>libavcodec</code> imports <code>av_get_cpu_flags</code> from libavutil. You can see it with <code>readelf --dyn-syms</code>.</p>
+<p>So "no <code>cpuid</code> and no <code>xgetbv</code> in this file" does not mean "no check". v0.3.0 treats seven imported symbol names as dispatch evidence, and the healthy wheels with a warning went from 3 to 0.</p>
+<p>Be clear about what kind of fix that is. The list was added after we looked at the three remaining false warnings. Only two of the seven names appear in this corpus. The other five are there because of how libgcc, glibc and OpenSSL expose CPU features, and we have not seen them in a real wheel. A library that gets its CPU flags through a name that is not on the list will still produce a false warning.</p>
+<h2>6. IFUNC in <code>.dynsym</code> only shows the exported half</h2>
+<p>Counting <code>STT_GNU_IFUNC</code> entries in <code>.dynsym</code> finds resolvers that are exported. A resolver with hidden visibility does not appear there. It shows up as an <code>R_X86_64_IRELATIVE</code> relocation instead. Zero IFUNC symbols does not mean zero IFUNC dispatch, and one IFUNC symbol for <code>memcpy</code> does not mean your hot loop is guarded.</p>
+<p>v0.3.0 reads both. On this corpus it made no difference: the 458 shared objects the checker judged contain no IFUNC symbol and no <code>IRELATIVE</code> relocation, and <code>readelf</code> agrees. Every healthy wheel here dispatches some other way. Do not expect IFUNC to be the signal that separates good wheels from bad ones.</p>
+<h2>7. A ratio threshold works until a wheel lands between your thresholds</h2>
+<p>What separates the two groups reasonably well is how the compiler encoded vector code overall. A globally AVX-compiled object uses VEX encodings (<code>v</code>-prefixed mnemonics) for nearly all vector register operations. A dispatched wheel keeps a legacy SSE baseline and isolates the AVX kernels.</p>
+<p>Counting that with <code>objdump</code> and <code>awk</code>:</p>
+<pre tabindex="0"><code class="language-sh">objdump -d --no-show-raw-insn lib.so |
+  awk '/%[xyz]mm[0-9]/ {n++; if ($2 ~ /^v/) v++} END {print v+0, n+0}'
+</code></pre>
+<table>
+<thead>
+<tr>
+<th scope="col">VEX share rule</th>
+<th scope="col" style="text-align:right">Crashing found (of 20)</th>
+<th scope="col" style="text-align:right">Healthy flagged (of 10)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>at least 75%</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">2 (<code>numpy</code>, <code>stringzilla</code>)</td>
+</tr>
+<tr>
+<td>at least 90%, chosen after seeing the 75% run</td>
+<td style="text-align:right">17</td>
+<td style="text-align:right">0</td>
+</tr>
+</tbody>
+</table>
+<p>The three wheels lost between 75% and 90% are the <code>ipctk 1.6.1</code> builds. The same binary as above:</p>
+<pre tabindex="0"><code class="language-text">$ awk '/%[xyz]mm[0-9]/ {n++; if ($2 ~ /^v/) v++} END {print v+0, n+0}' ipctk.dis
+122776 157464
+</code></pre>
+<p>That is 78%. It is a globally AVX-compiled extension with enough baseline code linked in to pull the share down. NumPy's main module sits at 79% by the same count (446,697 of 568,580) and is perfectly safe. No single threshold separates those two. What does separate them is pitfall 3: NumPy's module has an <code>xgetbv</code> and the <code>ipctk</code> module has none.</p>
+<p>Be honest about how a threshold was picked. Ours was chosen after looking at the results. With each project held out in turn, the score was 17 of 20 found and 1 of 10 flagged.</p>
+<p>Here is the released checker on the same 30 wheels, before and after the changes in pitfalls 3 to 5. Its blocking rule is an 80% share that must also hold across two thirds of the active 4 KiB code regions.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Result on the 30 wheels</th>
+<th scope="col" style="text-align:right">v0.2.0</th>
+<th scope="col" style="text-align:right">v0.3.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Crashing wheels blocked (of 20)</td>
+<td style="text-align:right">17</td>
+<td style="text-align:right">17</td>
+</tr>
+<tr>
+<td>Healthy wheels blocked (of 10)</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Crashing wheels blocked or warned (of 20)</td>
+<td style="text-align:right">17</td>
+<td style="text-align:right">20</td>
+</tr>
+<tr>
+<td>Healthy wheels blocked or warned (of 10)</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">0</td>
+</tr>
+</tbody>
+</table>
+<p>The blocking rule did not change, and neither did its score. Everything that improved is at the warning level. On the 13 further wheels the blocking level found 8 of 9 in both versions and flags 1 of 3 healthy ones (<code>imops 0.13.0</code>). With warnings, v0.3.0 reaches 9 of 9. The thirteenth is <code>ipctk 1.6.2</code>, which stops with a clear <code>ImportError</code> and is not counted either way.</p>
+<p>Two wheels sit close to the edge. The healthy <code>stringzilla 5.3.2</code> passes the 80% share and is two code regions short of being blocked (77 of 118, where 79 are needed). <code>imops 0.13.0</code> is blocked because it ships <code>_v3</code> files next to baseline files of the same name, and the checker only knows the <code>avx</code>, <code>avx2</code>, <code>avx512</code> and <code>sse</code> naming patterns for such pairs.</p>
+<h2>8. <code>SHT_GNU_verneed</code> is <code>0x6ffffffe</code>, and synthetic fixtures will not tell you</h2>
+<p>If you parse ELF by hand to read the required <code>GLIBC_x.y</code> versions, the section types are one apart:</p>
+<pre tabindex="0"><code class="language-text">$ readelf -SW ipctk.cpython-312-x86_64-linux-gnu.so | grep gnu.version
+  [ 5] .gnu.version      VERSYM          00000000000ad1f6 0ad1f6 0026a4 02   A  3   0  2
+  [ 6] .gnu.version_r    VERNEED         00000000000af8a0 0af8a0 000230 00   A  4   7  8
+</code></pre>
+<p><code>VERSYM</code> is <code>0x6fffffff</code>. <code>VERNEED</code>, the one that lists <code>GLIBC_2.14</code> and friends, is <code>0x6ffffffe</code>.</p>
+<p>Our v0.1.0 looked for <code>0x6fffffff</code>. The unit tests passed, because the synthetic ELF they built labelled its <code>.gnu.version_r</code> section with the same wrong number. On 43 real wheels the glibc column came back empty 43 times. With the constant corrected it reads a version from all 43. The fix shipped in v0.2.0, and the <code>GLIBC&lt;=2.14</code> in the output above is that code path working.</p>
+<p>The general lesson is older than this bug: a fixture written by the same hand as the parser shares its mistakes. Keep at least one real file in the test suite.</p>
+<h2>What to do instead</h2>
+<ol>
+<li><strong>Run the import on an old CPU model.</strong> This is the only check here that proves anything. Our ground truth was QEMU user-mode with <code>-cpu Nehalem</code>, one import or one small call per wheel, exit code 132 meaning <code>SIGILL</code>. For some packages we had to load the native module directly, because the Python entry point never reached it.</li>
+<li><strong>Use a static check as a fast first filter.</strong> A ratio rule catches the common "whole extension built with <code>-mavx2</code>" case in seconds. At the blocking level it missed 3 of 20 here. A warning rule caught those three, and it was written after seeing them.</li>
+<li><strong>Do not accept <code>cpuid</code> as proof of dispatch.</strong> Look for where the feature bit is tested and what it gates. Check for <code>xgetbv</code>, and check what the file imports.</li>
+<li><strong>Fix the build, not the check.</strong> Target the <code>x86-64</code> baseline for the wheel and put AVX kernels behind a runtime test that fails with a clear <code>ImportError</code>, as <code>ipctk 1.6.2</code> does.</li>
+</ol>
+<h2>Limits of these numbers</h2>
+<ul>
+<li>The 20 crashing files come from 8 projects and 15 releases. They are not 20 independent incidents, and the 13 further wheels are other builds and releases of the same projects.</li>
+<li>Every threshold and the list of imported symbols were chosen with this corpus in view. We have not measured other projects.</li>
+<li>Only Linux x86-64 was measured. macOS, Windows, ARM and musl wheels are out of scope.</li>
+<li>A clean static result is not a guarantee, and a warning is not proof of a crash. The checker estimates what the code contains. It does not show which instructions run.</li>
+<li>The Python and JavaScript implementations of v0.3.0 agree on all 43 wheels: 458 shared objects and 5,683 compared fields, with no difference. That shows the two agree with each other. It does not show that either is right.</li>
+</ul>
+<p>The corpus manifest with SHA-256 for every wheel, and the recorded results and scripts of the first benchmark, are in the <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/wheel-isa-check">benchmark folder</a>. The checker behind the v0.3.0 figures is the tagged release in <a href="https://github.com/clearlinetools/wheel-isa-check">clearlinetools/wheel-isa-check</a>. Originals are fetched from PyPI and are not redistributed.</p>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../wheel-native-abi-guard-lab.html">Inspect a local .whl or .so file in the offline browser checker</a> · <a href="https://github.com/clearlinetools/wheel-isa-check">Run the MIT CLI &amp; GitHub Action (<code>wheel-isa-check@v0.3.0</code>)</a> · <a href="python-wheel-sigill-avx-check.html">Read the earlier 30-wheel benchmark post</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>
