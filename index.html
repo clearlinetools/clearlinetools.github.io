@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Clearline Tools · Offline CI checks for GitHub Actions inputs, Python wheels and payment-page scripts</title>
-    <meta name="description" content="Three MIT-licensed GitHub Actions with free offline browser checkers: GitHub Actions input mismatches, Python wheels that crash with SIGILL, and PCI DSS 6.4.3 payment-page scripts. Plus Prod Guard for cloud consoles.">
+    <meta name="description" content="Free offline browser checkers with MIT-licensed CLIs, GitHub Actions and pre-commit hooks: GitHub Actions input mismatches, Python wheels that crash with SIGILL on x86-64 or ARM64, and PCI DSS 6.4.3 payment-page scripts. Plus Prod Guard for cloud consoles.">
     <link rel="canonical" href="https://clearlinetools.github.io/">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="https://clearlinetools.github.io/feed.xml">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -14,7 +14,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Clearline Tools">
     <meta property="og:title" content="Clearline Tools · Offline CI checks you can try in a browser tab">
-    <meta property="og:description" content="Check GitHub Actions inputs, Python wheels and payment-page scripts. Free browser checkers that work offline, and MIT-licensed GitHub Actions for CI.">
+    <meta property="og:description" content="Check GitHub Actions inputs, Python wheels and payment-page scripts. Free browser checkers that work offline, with MIT-licensed GitHub Actions and pre-commit hooks for CI.">
     <meta property="og:url" content="https://clearlinetools.github.io/">
     <meta property="og:image" content="https://clearlinetools.github.io/og-card.png">
     <meta property="og:image:width" content="1280">
@@ -48,15 +48,15 @@
       "@type": "SoftwareApplication",
       "@id": "https://github.com/clearlinetools/gha-input-check#software",
       "name": "gha-input-check",
-      "description": "Command-line tool and GitHub Action that compares the with: inputs in GitHub Actions workflows with the action.yml or workflow_call definition they call, and reports undeclared and missing required inputs.",
-      "softwareVersion": "0.3.0",
+      "description": "Command-line tool, GitHub Action and pre-commit hook that compares the with: inputs in GitHub Actions workflows with the action.yml or workflow_call definition they call, and reports undeclared and missing required inputs.",
+      "softwareVersion": "0.3.1",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Linux",
       "softwareRequirements": "Python 3.9 or later, PyYAML",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "url": "https://github.com/clearlinetools/gha-input-check",
-      "downloadUrl": "https://github.com/clearlinetools/gha-input-check/tree/v0.3.0",
+      "downloadUrl": "https://github.com/clearlinetools/gha-input-check/tree/v0.3.1",
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
       "author": {"@id": "https://clearlinetools.github.io/#organization"}
     },
@@ -64,15 +64,15 @@
       "@type": "SoftwareApplication",
       "@id": "https://github.com/clearlinetools/wheel-isa-check#software",
       "name": "wheel-isa-check",
-      "description": "Command-line tool and GitHub Action that inspects Linux x86-64 Python wheels and ELF shared libraries for AVX, AVX2 and AVX-512 code with no CPU check, which crashes with SIGILL on older CPUs.",
-      "softwareVersion": "0.3.0",
+      "description": "Command-line tool, GitHub Action and pre-commit hook that inspects Linux Python wheels and ELF shared libraries for CPU-specific code with no runtime check, which crashes with SIGILL on older CPUs: AVX, AVX2 and AVX-512 on x86-64, and LSE, DotProd, I8MM, BF16 and SVE on aarch64 (ARM64).",
+      "softwareVersion": "0.4.0",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Linux",
       "softwareRequirements": "Python 3.9 or later",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "url": "https://github.com/clearlinetools/wheel-isa-check",
-      "downloadUrl": "https://github.com/clearlinetools/wheel-isa-check/tree/v0.3.0",
+      "downloadUrl": "https://github.com/clearlinetools/wheel-isa-check/tree/v0.4.0",
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
       "author": {"@id": "https://clearlinetools.github.io/#organization"}
     },
@@ -80,15 +80,15 @@
       "@type": "SoftwareApplication",
       "@id": "https://github.com/clearlinetools/checkout-script-check#software",
       "name": "checkout-script-check",
-      "description": "Offline command-line tool and GitHub Action that checks a payment-page HAR capture against an allowlist and an approved baseline, with findings mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1.",
-      "softwareVersion": "0.2.0",
+      "description": "Offline command-line tool, GitHub Action and pre-commit hook that checks a payment-page HAR capture against an allowlist and an approved baseline, with findings mapped to PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1. It lists which script loaded each script when the capture has Chrome DevTools _initiator data.",
+      "softwareVersion": "0.3.0",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Linux",
       "softwareRequirements": "Python 3.9 or later",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "url": "https://github.com/clearlinetools/checkout-script-check",
-      "downloadUrl": "https://github.com/clearlinetools/checkout-script-check/tree/v0.2.0",
+      "downloadUrl": "https://github.com/clearlinetools/checkout-script-check/tree/v0.3.0",
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
       "author": {"@id": "https://clearlinetools.github.io/#organization"}
     }
@@ -111,7 +111,7 @@
     </header>
     <main>
       <h1>Check it in this tab. Then put the same check in CI.</h1>
-      <p class="lead">Three free checkers run in your browser and keep working offline, so nothing you paste or drop leaves the tab. Each one has an MIT-licensed command-line tool and GitHub Action behind it.</p>
+      <p class="lead">Three free checkers run in your browser and keep working offline, so nothing you paste or drop leaves the tab. Each one has an MIT-licensed command-line tool behind it that also runs as a GitHub Action and as a pre-commit hook.</p>
       <div class="actions">
         <a class="btn" href="gha-contract-guard-lab.html">Check workflow inputs</a>
         <a class="btn btn-sec" href="wheel-native-abi-guard-lab.html">Inspect a wheel</a>
@@ -120,57 +120,86 @@
 
       <section id="ci-checks">
         <h2>Open-source CI checks</h2>
-        <p>Each check writes SARIF 2.1.0 for GitHub code scanning. The earlier 30-case benchmark behind each one is public, with its data and scripts.</p>
+        <p>Each check writes SARIF 2.1.0 for GitHub code scanning. Two of the measurements below can be re-run from public data with one command: <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">81 pinned repositories</a> for the workflow check and <a href="https://github.com/clearlinetools/wheel-isa-check/tree/main/benchmarks/corpus-77">77 PyPI wheels</a> for the wheel check.</p>
         <div class="grid">
           <article class="card" id="gha-input-check">
-            <span class="tag">GitHub Actions · v0.3.0 · MIT</span>
+            <span class="tag">GitHub Actions · v0.3.1 · MIT</span>
             <h3>gha-input-check</h3>
             <p>Will an updated action still accept the names you pass under <code>with:</code>? The check fetches each <code>action.yml</code> and reusable workflow at the ref you call and compares the input names.</p>
-            <p class="note">Measured on 81 public repositories and 8,180 <code>uses</code> calls. Version 0.3.0 cut the tool's own errors from 368 to 13 and reports the same 16 input mismatches as before.</p>
+            <p class="note">Measured on one pinned commit from each of 81 public repositories: 8,180 <code>uses</code> calls checked and 16 input mismatches in 10 repositories. No workflow was run. The run used v0.3.0, which cut the tool's own errors from 368 to 13. Version 0.3.1 ships the same checker file and adds the pre-commit hook.</p>
             <div class="actions">
               <a class="btn" href="gha-contract-guard-lab.html">Check workflow inputs</a>
-              <a href="https://github.com/clearlinetools/gha-input-check">CLI and Action on GitHub</a>
+              <a href="https://github.com/clearlinetools/gha-input-check">gha-input-check on GitHub</a>
+              <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">Re-run the 81-repository benchmark</a>
               <a href="blog/gha-reusable-workflow-input-pitfalls.html">Seven input pitfalls</a>
             </div>
           </article>
           <article class="card" id="wheel-isa-check">
-            <span class="tag">Python wheels · v0.3.0 · MIT</span>
+            <span class="tag">Python wheels · v0.4.0 · x86-64 and ARM64 · MIT</span>
             <h3>wheel-isa-check</h3>
-            <p>Does a <code>manylinux</code> x86-64 wheel carry AVX2 or AVX-512 code with no CPU check, so that it crashes with <code>SIGILL</code> on older CPUs? Drop a <code>.whl</code> or <code>.so</code> file. It stays in the tab.</p>
-            <p class="note">Measured on 43 unmodified PyPI wheels. In the main set of 30, the default check finds 17 of 20 crashing wheels and <code>--fail-on-warning</code> finds 20 of 20, with 0 of 10 safe wheels reported. Version 0.3.0 removed the false warnings on 5 of those 10.</p>
+            <p>Does a <code>manylinux</code> wheel carry CPU-specific code with no runtime check, so that it crashes with <code>SIGILL</code> on older hardware? On x86-64 the check looks for AVX, AVX2 and AVX-512. On aarch64 (ARM64), new in version 0.4.0, it looks for LSE, DotProd, I8MM, BF16 and SVE, which a Raspberry Pi 4 does not have. Drop a <code>.whl</code> or <code>.so</code> file. It stays in the tab.</p>
+            <p class="note">Measured on 77 PyPI wheels: 43 x86-64 and 34 aarch64. In the x86-64 main set of 30, each run under QEMU, the default check finds 17 of 20 crashing wheels and <code>--fail-on-warning</code> finds 20 of 20, with 0 of 10 working wheels reported. The 34 aarch64 wheels were scanned and not run. The check reports none of them, which is not a measured crash-free rate.</p>
             <div class="actions">
               <a class="btn" href="wheel-native-abi-guard-lab.html">Inspect a wheel offline</a>
-              <a href="https://github.com/clearlinetools/wheel-isa-check">CLI and Action on GitHub</a>
-              <a href="blog/python-wheel-sigill-avx-check.html">The 30-wheel benchmark</a>
+              <a href="https://github.com/clearlinetools/wheel-isa-check">wheel-isa-check on GitHub</a>
+              <a href="https://github.com/clearlinetools/wheel-isa-check/tree/main/benchmarks/corpus-77">Re-run the 77-wheel benchmark</a>
+              <a href="blog/python-wheel-cpuid-ifunc-pitfalls.html">Why CPUID or IFUNC is not proof</a>
             </div>
           </article>
           <article class="card" id="checkout-script-check">
-            <span class="tag">PCI DSS 6.4.3 / 11.6.1 · v0.2.0 · MIT</span>
+            <span class="tag">PCI DSS 6.4.3 / 11.6.1 · v0.3.0 · MIT</span>
             <h3>checkout-script-check</h3>
-            <p>Does a checkout page load scripts that are not on your allowlist, or drop a security header since the approved baseline? Drop a <code>.har</code> or <code>.html</code> capture. It stays in the tab.</p>
-            <p class="note">Measured on 20 captures recorded in a real browser from a synthetic checkout with several payment providers: 28 expected findings, none missed and no false alerts. Version 0.2.0 adds HTML and Markdown evidence reports. It produces evidence for a reviewer and does not decide compliance.</p>
+            <p>Does a checkout page load scripts that are not on your allowlist, or drop a security header since the approved baseline? Version 0.3.0 also shows which script loaded each script, from the <code>_initiator</code> data in a Chrome DevTools HAR export, and <code>--csv-inventory</code> writes that chain as an audit inventory. Drop a <code>.har</code> or <code>.html</code> capture. It stays in the tab.</p>
+            <p class="note">Measured on 20 captures recorded in a real browser from a synthetic checkout with several payment providers: 28 expected findings, none missed and no false alerts. The loader chain adds no finding and removes none. A capture without <code>_initiator</code>, such as one from Playwright <code>recordHar</code>, shows the loader as not recorded. It produces evidence for a reviewer and does not decide compliance.</p>
             <div class="actions">
               <a class="btn" href="checkout-script-pack-lab.html">Inspect a HAR offline</a>
-              <a href="https://github.com/clearlinetools/checkout-script-check">CLI and Action on GitHub</a>
+              <a href="https://github.com/clearlinetools/checkout-script-check">checkout-script-check on GitHub</a>
               <a href="blog/pci-6-4-3-har-script-audit.html">The 30-capture test</a>
             </div>
           </article>
         </div>
         <h3>Add one to a workflow</h3>
-        <pre><code>steps:
+        <pre tabindex="0" role="region" aria-label="GitHub Actions workflow example"><code>steps:
   - uses: actions/checkout@v4
-  - uses: clearlinetools/gha-input-check@v0.3.0
+  - uses: clearlinetools/gha-input-check@v0.3.1
     with:
       github-token: ${{ secrets.GITHUB_TOKEN }}
-  - uses: clearlinetools/wheel-isa-check@v0.3.0
+  - uses: clearlinetools/wheel-isa-check@v0.4.0
     with:
       path: dist
-  - uses: clearlinetools/checkout-script-check@v0.2.0
+  - uses: clearlinetools/checkout-script-check@v0.3.0
     with:
       current: current.har
       baseline: security/approved.har
       allowlist: security/allowlist.txt</code></pre>
         <p class="note">Use the steps you need. The wheel check expects built wheels in <code>dist</code>, and the checkout check expects a HAR capture you record earlier in the job. These are static checks. They do not run your workflow or import your wheel.</p>
+        <h3>Or run one as a pre-commit hook</h3>
+        <pre tabindex="0" role="region" aria-label="pre-commit configuration example"><code># .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/clearlinetools/gha-input-check
+    rev: v0.3.1
+    hooks:
+      - id: gha-input-check
+  - repo: https://github.com/clearlinetools/wheel-isa-check
+    rev: v0.4.0
+    hooks:
+      - id: wheel-isa-check
+  - repo: https://github.com/clearlinetools/checkout-script-check
+    rev: v0.3.0
+    hooks:
+      - id: checkout-script-check
+        args: [captures/current.har, --baseline, captures/approved.har, --allowlist, allowlist.txt]</code></pre>
+        <p class="note">Keep the entries you need. The workflow hook downloads the definitions your workflows call, so it needs network access. The wheel hook sees staged <code>.whl</code> and <code>.so</code> files only, so for wheels you build into an untracked <code>dist</code> use the manual hook <code>wheel-isa-check-dist</code>. The checkout hook reads the one capture you name in <code>args</code>. Hook options: <a href="https://github.com/clearlinetools/gha-input-check#pre-commit">gha-input-check</a>, <a href="https://github.com/clearlinetools/wheel-isa-check#pre-commit">wheel-isa-check</a>, <a href="https://github.com/clearlinetools/checkout-script-check#pre-commit">checkout-script-check</a>.</p>
+      </section>
+
+      <section id="notes">
+        <h2>Engineering notes behind the checks</h2>
+        <ul>
+          <li><a href="blog/python-wheel-cpuid-ifunc-pitfalls.html">"Illegal instruction (core dumped)" on import: why finding CPUID or IFUNC does not prove a Python wheel is safe</a></li>
+          <li><a href="blog/python-wheel-sigill-avx-check.html">Why auditwheel passes Python wheels that crash with SIGILL (30-wheel x86-64 benchmark)</a></li>
+          <li><a href="blog/gha-reusable-workflow-input-pitfalls.html">"Unexpected input(s)" in GitHub Actions: 7 input pitfalls with reusable workflows and actions</a></li>
+          <li><a href="blog/pci-6-4-3-har-script-audit.html">Your payment page HTML does not list all its scripts: a 30-capture HAR test</a></li>
+        </ul>
       </section>
 
       <article class="card featured">
