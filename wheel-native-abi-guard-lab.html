@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nFEi+st7OXT+JVPug7mbHvKy3RYSnD88aGqYvFxRYGw='; style-src 'sha256-6XiKSh+IqF5yLe7wEhFhRQCIE1l/bHIV+2KRr6nT8V0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nFEi+st7OXT+JVPug7mbHvKy3RYSnD88aGqYvFxRYGw='; style-src 'sha256-Kaqk/U+QDC4Cp8Rs8pEeCGmxSyef+e+xenMLOB1ckj0='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux x86-64 Python wheel SIGILL &amp; AVX checker · Clearline Tools</title>
@@ -134,12 +134,19 @@ footer span{font-weight:700;margin-right:auto}
 .private details{margin:.75rem 0}
 summary{cursor:pointer;font-weight:600;font-size:.91rem}
 @media(max-width:760px){.ci-card{padding:.9rem}.card-head .copy-row,.card-head button{width:100%}}
+/* pre-commit card and reading list */
+.ci-card+.ci-card{margin-top:1rem}
+#benchmark h3{font-size:1.06rem;margin:1.5rem 0 .2rem}
+.reads{margin:.5rem 0 0;padding:0;list-style:none;display:grid;gap:.75rem}
+.reads li{font-size:.93rem;color:var(--muted);overflow-wrap:anywhere}
+.reads .more{display:block;font-size:1rem}
+#benchmark a{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <header><div class="wrap top">
   <a class="brand" href="index.html"><i aria-hidden="true"></i>Clearline Tools</a>
-  <nav aria-label="Page"><a href="#benchmark">Benchmark</a><a href="#access" id="access-link" hidden>Proposed pricing</a><a href="privacy.html#wheel-isa">Privacy</a></nav>
+  <nav aria-label="Page"><a href="#ci-setup">CI &amp; pre-commit</a><a href="#benchmark">Benchmark</a><a href="#access" id="access-link" hidden>Proposed pricing</a><a href="privacy.html#wheel-isa">Privacy</a></nav>
 </div></header>
 <main class="wrap">
   <div class="intro">
@@ -148,7 +155,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
     <p class="lead"><code>Illegal instruction (core dumped)</code> on an older CPU, even though <code>auditwheel</code> passed? Check Linux x86-64 <code>.whl</code> and <code>.so</code> files for unguarded AVX/AVX2/AVX-512 code and GLIBC floors before you publish.</p>
     <p class="local"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Runs locally, even offline. Your wheel never leaves this browser tab.</p>
   </div>
-  <noscript>This checker needs JavaScript. You can still read the 30-wheel benchmark below.</noscript>
+  <noscript>This checker needs JavaScript. You can still copy the CI and pre-commit setup and read the 30-wheel benchmark below.</noscript>
   <section class="checker" aria-label="Inspect a Linux x86-64 wheel or ELF shared library" id="checker" hidden>
     <div class="toolrow">
       <div class="examples" role="group" aria-label="Load a synthetic example">
@@ -185,7 +192,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
     <p id="example-note"></p>
   </section>
 
-  <!-- Free MIT Action. This card stays available after the inquiry period closes. -->
+  <!-- Free MIT Action and pre-commit hook. These cards stay available after the inquiry period closes. -->
   <section class="ci-card" id="ci-setup" aria-labelledby="ci-title" data-copy-group>
     <div class="card-head">
       <div><h2 id="ci-title">Run in GitHub Actions CI (MIT)</h2><p>Free. Save as <code>.github/workflows/wheel-check.yml</code>. The job fails when a wheel is flagged.</p></div>
@@ -202,8 +209,21 @@ jobs:
       - uses: actions/checkout@v4
       # Or use your own build step that writes wheels to dist/
       - run: python3 -m pip wheel . --no-deps -w dist
-      - uses: clearlinetools/wheel-isa-check@v0.3.0</pre>
+      - uses: clearlinetools/wheel-isa-check@v0.3.1</pre>
     <p class="fine">Runs on Linux x86-64 wheels in <code>dist/</code>. <a href="https://github.com/clearlinetools/wheel-isa-check">Source and options <span aria-hidden="true">↗</span></a></p>
+  </section>
+
+  <section class="ci-card" id="pre-commit-setup" aria-labelledby="pc-title" data-copy-group>
+    <div class="card-head">
+      <div><h2 id="pc-title">Run as a pre-commit hook (MIT)</h2><p>Free. Add to <code>.pre-commit-config.yaml</code>. The commit stops when a staged <code>.whl</code> or <code>.so</code> file is flagged.</p></div>
+      <div class="copy-row"><button type="button" data-copy="pc-snippet" hidden>Copy config</button><span class="copy-status" role="status"></span></div>
+    </div>
+    <pre id="pc-snippet" role="region" aria-label="pre-commit configuration" tabindex="0">repos:
+  - repo: https://github.com/clearlinetools/wheel-isa-check
+    rev: v0.3.1
+    hooks:
+      - id: wheel-isa-check</pre>
+    <p class="fine">This hook sees only files staged in a commit, such as vendored or prebuilt binaries. Wheels you build into an untracked <code>dist/</code> need the manual hook <code>wheel-isa-check-dist</code> or the CI job above. The hook reads files only; <code>pre-commit</code> installs it with pip on first run. <a href="https://github.com/clearlinetools/wheel-isa-check/blob/v0.3.1/README.md#pre-commit">Both hooks and their options <span aria-hidden="true">↗</span></a></p>
   </section>
 
   <!-- The free diagnostic stays available when the 14-day inquiry period closes. -->
@@ -211,7 +231,7 @@ jobs:
     <div id="active-banner" hidden>
       <div class="eyebrow">Pre-release concept · No payment collected</div>
       <h2 id="access-title">Would you gate wheel releases on CPU compatibility in CI?</h2>
-      <p>The browser analyzer and the MIT Action above are free. We’re considering two paid options for teams that ship wheels to PyPI or internal indexes. Both are proposals, and neither exists yet.</p>
+      <p>The browser analyzer, the MIT Action and the <code>pre-commit</code> hook above are free. We’re considering two paid options for teams that ship wheels to PyPI or internal indexes. Both are proposals, and neither exists yet.</p>
       <div id="early-access" class="plans">
         <div><h3>One-time pass <strong>$59</strong></h3><p>Proposed for a single release-matrix or wheel compatibility audit.</p><a class="inquire" id="pass" target="_blank" rel="noopener" aria-describedby="public-note">Ask on GitHub about the $59 pass <span aria-hidden="true">↗</span></a></div>
         <div><h3>Annual CI <strong>$149<span>/year</span></strong></h3><p>Proposed for automated pre-publish checks on every wheel build.</p><a class="inquire" id="ci" target="_blank" rel="noopener" aria-describedby="public-note">Ask on GitHub about annual CI <span aria-hidden="true">↗</span></a></div>
@@ -247,7 +267,12 @@ jobs:
     <p><strong>Important caveats:</strong> <code>auditwheel</code> checks GNU properties and manylinux tags, not whether compiled code executes unguarded AVX. <code>elfx86exts</code> reports instruction presence accurately, so using it as a binary ship/no-ship gate flags every runtime-dispatched fat wheel (10/10 false alerts). The 90% objdump threshold was selected after observing the initial 75% run; leave-one-project-out cross-validation scored 17/20 detected and 1/10 false alert—identical to the 107-line prototype.</p>
     <p>We also ran the v0.3.0 browser and CLI engines (x86-64 instruction-length decoder + imported CPU-dispatch symbol check) on 43 public PyPI wheels: these 30 and 13 more builds of the same projects (458 ELF members; 0 diffs between Python and JS). On the 30 benchmark wheels, the <code>flagged</code> rule scored <strong>17/20 SIGILL detected and 0/10 safe wheels flagged</strong> (extra 13 builds: 8/9 SIGILL detected, 1/3 safe flagged on <code>imops 0.13.0</code>).</p>
     <p>On the same 43 wheels, v0.3.0 reduced false <code>warning</code> alerts on safe multi-arch wheels from <strong>5/10 down to 0/10</strong> (0/3 on extra safe builds) and warns on all 3 <code>ipctk 1.6.1</code> wheels via the post-hoc <code>avx-without-os-guard</code> rule—bringing combined <code>flagged</code> + <code>warning</code> to <strong>20/20 SIGILL and 0/10 safe</strong> on the 30-wheel set (9/9 SIGILL and 1/3 safe on the extra 13). Note: <code>avx-without-os-guard</code> was tuned after inspecting <code>ipctk 1.6.1</code> and also warns on self-guarding <code>ipctk 1.6.2</code>.</p>
-    <a class="more" href="blog/python-wheel-sigill-avx-check.html">Read the 30-wheel study and reproduce the benchmark <span aria-hidden="true">→</span></a>
+    <p><strong>v0.3.1</strong> adds the <code>pre-commit</code> hooks. Its checker file is byte-identical to v0.3.0, so the numbers above, measured with v0.3.0, describe both releases. Sources: <a href="https://github.com/clearlinetools/wheel-isa-check/blob/v0.3.1/README.md#accuracy-on-43-real-pypi-wheels">accuracy tables for the 43 wheels and which rules were set after seeing results <span aria-hidden="true">↗</span></a>, and the release notes for <a href="https://github.com/clearlinetools/wheel-isa-check/releases/tag/v0.3.0">v0.3.0 <span aria-hidden="true">↗</span></a> and <a href="https://github.com/clearlinetools/wheel-isa-check/releases/tag/v0.3.1">v0.3.1 <span aria-hidden="true">↗</span></a>.</p>
+    <h3>Read the studies</h3>
+    <ul class="reads">
+      <li><a class="more" href="blog/python-wheel-cpuid-ifunc-pitfalls.html">Follow-up: why finding CPUID or IFUNC does not prove a wheel is safe <span aria-hidden="true">→</span></a> Eight pitfalls of static wheel checks, including a <code>cpuid</code> instruction that guards nothing, byte matches that are not instructions, and CPU checks that live in another library.</li>
+      <li><a class="more" href="blog/python-wheel-sigill-avx-check.html">Read the 30-wheel study and reproduce the benchmark <span aria-hidden="true">→</span></a></li>
+    </ul>
   </section>
 </main>
 <footer><div class="wrap"><span>Clearline Tools</span><a href="index.html">All tools</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/wheel-isa-check">Code &amp; licenses</a></div></footer>

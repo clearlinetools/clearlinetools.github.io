@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-US+ANoT8RHFqx6Z9E2eD32YVSDmquyyoOUo7NHzdphg='; style-src 'sha256-p4v3JCFDxk5eRF1y6e//7ebD5sCB2ixmNuEodBowpkE='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-US+ANoT8RHFqx6Z9E2eD32YVSDmquyyoOUo7NHzdphg='; style-src 'sha256-9EHZY3dhEH5Jyi2n7bHCtdH21oRNrY+s1mlIuuNY0Nc='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GitHub Actions input checker for workflows and actions · Clearline Tools</title>
@@ -159,6 +159,11 @@ footer span{font-weight:700;margin-right:auto}
 .private details{margin:.75rem 0}
 summary{cursor:pointer;font-weight:600;font-size:.91rem}
 @media(max-width:760px){.ci-card{padding:.9rem}.card-head .copy-row,.card-head button{width:100%}}
+/* v0.3.1: one-click row, pre-commit card and the 81-repository evidence block */
+.next{margin-top:.5rem;font-size:.93rem;color:var(--muted)}
+.next a{font-weight:600;white-space:nowrap}
+#benchmark h3{margin:2.3rem 0 .5rem;font-size:1.2rem;line-height:1.3;letter-spacing:-.015em;scroll-margin-top:1.5rem}
+#benchmark tbody code{font:.9em/1.5 var(--mono)}
 </style>
 </head>
 <body>
@@ -172,6 +177,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
     <h1>GitHub Actions input checker</h1>
     <p class="lead"><code>Unexpected input(s) '…', valid inputs are ['…']</code> in an Actions log means a workflow passes a name the action doesn’t declare. Find unknown and missing inputs before you merge the update.</p>
     <p class="local"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Runs locally, even offline. No upload or external analytics.</p>
+    <p class="next">Check every pull request or commit: <a href="#ci-setup">GitHub Action</a> <span aria-hidden="true">·</span> <a href="#precommit-setup">pre-commit hook</a> <span aria-hidden="true">·</span> <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">81-repo benchmark <span aria-hidden="true">↗</span></a></p>
   </div>
   <noscript>This checker needs JavaScript. You can still read the benchmark below.</noscript>
   <section class="checker" aria-label="Compare two YAML files" id="checker" hidden>
@@ -230,8 +236,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: clearlinetools/gha-input-check@v0.3.0</pre>
+      - uses: clearlinetools/gha-input-check@v0.3.1</pre>
     <p class="fine">This page works offline. The Action downloads the definitions your workflows call. <a href="https://github.com/clearlinetools/gha-input-check">Source and options <span aria-hidden="true">↗</span></a></p>
+  </section>
+  <!-- Free MIT pre-commit hook, added in v0.3.1. This card also stays available after the inquiry period closes. -->
+  <section class="ci-card" id="precommit-setup" aria-labelledby="precommit-title" data-copy-group>
+    <div class="card-head">
+      <div><h2 id="precommit-title">Run as a pre-commit hook (MIT)</h2><p>Free. Save as <code>.pre-commit-config.yaml</code>. The commit stops when a staged workflow or <code>action.yml</code> has an input that doesn’t match.</p></div>
+      <div class="copy-row"><button type="button" data-copy="precommit-snippet" hidden>Copy pre-commit config</button><span class="copy-status" role="status"></span></div>
+    </div>
+    <pre id="precommit-snippet" role="region" aria-label="pre-commit configuration" tabindex="0">repos:
+  - repo: https://github.com/clearlinetools/gha-input-check
+    rev: v0.3.1
+    hooks:
+      - id: gha-input-check</pre>
+    <p class="fine">Needs <a href="https://pre-commit.com">pre-commit</a>, Python 3.9 or later and network access: the hook downloads the definitions your workflows call. v0.3.1 adds the hook. Its checker is the v0.3.0 file, unchanged. <a href="https://github.com/clearlinetools/gha-input-check#pre-commit">Hook options <span aria-hidden="true">↗</span></a></p>
   </section>
   <!-- B3. The free diagnostic stays available when the inquiry period closes. -->
   <section class="access" id="access" aria-labelledby="access-title" hidden>
@@ -274,7 +293,25 @@ jobs:
     <p>The browser checks one version at a time. It matched the Python results on these examples. Its YAML 1.2 parser and handling of capitalization can differ on other files.</p>
     <p>The 30 selected pairs covered nine upstream families. The 20 mismatches came from eight of them. Only two of the 30 pairs used reusable workflows. A mismatch in an action can produce a warning while the run continues. We didn’t measure security coverage or runtime failures.</p>
     <p>In a separate run, ghalint with a prepared cache also found all 20. It flagged two controls until we removed messages already present before the update.</p>
-    <a class="more" href="blog/github-actions-input-drift.html">Read the method and reproduce the results <span aria-hidden="true">→</span></a>
+    <p><a class="more" href="blog/github-actions-input-drift.html">Read the method and reproduce the results <span aria-hidden="true">→</span></a></p>
+    <p>Of the 20 mismatches, 17 passed a name the new version no longer declared and 3 left out a newly required one. <a class="more" href="blog/gha-reusable-workflow-input-pitfalls.html">Read the seven input pitfalls behind them <span aria-hidden="true">→</span></a></p>
+    <h3 id="corpus-81">A second measurement you can re-run: 81 public repositories</h3>
+    <p>On 2026-12-22 we ran the command-line checker behind the Action and the hook on one pinned commit from each of 81 public open-source repositories. This measures that tool, not the browser checker above.</p>
+    <table id="corpus-table">
+      <caption>gha-input-check v0.3.0 on 1,059 workflow files, fetched without a token. v0.3.1 ships the same checker file.</caption>
+      <thead><tr><th scope="col">Measured</th><th scope="col">Count</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>uses:</code> calls checked</th><td>8,180</td></tr>
+        <tr><th scope="row">Input mismatches, in 10 repositories</th><td>16</td></tr>
+        <tr><th scope="row">Calls skipped as run-time paths</th><td>175</td></tr>
+        <tr><th scope="row">Fetch errors</th><td>13</td></tr>
+        <tr><th scope="row">Repositories with exit code 1</th><td>12 of 81</td></tr>
+      </tbody>
+    </table>
+    <p>Of the 16 mismatches, 6 calls pass a key the target doesn’t declare. The other 10 leave out an input an action marks as required, which the runner doesn’t enforce. The 13 errors are remote references that returned HTTP 404 without a token.</p>
+    <p>v0.2.0 reported 368 errors on the same files, and 355 of them were false errors in our own tool. v0.3.0 checks 180 of those calls and skips 175.</p>
+    <p>The 81 repositories are not a random sample. No workflow was run. Each result describes one pinned commit, not a project’s current branch.</p>
+    <p><a class="more" href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">Re-run it with one command: commit list, file hashes and script <span aria-hidden="true">↗</span></a></p>
   </section>
 </main>
 <footer><div class="wrap"><span>Clearline Tools</span><a href="index.html">All tools</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/gha-inputs">Code &amp; licenses</a></div></footer>
