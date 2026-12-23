@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W7MsQKoAvdDOqa8vsckAAt/kddkwmKuyppQ5x2FbQ7Y='; style-src 'sha256-lUpRcBuS/2+hufKJJJ3uMQQwRV9/QzE8rOFAVTbfV6I='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mhZv0/cQ3vgqlQCL3Gqowkv+m7QPNTux16JAyhyg2RE='; style-src 'sha256-p7VH1S5gEzup7XT1YFRuVEfvYe/7CnBqSy/I7tS0OEU='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PCI DSS 6.4.3 &amp; 11.6.1 checkout script checker for HAR files · Clearline Tools</title>
-  <meta name="description" content="Check a payment page HAR or HTML file for unapproved scripts, missing SRI, weak CSP and header or script changes. Runs locally in your browser and exports a script inventory CSV.">
+  <meta name="description" content="Check a payment page HAR or HTML file for unapproved scripts, missing SRI, weak CSP and header or script changes. Shows which script injected which from the HAR _initiator data. Runs locally in your browser and exports an audit inventory CSV.">
   <link rel="canonical" href="https://clearlinetools.github.io/checkout-script-pack-lab.html">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath fill='%23b62932' d='M0 0h20v10H0z'/%3E%3Cpath fill='%231d2425' d='M0 13h20v3l-10 8L0 16z'/%3E%3C/svg%3E">
   <meta property="og:title" content="Check the scripts and headers on your payment page">
-  <meta property="og:description" content="Drop a HAR file or try a synthetic example. The check runs in this tab, even offline.">
+  <meta property="og:description" content="Drop a HAR file or try an example. See which script loaded which, and download an audit inventory CSV. The check runs in this tab, even offline.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://clearlinetools.github.io/checkout-script-pack-lab.html">
   <style>*{box-sizing:border-box}
@@ -91,14 +91,33 @@ textarea{font:.82rem/1.5 var(--mono);width:100%;flex:1;min-height:6.4rem;resize:
 #inventory{margin-top:1.6rem}
 .inventory-head{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap}
 .inventory-head h2{font-size:1.2rem}
-#download{background:var(--teal);border-color:var(--teal);color:#fff;padding:.6rem 1rem}
-#download:hover{background:#054940}
+.downloads{display:flex;gap:.5rem;flex-wrap:wrap}
+#download,#download-audit{padding:.6rem 1rem}
+#download-audit{background:var(--teal);border-color:var(--teal);color:#fff}
+#download-audit:hover{background:#054940}
 .scroll{overflow-x:auto;margin-top:.7rem;border:1px solid var(--rule);border-radius:8px}
-.scroll table{margin:0;min-width:46rem}
+.scroll table{margin:0;min-width:70rem}
 .scroll th,.scroll td{text-align:left;font-size:.84rem;vertical-align:top;padding:.55rem .75rem}
 .scroll td:first-child,.scroll td:last-child{font:500 .78rem/1.45 var(--mono);overflow-wrap:anywhere}
 .scroll td:nth-child(2),.scroll td:nth-child(3){white-space:nowrap}
-.scroll td:last-child{width:20rem}
+.scroll td:first-child{min-width:14rem}
+.scroll td:last-child{width:15rem}
+.scroll th span{font-weight:500;color:var(--muted);white-space:nowrap}
+.scroll tr[data-status=flagged] td:first-child{box-shadow:inset 4px 0 var(--red)}
+/* v0.3.0: injection path and initiator chain */
+.path{display:inline-flex;flex-direction:column;gap:.1rem}
+.path-label{font-weight:650}
+.path code,.chain,.chain-none{font:500 .78rem/1.45 var(--mono)}
+.path code{color:var(--muted)}
+.path[data-path=third_party_script] .path-label{color:#8a1c23}
+.chain{list-style:none;margin:0;padding:0;display:grid;gap:.15rem;overflow-wrap:anywhere;min-width:13rem}
+.chain li+li::before{content:"← ";color:var(--muted)}
+.chain-none{color:var(--muted)}
+.finding-chain{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.25rem .7rem;align-items:start;margin-top:.45rem;padding-top:.45rem;border-top:1px dashed #d9e1dd;font-size:.86rem}
+.finding-chain .path{flex-direction:row;gap:.45rem;align-items:baseline;flex-wrap:wrap}
+.finding-chain .chain{min-width:0}
+.findings .chain li{background:none;border:0;border-radius:0;padding:0}
+.chain-title{font-weight:650;color:#2c3d3a}
 #guidance{margin-top:.4rem;font-size:.93rem}
 #usage{margin-top:.85rem}
 #example-note{margin-top:.35rem}
@@ -130,7 +149,8 @@ footer span{font-weight:700;margin-right:auto}
   .toolrow{gap:.4rem}.examples{gap:.34rem;width:100%}.examples>span{width:100%;margin:0 0 .3rem}
   .examples button{font-size:.8rem;padding:.46rem .5rem;flex:1 1 auto}#clear{font-size:.8rem;padding:.1rem .3rem}
   .plans{grid-template-columns:minmax(0,1fr);gap:1.35rem}
-  .inputs{grid-template-columns:minmax(0,1fr)}.pick-btn,.inquire,#download{width:100%;justify-content:center;text-align:center}
+  .inputs{grid-template-columns:minmax(0,1fr)}.pick-btn,.inquire,#download,#download-audit,.downloads{width:100%;justify-content:center;text-align:center}
+  .finding-chain{grid-template-columns:minmax(0,1fr)}
   .results{padding:.85rem}.verdict{gap:.4rem}
   .access{margin-top:1.7rem}
   th,td{font-size:.82rem;padding:.52rem .35rem}
@@ -167,16 +187,17 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
   <div class="intro">
     <div class="eyebrow"><span>Checkout Script Pack</span> <span class="divider">/</span> Free browser preview</div>
     <h1>Payment page script &amp; header checker</h1>
-    <p class="lead"><strong>PCI DSS 6.4.3 / 11.6.1 runtime script</strong> checks for one payment page. Find scripts that load without a tag in your HTML, missing SRI, weak CSP and changes since your last approved capture. Findings are mapped to PCI DSS v4.0.1.</p>
+    <p class="lead"><strong>PCI DSS 6.4.3 / 11.6.1 runtime script</strong> checks for one payment page. Find scripts that load without a tag in your HTML, see which script injected them (from the HAR <code>_initiator</code> data), and catch missing SRI, weak CSP and changes since your last approved capture. Findings are mapped to PCI DSS v4.0.1.</p>
     <p class="local"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Runs locally, even offline. Your files never leave this browser tab.</p>
     <p class="oss">Prefer the command line? <a href="https://github.com/clearlinetools/checkout-script-check">Get the free MIT CLI and GitHub Action <span aria-hidden="true">↗</span></a></p>
   </div>
   <noscript>This checker needs JavaScript. You can still read the benchmark below.</noscript>
   <section class="checker" aria-label="Check a payment page capture" id="checker" hidden>
     <div class="toolrow">
-      <div class="examples" role="group" aria-label="Load a synthetic example">
-        <span>Try a synthetic example</span>
-        <button type="button" data-example="pixel" aria-pressed="true">Dynamic GTM pixel leak</button>
+      <div class="examples" role="group" aria-label="Load an example">
+        <span>Try an example</span>
+        <button type="button" data-example="initiator" aria-pressed="true">Tag manager injection chain</button>
+        <button type="button" data-example="pixel" aria-pressed="false">Dynamic GTM pixel leak</button>
         <button type="button" data-example="drift" aria-pressed="false">Script &amp; header drift</button>
         <button type="button" data-example="weak" aria-pressed="false">Missing SRI, weak CSP</button>
         <button type="button" data-example="hardened" aria-pressed="false">Hardened checkout</button>
@@ -201,7 +222,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
       </div>
       <div class="allow">
         <label for="allowlist">Approved scripts <span>optional</span></label>
-        <p id="allow-help">One URL per line. Use <code>/path</code> for the same site, or end with <code>/*</code>.</p>
+        <p id="allow-help">One URL per line. Use <code>/path</code> for the same site, or end with <code>/*</code>. Add <code># why</code> after an entry to fill the justification column.</p>
         <textarea id="allowlist" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-describedby="allow-help" placeholder="https://js.psp.example/v3/sdk.js"></textarea>
       </div>
     </div>
@@ -221,19 +242,22 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
     <div id="inventory" hidden>
       <div class="inventory-head">
         <h2>Script inventory</h2>
-        <button type="button" id="download">Download QSA Inventory CSV</button>
+        <div class="downloads">
+          <button type="button" id="download-audit">Download audit inventory CSV</button>
+          <button type="button" id="download">Download script inventory CSV</button>
+        </div>
       </div>
-      <p class="fine">The CSV is created in this tab. Its business justification column is a placeholder that you need to fill in.</p>
+      <p class="fine">Both files are created in this tab. <code>audit-inventory.csv</code> has the same columns as the CLI’s <code>--csv-inventory</code>: each script with its initiator type, loader, chain, injection path and justification. <code>qsa-script-inventory.csv</code> is the shorter <code>--csv</code> file. Justifications come from <code># notes</code> in your approved list; the rest is a placeholder that you need to fill in.</p>
       <div class="scroll" role="region" aria-label="Script inventory table" tabindex="0">
         <table>
-          <thead><tr><th scope="col">Script</th><th scope="col">Kind</th><th scope="col">Approved</th><th scope="col">Observed SHA-384</th></tr></thead>
+          <thead><tr><th scope="col">Script</th><th scope="col">Kind</th><th scope="col">Approved</th><th scope="col">Injection path</th><th scope="col">Loaded by <span>nearest first</span></th><th scope="col">Observed SHA-384</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
       <p class="fine" id="more-rows" hidden></p>
     </div>
 
-    <p id="usage"><strong>Scope.</strong> This is evidence for a reviewer, not a compliance decision. One HAR shows one session, so it cannot show scripts that load only for other visitors, code run through <code>eval</code>, or inline scripts inserted at runtime. A HAR audit complements continuous monitoring of real sessions (RUM) and does not replace it. HAR files can contain cookies and tokens; use a sanitized export and a test card.</p>
+    <p id="usage"><strong>Scope.</strong> This is evidence for a reviewer, not a compliance decision. One HAR shows one session, so it cannot show scripts that load only for other visitors, code run through <code>eval</code>, or inline scripts inserted at runtime. The injection path and the “Loaded by” chain come from the <code>_initiator</code> field that Chrome DevTools writes into a HAR export; a capture without it shows “Not recorded”. A HAR audit complements continuous monitoring of real sessions (RUM) and does not replace it. HAR files can contain cookies and tokens; use a sanitized export and a test card.</p>
   </section>
 
   <!-- Free MIT Action. This card stays available after the inquiry period closes. -->
@@ -252,13 +276,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # Record current.har here, for example with Playwright on staging
-      - uses: clearlinetools/checkout-script-check@v0.2.0
+      - uses: clearlinetools/checkout-script-check@v0.3.0
         with:
           current: current.har
           baseline: security/approved.har
           allowlist: security/allowlist.txt
           strict: "true"</pre>
-    <p class="fine">You supply the capture, baseline and allowlist. HAR files can hold cookies and tokens, so use sanitized captures. <a href="https://github.com/clearlinetools/checkout-script-check">Source and options <span aria-hidden="true">↗</span></a></p>
+    <p class="fine">You supply the capture, baseline and allowlist. Since v0.3.0 the optional <code>csv-inventory</code> input writes the audit inventory CSV shown above. HAR files can hold cookies and tokens, so use sanitized captures. <a href="https://github.com/clearlinetools/checkout-script-check">Source and options <span aria-hidden="true">↗</span></a></p>
   </section>
 
   <!-- The free diagnostic stays available when the 14-day inquiry period closes. -->
@@ -311,7 +335,7 @@ jobs:
 // Pure ES module, zero dependencies, no network. Runs unchanged in browsers and Node 22.
 // ../cli/checkout_script_check.py mirrors this file finding-for-finding (see ../verify-parity.mjs).
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 
 const SECURITY_HEADERS = [
   "content-security-policy",
@@ -324,6 +348,15 @@ const SECURITY_HEADERS = [
 
 const CSV_COLUMNS = ["url", "kind", "authorized", "sri_attribute", "observed_sha384", "business_justification_placeholder"];
 const JUSTIFICATION_PLACEHOLDER = "[TO COMPLETE: written business or technical justification]";
+// auditInventoryCsv: the same rows as inventoryCsv, with who loaded each script (HAR _initiator) and the justification.
+const AUDIT_CSV_COLUMNS = ["url", "kind", "authorized", "sri_attribute", "observed_sha384", "initiator_type", "initiator_url", "initiator_chain", "injection_path", "justification"];
+const INITIATOR_NOT_RECORDED = "not_recorded"; // The capture has no _initiator for this request.
+const INITIATOR_NOT_APPLICABLE = "not_applicable"; // Inline scripts are not requests.
+const CHAIN_SEPARATOR = " <- ";
+const MAX_CHAIN = 16; // Longest injection chain that is followed.
+const MAX_STACK_DEPTH = 32; // Async parents of one _initiator.stack that are read.
+// Findings that also say what loaded the script or frame, when the capture recorded it.
+const CHAIN_FINDINGS = new Set(["unauthorized_script", "unauthorized_dynamic_script", "unauthorized_frame", "new_script_11_6_1"]);
 
 // Findings make the check fail. The code is stable; the text is guidance.
 const FINDINGS = {
@@ -367,6 +400,7 @@ const NOTICES = {
   cross_origin_frame: [false, "Scripts inside this cross-origin frame are listed for the inventory. They are not checked for SRI or compared with the baseline; that evidence comes from the frame's provider."],
   script_query_changed: [false, "Only the query string of this script URL changed since the baseline. The body has the same SHA-384."],
   csp_nonce_reused: [false, "Baseline and current use the same CSP nonce. Two separate page loads should have different nonces."],
+  third_party_injected_script: [false, "The capture's _initiator data shows that this script was added at runtime through a script from another origin, for example a tag manager. The detail is the chain, nearest loader first. Confirm that each script in the chain is approved to load the next one."],
 };
 
 const WS = "[\\t\\n\\f\\r ]";
@@ -763,6 +797,48 @@ function headerMap(message) {
   return map;
 }
 
+/**
+ * [type, URL] from the _initiator object that Chrome DevTools writes into a HAR, or null when it is absent.
+ * The URL is the script of the first call frame that has one (async parents included), or else _initiator.url:
+ * for a parser request that is the document, for a script request it is the file whose code made the request.
+ */
+function readInitiator(value) {
+  if (!isObject(value) || typeof value.type !== "string") return null;
+  let kind = asciiLower(value.type);
+  if (!/^[a-z][a-z0-9_-]{0,31}$/.test(kind)) kind = "other";
+  let url = "";
+  let stack = value.stack;
+  for (let depth = 0; depth < MAX_STACK_DEPTH && isObject(stack) && !url; depth++) {
+    for (const frame of Array.isArray(stack.callFrames) ? stack.callFrames : []) {
+      if (isObject(frame) && typeof frame.url === "string" && frame.url) { url = frame.url; break; }
+    }
+    stack = stack.parent;
+  }
+  if (!url) url = text(value.url);
+  return [kind, url ? resolveUrl(url) : ""];
+}
+
+/** Type, direct loader, chain up to a document, and the injection path of one request. */
+function initiatorInfo(url, loadedBy, documents, pageOrigin, own = null) {
+  // The first step is the request's own _initiator when it is given, or else what is recorded for its URL.
+  const [kind, source] = own || loadedBy.get(url);
+  const chain = [];
+  const seen = new Set([url]);
+  let step = source;
+  while (step && !seen.has(step) && chain.length < MAX_CHAIN) {
+    chain.push(step);
+    seen.add(step);
+    if (documents.has(step) || !loadedBy.has(step)) break;
+    step = loadedBy.get(step)[1];
+  }
+  let path;
+  if (kind === "parser") path = "parser";
+  else if (kind !== "script") path = "other";
+  else if (!chain.length) path = "script_unknown_source";
+  else path = chain.some(u => originOf(u) !== pageOrigin) ? "third_party_script" : "first_party_script";
+  return { initiator_type: kind, initiator_url: source, initiator_chain: chain, injection_path: path };
+}
+
 function readEntries(har) {
   const entries = isObject(har) && isObject(har.log) ? har.log.entries : null;
   if (!Array.isArray(entries)) throw new Error("not a HAR 1.2 file (log.entries is missing).");
@@ -781,6 +857,7 @@ function readEntries(har) {
         body: bodyBytes(content, charsetOf(headers.get("content-type") || "", text(content.mimeType))),
         referer: sent.get("referer") || "",
         dest: asciiLower(sent.get("sec-fetch-dest") || ""),
+        initiator: readInitiator(e._initiator),
       };
     });
 }
@@ -799,10 +876,15 @@ function isScript(e) {
 async function loadCapture(source, pageUrl) {
   const raw = source.replace(/^\ufeff/, "");
   const first = trimWs(raw)[0];
-  const cap = { type: "html", pageUrl: "", headers: null, html: null, scripts: [], frames: [], inline: [], metaCsp: [], notices: [] };
+  const cap = { type: "html", pageUrl: "", headers: null, html: null, scripts: [], frames: [], inline: [], metaCsp: [], notices: [], initiators: new Map() };
   let entries = [];
   const frameDocs = new Map(); // frame document URL -> { url, sha384, inside: [[url, kind, sha384]] }
   const frameByOrigin = new Map(); // origin -> first frame document URL from that origin
+  const loadedBy = new Map(); // URL -> _initiator of the first loaded request of that URL that carries one
+  let documentUrls = new Set();
+  let pageOrigin = "";
+  // Who loaded this one request. The same URL can be requested from two frames, each with its own loader.
+  const ownLoader = e => (e.initiator ? initiatorInfo(e.url, loadedBy, documentUrls, pageOrigin, e.initiator) : null);
   if (first === "{") {
     let har;
     try { har = JSON.parse(raw); } catch { throw new Error("not valid JSON. Export the HAR again."); }
@@ -821,8 +903,12 @@ async function loadCapture(source, pageUrl) {
     cap.pageUrl = doc.url;
     cap.headers = doc.headers;
     cap.html = doc.body && new TextDecoder().decode(doc.body.data);
+    pageOrigin = originOf(doc.url);
+    // Who loaded what. The first loaded request of a URL that carries _initiator speaks for that URL.
+    for (const e of entries) if (e.initiator && isLoaded(e) && !loadedBy.has(e.url)) loadedBy.set(e.url, e.initiator);
+    documentUrls = new Set(documents.map(e => e.url));
+    for (const url of loadedBy.keys()) cap.initiators.set(url, initiatorInfo(url, loadedBy, documentUrls, pageOrigin));
     // Cross-origin frames, where the request says it was a frame navigation (Sec-Fetch-Dest).
-    const pageOrigin = originOf(doc.url);
     const nested = new Set();
     for (const e of documents) {
       const origin = originOf(e.url);
@@ -831,7 +917,7 @@ async function loadCapture(source, pageUrl) {
       const parent = frameByOrigin.get(e.referer ? originOf(resolveUrl(e.referer)) : "") || "";
       if (parent) { // A frame inside a cross-origin frame belongs to that frame.
         nested.add(e.url);
-        frameDocs.get(parent).inside.push([e.url, "frame_document", sha384]);
+        frameDocs.get(parent).inside.push([e.url, "frame_document", sha384, ownLoader(e)]);
       } else frameDocs.set(e.url, { url: e.url, sha384, inside: [] });
       if (!frameByOrigin.has(origin)) frameByOrigin.set(origin, parent || e.url);
     }
@@ -884,7 +970,7 @@ async function loadCapture(source, pageUrl) {
     const observed = e.body ? await sriHash(e.body.data) : "";
     if (frameUrl) {
       const inside = frameDocs.get(frameUrl).inside;
-      if (!inside.some(([url, kind, sha384]) => url === e.url && kind === "external_frame" && sha384 === observed)) inside.push([e.url, "external_frame", observed]);
+      if (!inside.some(([url, kind, sha384]) => url === e.url && kind === "external_frame" && sha384 === observed)) inside.push([e.url, "external_frame", observed, ownLoader(e)]);
       continue;
     }
     const bodies = rows.get(e.url) || new Map();
@@ -952,6 +1038,8 @@ async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" 
     list.push(table === FINDINGS
       ? { code, requirement: meta, target: displayUrl(target), detail, message }
       : { code, incomplete: meta, target: displayUrl(target), detail, message });
+    // Present only when the capture recorded _initiator.
+    if (table === FINDINGS && CHAIN_FINDINGS.has(code) && cur.initiators.has(target)) Object.assign(list[list.length - 1], cur.initiators.get(target));
   };
   const fail = (code, target, detail = "") => add(findings, FINDINGS, code, target, detail);
   const note = (code, target = "", detail = "") => add(notices, NOTICES, code, target, detail);
@@ -976,8 +1064,12 @@ async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" 
   // 6.4.3: authorization, integrity and inventory
   const inventory = [];
   // `justification` is present only when the allowlist carries a note for this entry.
-  const record = (url, kind, authorized, sri, sha384, why = "") => inventory.push({
-    url, kind, authorized, sri_attribute: sri, observed_sha384: sha384, ...(why ? { justification: why } : {}),
+  // The initiator keys are present only when the capture recorded _initiator for this request.
+  // Rows inside frames pass their own request's loader. The others take what the capture recorded for the URL.
+  const record = (url, kind, authorized, sri, sha384, why = "", loader = undefined) => inventory.push({
+    url, kind, authorized, sri_attribute: sri, observed_sha384: sha384,
+    ...((loader === undefined ? kind !== "inline" && cur.initiators.get(url) : loader) || {}),
+    ...(why ? { justification: why } : {}),
   });
   for (const s of cur.scripts) {
     const authorized = !allow ? "not_evaluated" : isAllowed(allow, s.url) ? "yes" : "no";
@@ -985,6 +1077,8 @@ async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" 
     if (s.missingSri) fail("missing_sri", s.url);
     if (s.mismatch) fail("sri_hash_mismatch", s.url, `${s.sri} -> ${s.sha384}`);
     record(displayUrl(s.url), s.kind, authorized, s.sri, s.sha384, allow ? justificationOf(allow, s.url) : "");
+    const loader = cur.initiators.get(s.url);
+    if (loader && loader.injection_path === "third_party_script") note("third_party_injected_script", s.url, loader.initiator_chain.join(CHAIN_SEPARATOR));
   }
   const checkInline = allow && allow.inline.size > 0;
   if (allow && !checkInline && cur.inline.length) note("inline_authorization_not_evaluated");
@@ -999,10 +1093,10 @@ async function analyze({ current, baseline = null, allowlist = "", pageUrl = "" 
     const why = allow ? justificationOf(allow, frame.url) : "";
     if (approved === "no") fail("unauthorized_frame", frame.url);
     record(displayUrl(frame.url), "frame_document", approved, "", frame.sha384, why);
-    for (const [url, kind, sha384] of frame.inside) {
+    for (const [url, kind, sha384, loader] of frame.inside) {
       const inside = allow && isAllowed(allow, url) ? "yes" : approved;
       // A resource inside an approved frame is covered by the frame's note unless it has its own.
-      record(displayUrl(url), kind, inside, "", sha384, inside === "yes" ? justificationOf(allow, url) || why : "");
+      record(displayUrl(url), kind, inside, "", sha384, inside === "yes" ? justificationOf(allow, url) || why : "", loader);
     }
     note("cross_origin_frame", frame.url);
   }
@@ -1088,13 +1182,53 @@ function inventoryCsv(report) {
   return [CSV_COLUMNS, ...rows].map(r => r.map(cell).join(",") + "\r\n").join("");
 }
 
+/** The inventory for an audit file: the inventoryCsv rows plus who loaded each script and the justification. */
+function auditInventoryCsv(report) {
+  const cell = value => {
+    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const rows = report.inventory.map(r => {
+    const missing = r.kind === "inline" ? INITIATOR_NOT_APPLICABLE : INITIATOR_NOT_RECORDED;
+    return [r.url, r.kind, r.authorized, r.sri_attribute, r.observed_sha384, r.initiator_type || missing, r.initiator_url || "",
+      (r.initiator_chain || []).join(CHAIN_SEPARATOR), r.injection_path || missing, r.justification || JUSTIFICATION_PLACEHOLDER];
+  });
+  return [AUDIT_CSV_COLUMNS, ...rows].map(r => r.map(cell).join(",") + "\r\n").join("");
+}
+
 // SPDX-License-Identifier: MIT
+// Generated by make-sample.mjs. Do not edit.
+// Source: a headless Chromium recording of a synthetic lab checkout page on *.localhost hosts
+// (case C1-tag-manager-new-script). It is not a capture of a real store.
+// current.har sha256 150126512ecd4b6db1d23e2fed01d11085dcfa30cf10002cb0d1051f1b18a946
+// baseline.har sha256 1285fc7316378b5585c08f241d1739d5f608feedf52fdd4f271a11e614175244
+const INITIATOR_SAMPLE = {
+  current: {"log":{"version":"1.2","creator":{"name":"Playwright","version":"1.63.0"},"browser":{"name":"chromium","version":"159.0.8154.112"},"comment":"Playwright recordHar; _initiator merged from CDP Network.requestWillBeSent by lab_initiator.cjs. Reduced by make-sample.mjs to the fields the checker reads.","entries":[{"_resourceType":"document","_initiator":{"type":"other"},"request":{"method":"GET","url":"http://shop.localhost:8653/checkout","headers":[{"name":"Sec-Fetch-Dest","value":"document"}]},"response":{"status":200,"headers":[{"name":"Content-Security-Policy","value":"script-src 'nonce-nmxzl1syt3' 'strict-dynamic'; object-src 'none'; base-uri 'none'"},{"name":"Content-Type","value":"text/html; charset=utf-8"},{"name":"Permissions-Policy","value":"camera=(), microphone=(), geolocation=()"},{"name":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"name":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},{"name":"X-Content-Type-Options","value":"nosniff"},{"name":"X-Frame-Options","value":"DENY"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html>\n<html lang=\"en\" data-cb=\"1\"><head><meta charset=\"utf-8\"><title>Checkout (synthetic lab)<\/title>\n<script nonce=\"nmxzl1syt3\">window.__ran = [\"boot\"]; window.__csp = [];\naddEventListener(\"message\", function (e) { if (e.data && e.data.ran) window.__ran.push(e.data.ran); });\ndocument.addEventListener(\"securitypolicyviolation\", function (e) { window.__csp.push(e.violatedDirective + \" \" + e.blockedURI); });\n(function () { var s = document.createElement(\"script\"); s.src = \"http://tags.localhost:8653/tm.js\"; document.head.appendChild(s); })();<\/script>\n<script nonce=\"nmxzl1syt3\" src=\"/assets/checkout.js\" integrity=\"sha384-9FiFdRo7N7xjYtY6yMtywDJoFDQKEvOH60pBLtmEmSdT3iyRyy5hGgUF8D5OhtVX\"><\/script>\n<script nonce=\"nmxzl1syt3\" src=\"/r/vendor\" integrity=\"sha384-F9PocQ5bU+tbXZeTdr078I9wiWX3QG9snxQmFnvVRLxfqP0HrCPU/iTQj0SYC2Wh\" crossorigin=\"anonymous\"><\/script>\n<script nonce=\"nmxzl1syt3\" src=\"http://cdn.localhost:8653/legacy/i18n-fr.js\" integrity=\"sha384-c2YA28FK4SqGLgQm7inpAWL+8U+YkyACiReo0wXFLixGwVyFKWFXjjY4lkLKsaQR\" crossorigin=\"anonymous\"><\/script>\n<script nonce=\"nmxzl1syt3\" src=\"http://psp-a.localhost:8653/v3/sdk.js\" integrity=\"sha384-KA1VmLR/0Nuxzr4COeXqn5Jsu5IsDIINJF8B6ZnBWlEcztccODLJDzdcrkLySxu3\" crossorigin=\"anonymous\"><\/script>\n<script type=\"application/json\" id=\"cart\">{\"total\":\"12.50\",\"currency\":\"EUR\"}<\/script>\n<\/head><body><h1>Checkout<\/h1><form>\n<iframe src=\"http://psp-a.localhost:8653/fields/card\" title=\"payment frame\"><\/iframe>\n<iframe src=\"http://psp-a.localhost:8653/fields/cvc\" title=\"payment frame\"><\/iframe>\n<iframe src=\"http://psp-b.localhost:8653/3ds/challenge\" title=\"payment frame\"><\/iframe>\n<iframe src=\"http://wallet.localhost:8653/button\" title=\"payment frame\"><\/iframe>\n\n<button>Pay<\/button><\/form><\/body><\/html>"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":6},"request":{"method":"GET","url":"http://shop.localhost:8653/assets/checkout.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/checkout"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"checkout\"); (function () { var s = document.createElement(\"script\"); s.src = \"http://psp-b.localhost:8653/3ds/sdk.js\"; document.head.appendChild(s); })();"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":7},"request":{"method":"GET","url":"http://shop.localhost:8653/r/vendor","headers":[{"name":"Referer","value":"http://shop.localhost:8653/checkout"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":302,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Location","value":"http://cdn.localhost:8653/lib/vendor.4f2a.js"}],"content":{"mimeType":"x-unknown"},"redirectURL":"http://cdn.localhost:8653/lib/vendor.4f2a.js"}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":8},"request":{"method":"GET","url":"http://cdn.localhost:8653/legacy/i18n-fr.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=iso-8859-1"}],"content":{"mimeType":"text/javascript; charset=iso-8859-1","text":"(window.__ran = window.__ran || []).push(\"i18n\"); window.i18n = { total: \"Prix : 12,50 €\", pay: \"Payer la commande\", done: \"Payé, merci à bientôt\" };"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":9},"request":{"method":"GET","url":"http://psp-a.localhost:8653/v3/sdk.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"psp-a-sdk\"); window.PspA = { mount: function () {} };"}}},{"_resourceType":"script","_initiator":{"type":"script","stack":{"callFrames":[{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":115},{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":133}]}},"request":{"method":"GET","url":"http://tags.localhost:8653/tm.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"tm\"); (function () { var s = document.createElement(\"script\"); s.src = \"http://tags.localhost:8653/analytics.js?cb=\" + document.documentElement.getAttribute(\"data-cb\"); document.head.appendChild(s); })();(function () { var s = document.createElement(\"script\"); s.src = \"http://tags.localhost:8653/pixel/collect.js\"; document.head.appendChild(s); })();"}}},{"_resourceType":"script","_initiator":{"type":"script","stack":{"callFrames":[{"url":"http://shop.localhost:8653/assets/checkout.js","lineNumber":0,"columnNumber":175},{"url":"http://shop.localhost:8653/assets/checkout.js","lineNumber":0,"columnNumber":193}]}},"request":{"method":"GET","url":"http://psp-b.localhost:8653/3ds/sdk.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"psp-b-sdk\"); window.PspB = { challenge: function () {} };"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":7},"request":{"method":"GET","url":"http://cdn.localhost:8653/lib/vendor.4f2a.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"application/javascript"}],"content":{"mimeType":"application/javascript","text":"(window.__ran = window.__ran || []).push(\"vendor\"); window.vendorVersion = \"4f2a\";"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":12},"request":{"method":"GET","url":"http://psp-a.localhost:8653/fields/card","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>Field<\/title><input aria-label=\"field\"><script src=\"/fields/hosted.js\"><\/script>"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":13},"request":{"method":"GET","url":"http://psp-a.localhost:8653/fields/cvc","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>Field<\/title><input aria-label=\"field\"><script src=\"/fields/hosted.js\"><\/script>"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":14},"request":{"method":"GET","url":"http://psp-b.localhost:8653/3ds/challenge","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>3DS<\/title><script src=\"/3ds/acs.js\"><\/script><iframe src=\"http://acs.localhost:8653/challenge\" title=\"issuer\"><\/iframe>"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":15},"request":{"method":"GET","url":"http://wallet.localhost:8653/button","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>Wallet<\/title><script>top.postMessage({ ran: \"frame:wallet\" }, \"*\");<\/script><button>Wallet<\/button>"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://psp-a.localhost:8653/fields/card","lineNumber":0},"request":{"method":"GET","url":"http://psp-a.localhost:8653/fields/hosted.js","headers":[{"name":"Referer","value":"http://psp-a.localhost:8653/fields/card"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"top.postMessage({ ran: \"frame:\" + location.pathname.split(\"/\").pop() }, \"*\");"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://psp-a.localhost:8653/fields/cvc","lineNumber":0},"request":{"method":"GET","url":"http://psp-a.localhost:8653/fields/hosted.js","headers":[{"name":"Referer","value":"http://psp-a.localhost:8653/fields/cvc"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"top.postMessage({ ran: \"frame:\" + location.pathname.split(\"/\").pop() }, \"*\");"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://psp-b.localhost:8653/3ds/challenge","lineNumber":0},"request":{"method":"GET","url":"http://psp-b.localhost:8653/3ds/acs.js","headers":[{"name":"Referer","value":"http://psp-b.localhost:8653/3ds/challenge"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"top.postMessage({ ran: \"frame:3ds\" }, \"*\");"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://psp-b.localhost:8653/3ds/challenge","lineNumber":0},"request":{"method":"GET","url":"http://acs.localhost:8653/challenge","headers":[{"name":"Referer","value":"http://psp-b.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>Issuer<\/title><script>top.postMessage({ ran: \"frame:acs\" }, \"*\");<\/script>"}}},{"_resourceType":"script","_initiator":{"type":"script","stack":{"callFrames":[{"url":"http://tags.localhost:8653/tm.js","lineNumber":0,"columnNumber":225},{"url":"http://tags.localhost:8653/tm.js","lineNumber":0,"columnNumber":243}],"parent":{"callFrames":[{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":115},{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":133}]}}},"request":{"method":"GET","url":"http://tags.localhost:8653/analytics.js?cb=1","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"analytics\"); window.analytics = [];"}}},{"_resourceType":"script","_initiator":{"type":"script","stack":{"callFrames":[{"url":"http://tags.localhost:8653/tm.js","lineNumber":0,"columnNumber":372},{"url":"http://tags.localhost:8653/tm.js","lineNumber":0,"columnNumber":390}],"parent":{"callFrames":[{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":115},{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":133}]}}},"request":{"method":"GET","url":"http://tags.localhost:8653/pixel/collect.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"pixel\");"}}}]}},
+  baseline: {"log":{"version":"1.2","creator":{"name":"Playwright","version":"1.63.0"},"browser":{"name":"chromium","version":"159.0.8154.112"},"comment":"Playwright recordHar; _initiator merged from CDP Network.requestWillBeSent by lab_initiator.cjs. Reduced by make-sample.mjs to the fields the checker reads.","entries":[{"_resourceType":"document","_initiator":{"type":"other"},"request":{"method":"GET","url":"http://shop.localhost:8653/checkout","headers":[{"name":"Sec-Fetch-Dest","value":"document"}]},"response":{"status":200,"headers":[{"name":"Content-Security-Policy","value":"script-src 'nonce-nmxzl1shm2' 'strict-dynamic'; object-src 'none'; base-uri 'none'"},{"name":"Content-Type","value":"text/html; charset=utf-8"},{"name":"Permissions-Policy","value":"camera=(), microphone=(), geolocation=()"},{"name":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"name":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},{"name":"X-Content-Type-Options","value":"nosniff"},{"name":"X-Frame-Options","value":"DENY"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html>\n<html lang=\"en\" data-cb=\"1\"><head><meta charset=\"utf-8\"><title>Checkout (synthetic lab)<\/title>\n<script nonce=\"nmxzl1shm2\">window.__ran = [\"boot\"]; window.__csp = [];\naddEventListener(\"message\", function (e) { if (e.data && e.data.ran) window.__ran.push(e.data.ran); });\ndocument.addEventListener(\"securitypolicyviolation\", function (e) { window.__csp.push(e.violatedDirective + \" \" + e.blockedURI); });\n(function () { var s = document.createElement(\"script\"); s.src = \"http://tags.localhost:8653/tm.js\"; document.head.appendChild(s); })();<\/script>\n<script nonce=\"nmxzl1shm2\" src=\"/assets/checkout.js\" integrity=\"sha384-9FiFdRo7N7xjYtY6yMtywDJoFDQKEvOH60pBLtmEmSdT3iyRyy5hGgUF8D5OhtVX\"><\/script>\n<script nonce=\"nmxzl1shm2\" src=\"/r/vendor\" integrity=\"sha384-F9PocQ5bU+tbXZeTdr078I9wiWX3QG9snxQmFnvVRLxfqP0HrCPU/iTQj0SYC2Wh\" crossorigin=\"anonymous\"><\/script>\n<script nonce=\"nmxzl1shm2\" src=\"http://cdn.localhost:8653/legacy/i18n-fr.js\" integrity=\"sha384-c2YA28FK4SqGLgQm7inpAWL+8U+YkyACiReo0wXFLixGwVyFKWFXjjY4lkLKsaQR\" crossorigin=\"anonymous\"><\/script>\n<script nonce=\"nmxzl1shm2\" src=\"http://psp-a.localhost:8653/v3/sdk.js\" integrity=\"sha384-KA1VmLR/0Nuxzr4COeXqn5Jsu5IsDIINJF8B6ZnBWlEcztccODLJDzdcrkLySxu3\" crossorigin=\"anonymous\"><\/script>\n<script type=\"application/json\" id=\"cart\">{\"total\":\"12.50\",\"currency\":\"EUR\"}<\/script>\n<\/head><body><h1>Checkout<\/h1><form>\n<iframe src=\"http://psp-a.localhost:8653/fields/card\" title=\"payment frame\"><\/iframe>\n<iframe src=\"http://psp-a.localhost:8653/fields/cvc\" title=\"payment frame\"><\/iframe>\n<iframe src=\"http://psp-b.localhost:8653/3ds/challenge\" title=\"payment frame\"><\/iframe>\n<iframe src=\"http://wallet.localhost:8653/button\" title=\"payment frame\"><\/iframe>\n\n<button>Pay<\/button><\/form><\/body><\/html>"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":6},"request":{"method":"GET","url":"http://shop.localhost:8653/assets/checkout.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/checkout"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"checkout\"); (function () { var s = document.createElement(\"script\"); s.src = \"http://psp-b.localhost:8653/3ds/sdk.js\"; document.head.appendChild(s); })();"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":7},"request":{"method":"GET","url":"http://shop.localhost:8653/r/vendor","headers":[{"name":"Referer","value":"http://shop.localhost:8653/checkout"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":302,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Location","value":"http://cdn.localhost:8653/lib/vendor.4f2a.js"}],"content":{"mimeType":"x-unknown"},"redirectURL":"http://cdn.localhost:8653/lib/vendor.4f2a.js"}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":8},"request":{"method":"GET","url":"http://cdn.localhost:8653/legacy/i18n-fr.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=iso-8859-1"}],"content":{"mimeType":"text/javascript; charset=iso-8859-1","text":"(window.__ran = window.__ran || []).push(\"i18n\"); window.i18n = { total: \"Prix : 12,50 €\", pay: \"Payer la commande\", done: \"Payé, merci à bientôt\" };"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":9},"request":{"method":"GET","url":"http://psp-a.localhost:8653/v3/sdk.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"psp-a-sdk\"); window.PspA = { mount: function () {} };"}}},{"_resourceType":"script","_initiator":{"type":"script","stack":{"callFrames":[{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":115},{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":133}]}},"request":{"method":"GET","url":"http://tags.localhost:8653/tm.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"tm\"); (function () { var s = document.createElement(\"script\"); s.src = \"http://tags.localhost:8653/analytics.js?cb=\" + document.documentElement.getAttribute(\"data-cb\"); document.head.appendChild(s); })();"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":7},"request":{"method":"GET","url":"http://cdn.localhost:8653/lib/vendor.4f2a.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"application/javascript"}],"content":{"mimeType":"application/javascript","text":"(window.__ran = window.__ran || []).push(\"vendor\"); window.vendorVersion = \"4f2a\";"}}},{"_resourceType":"script","_initiator":{"type":"script","stack":{"callFrames":[{"url":"http://shop.localhost:8653/assets/checkout.js","lineNumber":0,"columnNumber":175},{"url":"http://shop.localhost:8653/assets/checkout.js","lineNumber":0,"columnNumber":193}]}},"request":{"method":"GET","url":"http://psp-b.localhost:8653/3ds/sdk.js","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"psp-b-sdk\"); window.PspB = { challenge: function () {} };"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":12},"request":{"method":"GET","url":"http://psp-a.localhost:8653/fields/card","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>Field<\/title><input aria-label=\"field\"><script src=\"/fields/hosted.js\"><\/script>"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":13},"request":{"method":"GET","url":"http://psp-a.localhost:8653/fields/cvc","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>Field<\/title><input aria-label=\"field\"><script src=\"/fields/hosted.js\"><\/script>"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":14},"request":{"method":"GET","url":"http://psp-b.localhost:8653/3ds/challenge","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>3DS<\/title><script src=\"/3ds/acs.js\"><\/script><iframe src=\"http://acs.localhost:8653/challenge\" title=\"issuer\"><\/iframe>"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://shop.localhost:8653/checkout","lineNumber":15},"request":{"method":"GET","url":"http://wallet.localhost:8653/button","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>Wallet<\/title><script>top.postMessage({ ran: \"frame:wallet\" }, \"*\");<\/script><button>Wallet<\/button>"}}},{"_resourceType":"script","_initiator":{"type":"script","stack":{"callFrames":[{"url":"http://tags.localhost:8653/tm.js","lineNumber":0,"columnNumber":225},{"url":"http://tags.localhost:8653/tm.js","lineNumber":0,"columnNumber":243}],"parent":{"callFrames":[{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":115},{"url":"http://shop.localhost:8653/checkout","lineNumber":5,"columnNumber":133}]}}},"request":{"method":"GET","url":"http://tags.localhost:8653/analytics.js?cb=1","headers":[{"name":"Referer","value":"http://shop.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"(window.__ran = window.__ran || []).push(\"analytics\"); window.analytics = [];"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://psp-a.localhost:8653/fields/card","lineNumber":0},"request":{"method":"GET","url":"http://psp-a.localhost:8653/fields/hosted.js","headers":[{"name":"Referer","value":"http://psp-a.localhost:8653/fields/card"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"top.postMessage({ ran: \"frame:\" + location.pathname.split(\"/\").pop() }, \"*\");"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://psp-a.localhost:8653/fields/cvc","lineNumber":0},"request":{"method":"GET","url":"http://psp-a.localhost:8653/fields/hosted.js","headers":[{"name":"Referer","value":"http://psp-a.localhost:8653/fields/cvc"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"top.postMessage({ ran: \"frame:\" + location.pathname.split(\"/\").pop() }, \"*\");"}}},{"_resourceType":"script","_initiator":{"type":"parser","url":"http://psp-b.localhost:8653/3ds/challenge","lineNumber":0},"request":{"method":"GET","url":"http://psp-b.localhost:8653/3ds/acs.js","headers":[{"name":"Referer","value":"http://psp-b.localhost:8653/3ds/challenge"},{"name":"Sec-Fetch-Dest","value":"script"}]},"response":{"status":200,"headers":[{"name":"Access-Control-Allow-Origin","value":"*"},{"name":"Content-Type","value":"text/javascript; charset=utf-8"}],"content":{"mimeType":"text/javascript; charset=utf-8","text":"top.postMessage({ ran: \"frame:3ds\" }, \"*\");"}}},{"_resourceType":"document","_initiator":{"type":"parser","url":"http://psp-b.localhost:8653/3ds/challenge","lineNumber":0},"request":{"method":"GET","url":"http://acs.localhost:8653/challenge","headers":[{"name":"Referer","value":"http://psp-b.localhost:8653/"},{"name":"Sec-Fetch-Dest","value":"iframe"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html; charset=utf-8"}],"content":{"mimeType":"text/html; charset=utf-8","text":"<!doctype html><title>Issuer<\/title><script>top.postMessage({ ran: \"frame:acs\" }, \"*\");<\/script>"}}}]}},
+  allowlist: "# Synthetic multi-PSP checkout from repro/lab_initiator.cjs. The notes show the \"entry # justification\" form.\n/assets/checkout.js # First-party checkout bundle, release 2026.12 (change CHG-1042)\nhttp://cdn.localhost:8653/lib/vendor.4f2a.js # Pinned vendor bundle on our CDN, reached through /r/vendor\nhttp://cdn.localhost:8653/legacy/i18n-fr.js # Legacy French strings, served as ISO-8859-1\nhttp://psp-a.localhost:8653/v3/sdk.js # PSP A card SDK, needed for the hosted card fields\nhttp://psp-b.localhost:8653/3ds/sdk.js # PSP B 3-D Secure SDK, loaded by checkout.js\nhttp://tags.localhost:8653/tm.js # Tag manager container, security review SEC-77\nhttp://tags.localhost:8653/analytics.js?cb=* # Analytics tag loaded by the tag manager; the query is a cache buster\nhttp://psp-a.localhost:8653/fields/card # PSP A hosted card number field\nhttp://psp-a.localhost:8653/fields/cvc # PSP A hosted security code field\nhttp://psp-b.localhost:8653/3ds/challenge # PSP B 3-D Secure challenge and the issuer frame inside it\nhttp://wallet.localhost:8653/button\nsha384-0hEp/SZn4E94bWmhs2CNP7S2dZVO6mGZR59O7WNcW6ZT8M3U7zOWEq1BrcqrIX51 # Inline boot script: frame messages and tag manager loader\n",
+};
+
+// SPDX-License-Identifier: MIT
+
 
 
 const byId = id => document.getElementById(id);
 const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_ROWS = 200;
-const KIND = { external_static: "In the HTML", external_dynamic: "Added at runtime", external: "External", inline: "Inline" };
+const KIND = {
+  external_static: "In the HTML", external_dynamic: "Added at runtime", external: "External", inline: "Inline",
+  frame_document: "Frame document", external_frame: "Script in a frame",
+};
+// injection_path values of check.mjs v0.3.0. The raw value is shown next to the label, as in the audit CSV.
+const PATHS = {
+  parser: "HTML tag",
+  first_party_script: "First-party script",
+  third_party_script: "Third-party script",
+  script_unknown_source: "Script, source unknown",
+  other: "Other",
+  not_recorded: "Not recorded",
+  not_applicable: "Not a request",
+};
 const APPROVED = { yes: "Yes", no: "No", not_evaluated: "Not checked" };
 
 // ---------- Synthetic examples: reserved .example hosts, invented script bodies ----------
@@ -1135,6 +1269,16 @@ function har(html, headers, scripts) {
 const page = (tags, inline = "") => `<!doctype html><title>Checkout</title>${tags.join("")}${inline}<h1>Checkout</h1>`;
 
 const EXAMPLES = {
+  // A browser recording, reduced by make-sample.mjs. The page and its hosts are a synthetic lab, not a real store.
+  async initiator() {
+    return {
+      current: JSON.stringify(INITIATOR_SAMPLE.current),
+      baseline: JSON.stringify(INITIATOR_SAMPLE.baseline),
+      allowlist: INITIATOR_SAMPLE.allowlist,
+      names: ["recorded-lab-current.har", "recorded-lab-baseline.har"],
+      note: "Recorded example, not a real store. We loaded a synthetic lab checkout on .localhost hosts in headless Chromium and kept the _initiator data. The approved tag manager (tm.js) added collect.js, which nobody approved. The “Loaded by” column shows that chain for every script.",
+    };
+  },
   async pixel() {
     return {
       current: har(page([await tag(SDK), await tag(TAGS), await tag(APP)]), strictHeaders("k3Vd"), [SDK, TAGS, APP, PIXEL]),
@@ -1190,7 +1334,32 @@ function el(tagName, className, content) {
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const clip = (s, max = 400) => (s.length > max ? `${s.slice(0, max)}…` : s);
 
-function item(label, status, target, message, detail) {
+/** injection_path of an inventory row or finding, with the values the audit CSV uses when _initiator is absent. */
+const pathOf = row => row.injection_path || (row.kind === "inline" ? "not_applicable" : "not_recorded");
+
+/** "Third-party script" plus the raw value. Every part is set as text. */
+function pathNode(row) {
+  const value = pathOf(row);
+  const box = el("span", "path");
+  box.dataset.path = PATHS[value] ? value : "other";
+  box.append(el("span", "path-label", PATHS[value] || PATHS.other), " ", el("code", "", clip(value, 60)));
+  return box;
+}
+
+/** The initiator chain as a list, nearest loader first. URLs from the capture are only ever set as text. */
+function chainNode(row) {
+  const chain = Array.isArray(row.initiator_chain) ? row.initiator_chain : [];
+  if (!chain.length) {
+    const why = row.kind === "inline" ? "Inline script, not a request"
+      : row.initiator_type ? "The capture names no loader" : "No _initiator in this capture";
+    return el("span", "chain-none", why);
+  }
+  const list = el("ol", "chain");
+  list.append(...chain.map(url => el("li", "", clip(url, 300))));
+  return list;
+}
+
+function item(label, status, target, message, detail, loader) {
   const li = el("li");
   li.dataset.status = status;
   const head = el("div", "finding-head");
@@ -1200,6 +1369,11 @@ function item(label, status, target, message, detail) {
   if (target) head.append(el("span", "finding-target", clip(target)));
   li.append(head, el("div", "finding-text", message));
   if (detail) li.append(el("div", "finding-detail", clip(detail)));
+  if (loader) {
+    const how = el("div", "finding-chain");
+    how.append(el("span", "chain-title", "Injection path"), pathNode(loader), el("span", "chain-title", "Loaded by"), chainNode(loader));
+    li.append(how);
+  }
   return li;
 }
 
@@ -1236,9 +1410,13 @@ function render() {
   pill(`6.4.3: ${plural(count("6.4.3"), "finding")}`, count("6.4.3") > 0);
   pill(report.baseline_supplied ? `11.6.1: ${plural(count("11.6.1"), "finding")}` : "11.6.1: not run (no baseline)", count("11.6.1") > 0);
   pill(`${plural(inventory.length, "script")}, ${kinds("external_dynamic")} added at runtime`);
+  const requests = inventory.filter(r => r.kind !== "inline");
+  const traced = requests.filter(r => r.initiator_type).length;
+  const viaThirdParty = inventory.filter(r => r.injection_path === "third_party_script").length;
+  pill(traced ? `_initiator: ${traced} of ${requests.length} traced, ${viaThirdParty} via a third-party script` : "_initiator: not recorded in this capture");
   byId("meta-pills").hidden = false;
 
-  byId("findings").append(...findings.slice(0, MAX_ROWS).map(f => item(f.requirement, "flagged", f.target, f.message, f.detail)));
+  byId("findings").append(...findings.slice(0, MAX_ROWS).map(f => item(f.requirement, "flagged", f.target, f.message, f.detail, f.injection_path ? f : null)));
   if (findings.length > MAX_ROWS) byId("findings").append(el("li", "", `${findings.length - MAX_ROWS} more. Use the CLI for the full list.`));
   byId("findings").hidden = !findings.length;
   byId("notices").append(...notices.slice(0, MAX_ROWS).map(n =>
@@ -1249,10 +1427,16 @@ function render() {
 
   byId("rows").append(...inventory.slice(0, MAX_ROWS).map(r => {
     const tr = el("tr");
-    tr.append(...[clip(r.url), KIND[r.kind], APPROVED[r.authorized], r.observed_sha384 || "Not captured"].map(v => el("td", "", v)));
+    const cells = [clip(r.url), KIND[r.kind] || "Other", APPROVED[r.authorized] || "Not checked", pathNode(r), chainNode(r), r.observed_sha384 || "Not captured"];
+    tr.append(...cells.map(v => {
+      const td = el("td");
+      td.append(v); // A string is appended as a text node.
+      return td;
+    }));
+    if (r.authorized === "no") tr.dataset.status = "flagged";
     return tr;
   }));
-  byId("more-rows").textContent = `Showing the first ${MAX_ROWS} of ${inventory.length} scripts. The CSV has all of them.`;
+  byId("more-rows").textContent = `Showing the first ${MAX_ROWS} of ${inventory.length} scripts. Both CSV files have all of them.`;
   byId("more-rows").hidden = inventory.length <= MAX_ROWS;
   byId("inventory").hidden = !inventory.length;
 }
@@ -1262,7 +1446,7 @@ async function update() {
   for (const slot of ["current", "baseline"]) byId(`${slot}-name`).textContent = input[slot] ? input[slot].name : "";
   if (!input.current) {
     clearReport();
-    show("idle", "–", "Waiting for a capture", "Choose a HAR or HTML file, or try a synthetic example.");
+    show("idle", "–", "Waiting for a capture", "Choose a HAR or HTML file, or try an example.");
     return;
   }
   let result;
@@ -1291,9 +1475,10 @@ async function loadExample(key) {
   if (id !== run) return;
   fromExample = Boolean(example);
   const file = (text, name) => (text ? { text, name } : null);
+  const names = (example && example.names) || ["synthetic-current.har", "synthetic-baseline.har"];
   input = {
-    current: file(example && example.current, "synthetic-current.har"),
-    baseline: file(example && example.baseline, "synthetic-baseline.har"),
+    current: file(example && example.current, names[0]),
+    baseline: file(example && example.baseline, names[1]),
   };
   allowBox.value = example ? example.allowlist : "";
   byId("example-note").textContent = example ? example.note : "";
@@ -1351,17 +1536,20 @@ allowBox.addEventListener("input", () => {
 });
 samples.forEach(b => b.addEventListener("click", () => loadExample(b.dataset.example)));
 byId("clear").addEventListener("click", () => loadExample(""));
-byId("download").addEventListener("click", () => {
+// Both files are built in this tab by the same functions as the CLI's --csv and --csv-inventory.
+function save(name, make) {
   if (!report) return;
-  const url = URL.createObjectURL(new Blob([inventoryCsv(report)], { type: "text/csv;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob([make(report)], { type: "text/csv;charset=utf-8" }));
   const link = el("a");
   link.href = url;
-  link.download = "qsa-script-inventory.csv";
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-});
+}
+byId("download").addEventListener("click", () => save("qsa-script-inventory.csv", inventoryCsv));
+byId("download-audit").addEventListener("click", () => save("audit-inventory.csv", auditInventoryCsv));
 byId("checker").hidden = false;
-loadExample("pixel");
+loadExample("initiator");
 
 // ---------- 14-day demand test. No measurement tag is loaded. ----------
 
