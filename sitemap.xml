@@ -13,7 +13,7 @@
   <url><loc>https://clearlinetools.github.io/privacy.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://clearlinetools.github.io/terms.html</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://clearlinetools.github.io/support.html</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://clearlinetools.github.io/gha-contract-guard-lab.html</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://clearlinetools.github.io/gha-contract-guard-lab.html</loc><lastmod>2026-12-24</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/github-actions-input-drift.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://clearlinetools.github.io/wheel-native-abi-guard-lab.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/python-wheel-sigill-avx-check.html</loc><lastmod>2026-12-22</lastmod></url>
@@ -21,4 +21,8 @@
   <url><loc>https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url>
+    <loc>https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
 </urlset>

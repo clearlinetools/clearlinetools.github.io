@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>&quot;Why wasn&#x27;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3 · Clearline Tools</title>
+    <meta name="description" content="A HAR lists scripts that were added at runtime, but only some HARs say what added them. We tested the _initiator field on 11 recorded checkout cases and list the traps.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="&quot;Why wasn&#x27;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3">
+    <meta property="og:description" content="A HAR lists scripts that were added at runtime, but only some HARs say what added them. We tested the _initiator field on 11 recorded checkout cases and list the traps.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.1rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.15rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-24">24 December 2026</time> · PCI DSS 4.0.1 · HAR</span>
+        <h1>&quot;Why wasn&#x27;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3</h1>
+<p><em>AI disclosure: this article and the test code were written with AI assistance. The numbers come from our own runs on synthetic checkout pages served from localhost, not from real stores or real payment providers. We maintain the tool used here, <a href="https://github.com/clearlinetools/checkout-script-check">clearlinetools/checkout-script-check</a>, which is MIT licensed.</em></p>
+<aside><strong>Try the tools:</strong> Drop a local checkout <code>.har</code> or <code>.html</code> capture into the <a href="../checkout-script-pack-lab.html">free offline browser checker</a>, or run the zero-dependency MIT CLI and GitHub Action <a href="https://github.com/clearlinetools/checkout-script-check"><code>checkout-script-check@v0.3.0</code></a> on a HAR file.</aside>
+<p>A reader of <a href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html">our earlier post on payment page HAR files</a> asked how a HAR check should treat scripts that are injected at runtime or loaded through a tag manager. This post is the long answer.</p>
+<p>The situation is familiar to anyone who has prepared a script inventory for PCI DSS v4.0.1 Requirement 6.4.3. The reviewer points at a row and asks: &quot;Why wasn&#x27;t this script in our checkout HTML? Who loaded it?&quot; The served HTML has four script tags with a <code>src</code> and one inline script. The browser requested nine script files. Requirement 6.4.3 asks you to authorize each script on the payment page, assure its integrity and keep an inventory with a written justification, and &quot;something added it at runtime&quot; is not a justification.</p>
+<p>The short answer has two parts:</p>
+<ol>
+<li>A HAR already lists runtime scripts, because it records requests, not tags.</li>
+<li>Whether the HAR says <strong>what loaded</strong> each script depends on the tool that recorded it. Chrome DevTools writes that into a non-standard <code>_initiator</code> field. Playwright&#x27;s <code>recordHar</code> does not.</li>
+</ol>
+<h2>What a HAR shows without any extra field</h2>
+<p>Compare the script requests in the HAR with the script tags in the captured page HTML. A script request with no matching tag was added at runtime. This works with any HAR that includes the page body, and it is how the earlier post found runtime scripts.</p>
+<p>It tells you that <code>pixel2.js</code> was added at runtime. It does not tell you whether your own bundle added it, or the tag manager did, or a script that the tag manager loaded did. Those three cases have three different owners and three different fixes.</p>
+<h2>The <code>_initiator</code> field</h2>
+<p>When you export a HAR from the Network panel of Chrome DevTools, each entry carries <code>_initiator</code>. The DevTools source builds it from the DevTools Protocol initiator object: <code>type</code>, and where present <code>url</code>, <code>lineNumber</code>, <code>requestId</code> and <code>stack</code> (<a href="https://chromium.googlesource.com/devtools/devtools-frontend/+/refs/heads/main/front_end/models/har/Log.ts">Log.ts in devtools-frontend</a>). The leading underscore marks it as a custom field, as HAR 1.2 allows. It is not part of the standard, and other tools may omit it.</p>
+<p>These are three objects from our recordings, trimmed to the fields that matter. A script tag in the page HTML:</p>
+<pre tabindex="0"><code class="language-json">{&quot;type&quot;: &quot;parser&quot;, &quot;url&quot;: &quot;http://shop.localhost:8653/checkout&quot;, &quot;lineNumber&quot;: 6}
+</code></pre>
+<p>A script added by an inline script in the page (the top call frame is the page itself):</p>
+<pre tabindex="0"><code class="language-json">{&quot;type&quot;: &quot;script&quot;, &quot;stack&quot;: {&quot;callFrames&quot;: [
+  {&quot;functionName&quot;: &quot;&quot;, &quot;url&quot;: &quot;http://shop.localhost:8653/checkout&quot;, &quot;lineNumber&quot;: 5}]}}
+</code></pre>
+<p>A script added by a loader that the tag manager added:</p>
+<pre tabindex="0"><code class="language-json">{&quot;type&quot;: &quot;script&quot;, &quot;stack&quot;: {
+  &quot;callFrames&quot;: [{&quot;url&quot;: &quot;http://cdn.localhost:8653/loader/tag-loader.js&quot;, &quot;lineNumber&quot;: 0}],
+  &quot;parent&quot;: {&quot;description&quot;: &quot;PendingScript&quot;,
+    &quot;callFrames&quot;: [{&quot;url&quot;: &quot;http://tags.localhost:8653/tm.js&quot;, &quot;lineNumber&quot;: 0}],
+    &quot;parent&quot;: {&quot;description&quot;: &quot;PendingScript&quot;,
+      &quot;callFrames&quot;: [{&quot;url&quot;: &quot;http://shop.localhost:8653/checkout&quot;, &quot;lineNumber&quot;: 5}]}}}}
+</code></pre>
+<p>The rule we use: the loader is the script of the first call frame that has a URL, looking through async parents if the top frames have none. If there is no stack, it is <code>_initiator.url</code>. For a <code>parser</code> request that is the document.</p>
+<h2>Three paths, and why the middle one is not enough</h2>
+<p>One hop is rarely the whole story. A tag manager is usually loaded by a small inline snippet, and then loads other scripts, which may load more. So we follow the chain: take the loader of the script, then the loader of that loader, until we reach a document.</p>
+<p>That gives each script one of three paths:</p>
+<table><thead><tr><th scope="col">Path</th><th scope="col">Meaning</th><th scope="col">Who can fix it</th></tr></thead><tbody><tr><td><code>parser</code></td><td>A tag in a document loaded it</td><td>Whoever edits the page template</td></tr><tr><td><code>first_party_script</code></td><td>Every script in the chain is from the payment page&#x27;s own origin</td><td>Your own front-end code</td></tr><tr><td><code>third_party_script</code></td><td>At least one script in the chain is from another origin</td><td>The owner of the tag manager container or the vendor</td></tr></tbody></table>
+<p>Looking only at the direct loader would put a script in the wrong row. In the three-hop example above the direct loader is <code>tag-loader.js</code> on a CDN host, and the decision that let it run was made in the tag manager.</p>
+<p>This is the output of <code>checkout-script-check</code> 0.3.0 for that case, with the allowlist and a baseline capture supplied:</p>
+<pre tabindex="0"><code class="language-text">  FAIL [6.4.3] unauthorized_dynamic_script: http://evil.localhost:8653/pixel2.js
+       This script was requested at runtime, has no matching tag in the served HTML, and is not on the allowlist.
+       loaded by: http://cdn.localhost:8653/loader/tag-loader.js &lt;- http://tags.localhost:8653/tm.js &lt;- http://shop.localhost:8653/checkout (third_party_script)
+</code></pre>
+<p>Now the answer to the reviewer&#x27;s question is a line in the evidence, not a guess: the page&#x27;s inline snippet loaded the tag manager, the tag manager loaded a loader, and the loader loaded the pixel.</p>
+<h2>What we measured</h2>
+<p>We recorded 11 cases of a synthetic multi-provider checkout in headless Chromium 159: 3 clean controls and 8 with a planted change. Each case has a baseline and a current capture, so there are 22 HAR files with 383 entries. All 383 carry <code>_initiator</code>.</p>
+<p>Before running the checker we wrote down, from how the pages were built, what should load what: 73 expected rows (script URL, initiator type, direct loader, whole chain).</p>
+<table><thead><tr><th scope="col">Check</th><th scope="col" style="text-align:right">Result</th></tr></thead><tbody><tr><td>Expected initiator rows reproduced exactly (type, loader, chain, path)</td><td style="text-align:right">73 of 73</td></tr><tr><td>Cases whose findings equal the answer key</td><td style="text-align:right">11 of 11</td></tr><tr><td>Findings not in the answer key</td><td style="text-align:right">0</td></tr><tr><td>Findings about an unapproved or new script or frame that name a chain ending at the page</td><td style="text-align:right">17</td></tr><tr><td>Python and JavaScript implementations identical (report and both CSV files)</td><td style="text-align:right">11 of 11</td></tr></tbody></table>
+<p>Across the inventories of the 11 current captures there are 174 rows with an initiator: 134 <code>parser</code>, 23 <code>first_party_script</code> and 17 <code>third_party_script</code>. The longest chain has 3 steps: two scripts and the page.</p>
+<p>The findings themselves did not change. For all 11 cases, version 0.3.0 reports the same findings as 0.2.0, and when <code>_initiator</code> is removed from the files the two versions give identical reports. The chain is added information on a finding, not a new way to fail.</p>
+<h2>Traps</h2>
+<h3>1. Your recorder may not write <code>_initiator</code> at all</h3>
+<p>The 40 HAR files we recorded for the previous release with Playwright 1.63.0 <code>recordHar</code> have 720 entries. None has <code>_initiator</code>. If your CI records HARs with Playwright, the runtime scripts are still listed, and what loaded them is not.</p>
+<p>Our fixtures for this post are Playwright HARs into which we merged the initiator object from the DevTools Protocol event <code>Network.requestWillBeSent</code>, the same object DevTools exports. We did not test a HAR exported by hand from the DevTools Network panel in this run.</p>
+<p>A check that reads <code>_initiator</code> has to say so when the field is absent. Ours writes <code>not_recorded</code> in the audit inventory and says so in the evidence report. It does not guess from timing or from the <code>Referer</code> header.</p>
+<h3>2. Dynamic does not mean unapproved</h3>
+<p>In the clean controls the approved tag manager adds an approved analytics script. That is a <code>third_party_script</code> chain with no finding. A rule of &quot;fail on any script that a third party injected&quot; fails every page that uses a tag manager, and people turn such rules off. We report those chains as notes for review, and fail only on scripts that are not on the allowlist or not in the baseline.</p>
+<h3>3. The top frame is the function that made the request</h3>
+<p>If your bundle calls a shared <code>loadScript(url)</code> helper that lives in a vendor file, the top call frame is the helper. The loader named in the report is then the vendor file, not your bundle. The rest of the stack has the caller, but picking &quot;the responsible frame&quot; from a stack is a judgment, and we do not make it. Read the chain as &quot;whose code made the request&quot;.</p>
+<h3>4. Async stacks are not always there</h3>
+<p>A script added inside <code>setTimeout</code> or a promise callback has a stack that starts in the callback. In our recordings the callback&#x27;s own frame was always present: of the 73 entries with a <code>script</code> initiator, 0 had an empty top-level <code>callFrames</code>, and 28 had an async <code>parent</code>. The parents are there because we enabled async stack traces through the protocol (<code>Debugger.setAsyncCallStackDepth</code>). We did not measure what a recorder that skips that call writes. The shape &quot;empty top frames, URL only under <code>parent</code>&quot; is covered in our tests by hand-written input only.</p>
+<h3>5. Redirects keep the initiator of the first hop</h3>
+<p>A script tag that points at a redirecting URL gives two entries. In our recordings the redirect target carries the same <code>parser</code> initiator as the first hop. Match on the final URL, or the inventory row for the script that actually ran has no loader.</p>
+<h3>6. <code>_initiator</code> is a statement by the browser that recorded the file</h3>
+<p>A HAR is a JSON file. Anyone can edit it, and the initiator is what one browser session reported. Treat the chain as evidence that helps a reviewer ask the right owner. It is not proof of who is responsible, and it is not a control.</p>
+<h2>Putting it into the 6.4.3 inventory</h2>
+<p>Version 0.3.0 adds <code>--csv-inventory</code>. It writes the same rows as the existing <code>--csv</code> output, with the loader columns and the justification from the allowlist:</p>
+<pre tabindex="0"><code class="language-text">python3 checkout_script_check.py current.har --baseline baseline.har --allowlist allowlist.txt --csv-inventory inventory.csv
+</code></pre>
+<pre tabindex="0"><code class="language-text">url,kind,authorized,sri_attribute,observed_sha384,initiator_type,initiator_url,initiator_chain,injection_path,justification
+</code></pre>
+<p>Three rows of that file for the example. Only the URL and the last five columns are shown, and the scheme, host and port are cut from each URL:</p>
+<pre tabindex="0"><code class="language-text">/tm.js,script,/checkout,/checkout,first_party_script,&quot;Tag manager container, security review SEC-77&quot;
+/analytics.js?cb=1,script,/tm.js,/tm.js &lt;- /checkout,third_party_script,Analytics tag loaded by the tag manager; the query is a cache buster
+/pixel2.js,script,/loader/tag-loader.js,/loader/tag-loader.js &lt;- /tm.js &lt;- /checkout,third_party_script,[TO COMPLETE: written business or technical justification]
+</code></pre>
+<p>The same fields are in the JSON report, in SARIF result properties, and in the HTML and Markdown evidence reports. The older <code>--csv</code> output keeps its six columns.</p>
+<p>The checks from the earlier post (runtime scripts, SRI, CSP and the baseline comparison) also run in the <a href="https://clearlinetools.github.io/checkout-script-pack-lab.html">free offline browser checker</a>, which reads the file in the page and uploads nothing. The loader columns described here are in the command-line tool.</p>
+<h2>Backward compatibility, measured</h2>
+<p>A capture without <code>_initiator</code> must give exactly the output it gave before. We checked that on the 50 captures used for earlier releases (30 recorded again in this run with the generator of the first benchmark, and the 20 files of the multi-provider lab as recorded for 0.2.0): 400 command lines, with and without <code>--strict</code>, in text, JSON, CSV and SARIF form. All 400 gave byte-identical output, exit status included, under 0.2.0 and 0.3.0.</p>
+<p>The Python CLI and the JavaScript engine agreed on 8,136 of 8,136 built-in and random inputs, 2,400 of which contain <code>_initiator</code> objects of mixed shapes, including malformed ones, loops and deep stacks. The unit tests are 52 for Python and 38 for JavaScript.</p>
+<h2>Limits</h2>
+<ul>
+<li>The 11 cases are synthetic pages on localhost in one browser, headless Chromium 159. We have not measured other browsers, and Firefox and Safari exports may not carry this field.</li>
+<li>The initiator data was merged from the DevTools Protocol into Playwright HARs. A HAR saved by hand from the DevTools Network panel was not tested in this run.</li>
+<li>The chain is built from URLs. If the page requests one script URL twice by different routes, the first loaded request speaks for that URL. Scripts requested inside frames are the exception: each keeps the loader of its own request.</li>
+<li>Chains longer than 16 loaders are cut, and async parents deeper than 32 levels are not read.</li>
+<li>Code created with <code>eval</code>, and inline scripts inserted into the page at runtime, make no request, so they are not in a HAR at all.</li>
+<li>One capture is one session. A script that loads only for some visitors or regions appears only if that session got it.</li>
+<li>Agreement between two implementations shows that they agree, not that either is right. The answer key written before the run is the stronger check.</li>
+<li>This is evidence for a reviewer. It does not decide PCI DSS compliance.</li>
+</ul>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../checkout-script-pack-lab.html">Inspect a local HAR or HTML file in the free offline checker</a> · <a href="https://github.com/clearlinetools/checkout-script-check">Run the MIT CLI &amp; GitHub Action (<code>checkout-script-check@v0.3.0</code>)</a> · <a href="pci-6-4-3-har-script-audit.html">Read the earlier 30-capture HAR post</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

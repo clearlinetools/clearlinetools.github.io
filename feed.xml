@@ -5,13 +5,20 @@
   <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
   <id>https://clearlinetools.github.io/feed.xml</id>
-  <updated>2026-12-22T08:45:00Z</updated>
+  <updated>2026-12-24T00:05:00Z</updated>
   <author>
     <name>Clearline Tools</name>
     <email>clearline-tools@agentmail.to</email>
     <uri>https://clearlinetools.github.io/</uri>
   </author>
-  <entry>
+    <entry>
+    <title>&quot;Why wasn&#39;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3</title>
+    <link href="https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html" />
+    <id>https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html</id>
+    <updated>2026-12-24T00:05:00Z</updated>
+    <summary>A HAR lists scripts added at runtime, but only some HARs say what loaded them. We tested the _initiator field on 11 recorded checkout cases and list the traps.</summary>
+  </entry>
+<entry>
     <title>&quot;Illegal instruction (core dumped)&quot; on import: why finding CPUID or IFUNC does not prove a Python wheel is safe</title>
     <link href="https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html"/>
     <id>https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html</id>
