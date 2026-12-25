@@ -5,13 +5,20 @@
   <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
   <id>https://clearlinetools.github.io/feed.xml</id>
-  <updated>2026-12-24T00:05:00Z</updated>
+  <updated>2026-12-25T00:05:00Z</updated>
   <author>
     <name>Clearline Tools</name>
     <email>clearline-tools@agentmail.to</email>
     <uri>https://clearlinetools.github.io/</uri>
   </author>
-    <entry>
+      <entry>
+    <title>We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false</title>
+    <link href="https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html" />
+    <id>https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html</id>
+    <updated>2026-12-25T00:05:00Z</updated>
+    <summary>Unexpected input(s), required inputs and $/ references across 81 pinned open-source repositories (8,180 uses: calls), with a public manifest so you can re-run all of it.</summary>
+  </entry>
+<entry>
     <title>&quot;Why wasn&#39;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3</title>
     <link href="https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html" />
     <id>https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html</id>

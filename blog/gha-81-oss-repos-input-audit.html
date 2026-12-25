@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false · Clearline Tools</title>
+    <meta name="description" content="Unexpected input(s), required inputs and $/ references in 81 pinned open-source repositories, with a public manifest so you can re-run all of it.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false">
+    <meta property="og:description" content="Unexpected input(s), required inputs and $/ references in 81 pinned open-source repositories, with a public manifest so you can re-run all of it.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html">
+    <link rel="stylesheet" href="../site.css">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "@id": "https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html#article",
+  "headline": "We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false",
+  "description": "Unexpected input(s), required inputs and $/ references in 81 pinned open-source repositories, with a public manifest so you can re-run all of it.",
+  "url": "https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html",
+  "mainEntityOfPage": "https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html",
+  "datePublished": "2026-12-25",
+  "dateModified": "2026-12-25",
+  "inLanguage": "en",
+  "author": {
+    "@id": "https://clearlinetools.github.io/#organization"
+  },
+  "publisher": {
+    "@id": "https://clearlinetools.github.io/#organization"
+  },
+  "isPartOf": {
+    "@id": "https://clearlinetools.github.io/#website"
+  },
+  "about": {
+    "@id": "https://github.com/clearlinetools/gha-input-check#software"
+  },
+  "isBasedOn": "https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81"
+}
+    </script>
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article td code {overflow-wrap:anywhere}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-25">25 December 2026</time> · GitHub Actions · Reproducible Benchmark</span>
+        <h1>We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false</h1>
+<p><em>AI disclosure: this article was written with AI assistance, and so was the tool it describes. Every number below comes from public, commit-pinned files, and the <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">list of all 81 pinned commits with a one-command re-run script</a> is published. We maintain <a href="https://github.com/clearlinetools/gha-input-check">gha-input-check</a>, an MIT-licensed checker, and most of this article is about what it got wrong.</em></p>
+<aside><strong>Re-run it:</strong> The <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">81 pinned commits and a one-command script</a> are public. To check your own repository, paste a workflow into the <a href="../gha-contract-guard-lab.html">offline browser checker</a> or run the <a href="https://github.com/clearlinetools/gha-input-check">MIT CLI and GitHub Action (<code>gha-input-check@v0.3.1</code>)</a> on <code>.github/workflows</code>.</aside>
+<p>A GitHub Actions step passes inputs under <code>with:</code>. The action it calls declares its inputs in <code>action.yml</code>, in another repository. Nothing compares the two when you merge. If the names drift apart, an action prints <code>Unexpected input(s)</code> and carries on, and a reusable workflow is documented to fail.</p>
+<p>We wrote a small checker for that and tested it on 30 version bumps we had picked ourselves. That is a flattering test. So we pointed version 0.2.0 at 81 open-source repositories.</p>
+<p>It reported 368 errors. 355 of them were wrong.</p>
+<h2>The setup</h2>
+<p>We pinned each of the 81 repositories to one commit and fetched 1,061 files from their <code>.github/workflows</code> directories, plus 353 local action files. Every file is identified by repository, 40-character commit SHA, path and SHA-256, and all 1,414 matched on a second download. That list is the <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81"><code>manifest.json</code> in the benchmark folder</a>.</p>
+<p>Then we ran the checker once per repository, without a token, and classified every error and every mismatch.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">v0.2.0 on 81 repositories</th>
+<th scope="col" style="text-align:right">Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uses</code> calls checked</td>
+<td style="text-align:right">8,000</td>
+</tr>
+<tr>
+<td>Input mismatches reported</td>
+<td style="text-align:right">16</td>
+</tr>
+<tr>
+<td>Errors reported</td>
+<td style="text-align:right">368</td>
+</tr>
+<tr>
+<td>Repositories with exit code 1</td>
+<td style="text-align:right">26 of 81</td>
+</tr>
+</tbody>
+</table>
+<p>Those files contain 8,368 calls with a target to look up. The tool checked 8,000 and gave up on 368.</p>
+<p>A tool that fails 26 of 81 well-maintained repositories is either finding a lot or crying wolf.</p>
+<h2>355 false errors, two causes</h2>
+<h3>158 errors: a <code>uses</code> syntax we did not know</h3>
+<p>Eleven repositories write local references like this:</p>
+<pre tabindex="0"><code class="language-yaml">jobs:
+  build:
+    uses: $/.github/workflows/build.yml
+</code></pre>
+<p>We had only handled <code>./</code>. Our checker reported all 158 of these calls as errors, with messages such as "Unsupported uses syntax".</p>
+<p>GitHub's own workflow parser describes <code>$/&lt;path&gt;</code> as resolving within the same repository at the running SHA, exactly like <code>./</code>. It also restricts job-level use to <code>$/.github/workflows/</code> and rejects a trailing <code>@ref</code>. We had not read that file. Version 0.3.0 resolves <code>$/</code> with the same rules as <code>./</code>. All 158 calls now resolve, and none of them has a mismatch.</p>
+<h3>197 errors: paths that exist only while the job runs</h3>
+<pre tabindex="0"><code class="language-yaml">steps:
+  - uses: actions/checkout@v4
+    with:
+      repository: example-org/shared-actions
+      path: vendor
+  - uses: ./vendor/lint
+</code></pre>
+<p><code>./vendor/lint</code> is not in the repository. An earlier step puts it there. A static checker that looks on disk says "not found", and that is what ours did:</p>
+<ul>
+<li>153 calls in 2 repositories used step paths that leave the checkout, for example paths that start with <code>./../</code>.</li>
+<li>44 calls in 4 repositories pointed below a directory that an earlier step in the same job creates through <code>with.path</code>.</li>
+</ul>
+<p>Version 0.3.0 separates these from real errors. When the earlier step checks out the same repository, the path is mapped back and checked (22 calls, no mismatch). The rest are listed as skipped and do not change the exit code. In total 175 calls are skipped.</p>
+<p>A path that no earlier step explains is still an error, so a plain typo is still caught. A typo below one of these run-time directories is now missed. We chose that trade.</p>
+<h2>The 13 errors that stayed</h2>
+<p>Thirteen calls in 4 repositories point at a remote ref that returned 404 when fetched without a token. Version 0.3.0 still reports them.</p>
+<p>For two of the references we could show that the ref exists and the file is not there. For the others we only know that every file at that ref returned 404. Four calls use two 40-character refs in repositories that exist, so those may be our miss and not theirs. One possible cause is an ID that names an annotated tag object, which raw file hosting does not resolve. We have not tested the authenticated path, so we are not calling these broken.</p>
+<h2>What was real: 16 mismatches</h2>
+<p>The 16 reported mismatches were the same in both versions. We compared each with the target's definition by hand, and each one matched what the files declare.</p>
+<h3>Six calls pass ten keys the target does not declare</h3>
+<p>Three of them pair a 2026 commit with a target pinned to a full SHA, so the mismatch is fixed in history:</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Caller (pinned commit)</th>
+<th scope="col">Target</th>
+<th scope="col">Undeclared keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/psf/requests/blob/611c6162cbc4ac2020a2f91c7cfa4f3abf9bbb60/.github/workflows/lock-issues.yml#L18">psf/requests</a></td>
+<td><code>dessant/lock-threads</code> v6.0.2, which declares <code>issue-inactive-days</code> and <code>pr-inactive-days</code></td>
+<td><code>issue-lock-inactive-days</code>, <code>pr-lock-inactive-days</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/numpy/numpy/blob/0b49d69f4b406db6ca8279419264fa34f20553e4/.github/workflows/cygwin.yml#L34">numpy/numpy</a></td>
+<td><code>egor-tensin/setup-cygwin</code>, which declares <code>install-dir</code>, <code>packages</code>, <code>env</code> and <code>hardlinks</code></td>
+<td><code>platform</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/envoyproxy/envoy/blob/41dddb2e5244da74e4ba03b3131a56c7bc8b69ff/.github/workflows/_release_task.yml#L305">envoyproxy/envoy</a></td>
+<td><code>envoyproxy/toolshed/actions/github/pr</code></td>
+<td><code>append-commit-message</code></td>
+</tr>
+</tbody>
+</table>
+<p>The runner's source warns about an unexpected input and continues, so the likely effect is that the setting is ignored. We did not look at run logs and we did not contact the projects. These rows describe one pinned commit each, not the current state of any project.</p>
+<p>The other three pair an old commit with a tag or branch as it resolves today. They are not evidence of a bug in those projects. They show something else: a moving ref can change the answer without any change on the caller's side.</p>
+<h3>Ten calls omit a required action input</h3>
+<p>Ten calls, in 6 repositories, do not pass an input that the action marks <code>required: true</code> with no default. Eight targets are composite actions and two are Docker actions.</p>
+<p>Here GitHub's own code disagrees with itself. The runner's input loading warns about undeclared inputs and has no check for <code>required</code>. GitHub's language service reports "Missing required input" as an error. A composite action simply sees an empty string. We have not seen whether those ten workflows succeed.</p>
+<p>So version 0.3.0 keeps the default (a mismatch, exit code 1) and adds <code>--lenient-required</code>, which reports these as advisories. With that flag the corpus shows 6 mismatches, and 8 repositories exit 1.</p>
+<h2>Two things our last article got wrong</h2>
+<p>In <a href="https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html">the earlier article on input pitfalls</a> we wrote that our checker compares reusable-workflow input names exactly, and called that a conservative choice. GitHub's workflow parser lower-cases both sides before it compares them. Version 0.3.0 ignores case for reusable workflows too. We read this in the parser's source and have not confirmed it against GitHub's server.</p>
+<p>We also wrote that the cache of fetched definitions had no expiry. That is how a tag such as <code>@v4</code> goes stale without telling you. Version 0.3.0 fetches tags and branches again after 24 hours by default, and never expires a full commit SHA. This part is covered by unit tests only. In the corpus run every cached copy was fresh.</p>
+<p>One more, found on the way: for five calls written as <code>uses: *alias</code>, the reported line was the line of the YAML anchor, not the call. All 2,123 located results now point at the call line or the key line.</p>
+<h2>After the fixes</h2>
+<table>
+<thead>
+<tr>
+<th scope="col"></th>
+<th scope="col" style="text-align:right">v0.2.0</th>
+<th scope="col" style="text-align:right">v0.3.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uses</code> calls checked</td>
+<td style="text-align:right">8,000</td>
+<td style="text-align:right">8,180</td>
+</tr>
+<tr>
+<td>Input mismatches</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">16</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td style="text-align:right">368</td>
+<td style="text-align:right">13</td>
+</tr>
+<tr>
+<td>Calls skipped as run-time paths</td>
+<td style="text-align:right">n/a</td>
+<td style="text-align:right">175</td>
+</tr>
+<tr>
+<td>Repositories with exit code 1</td>
+<td style="text-align:right">26</td>
+<td style="text-align:right">12</td>
+</tr>
+</tbody>
+</table>
+<p>The browser version of the checker uses a separate JavaScript engine. On 3,617 caller and target pairs it agrees with the Python CLI on every one. Before the fix it refused 45 of 3,529 pairs, most of them because a workflow file was longer than its 131,072-character limit. All 81 SARIF outputs validate against the OASIS 2.1.0 schema.</p>
+<h2>Reproduce all of it</h2>
+<p>You need Python 3.9 or later and PyYAML. The script downloads the 1,414 files at their pinned commits, checks each SHA-256, runs the checker once per repository without a token, and compares every count with the recorded run.</p>
+<pre tabindex="0"><code class="language-sh">git clone https://github.com/clearlinetools/gha-input-check
+cd gha-input-check
+python3 -m pip install PyYAML
+python3 benchmarks/corpus-81/reproduce.py --limit 5
+python3 benchmarks/corpus-81/reproduce.py
+python3 benchmarks/corpus-81/reproduce.py --tool-ref v0.2.0
+</code></pre>
+<p>The first command takes the first five repositories. The second runs all 81. The third downloads the old version, the one that reports 368 errors. The script exits 0 when every repository matches the record of 2026-12-22.</p>
+<p>A mismatch does not always mean the record is wrong. A <code>uses</code> target behind a tag or branch can change after the day we measured, so the script also lists the targets whose bytes are different now. A target pinned to a full commit SHA cannot move.</p>
+<p>The current release is v0.3.1. It adds a pre-commit hook and packaging files. Its <code>gha_input_check.py</code> is byte for byte the v0.3.0 file, so the v0.3.0 numbers here are also the v0.3.1 numbers.</p>
+<h2>Reproduce three of the findings by hand</h2>
+<p>These commands fetch the checker at its <code>v0.3.1</code> tag and three workflow files at pinned commits.</p>
+<pre tabindex="0"><code class="language-sh">python3 -m pip install PyYAML
+curl -sSO https://raw.githubusercontent.com/clearlinetools/gha-input-check/v0.3.1/gha_input_check.py
+
+curl -sSO https://raw.githubusercontent.com/psf/requests/611c6162cbc4ac2020a2f91c7cfa4f3abf9bbb60/.github/workflows/lock-issues.yml
+python3 gha_input_check.py lock-issues.yml
+
+curl -sSO https://raw.githubusercontent.com/numpy/numpy/0b49d69f4b406db6ca8279419264fa34f20553e4/.github/workflows/cygwin.yml
+python3 gha_input_check.py cygwin.yml
+
+curl -sSO https://raw.githubusercontent.com/envoyproxy/envoy/41dddb2e5244da74e4ba03b3131a56c7bc8b69ff/.github/workflows/_release_task.yml
+python3 gha_input_check.py _release_task.yml
+</code></pre>
+<p>Each run exits with code 1 and prints one mismatch:</p>
+<pre tabindex="0"><code class="language-text">Checked 1 call(s) across 1 workflow file(s): 1 mismatch(es), 0 fetch/parse error(s).
+  [MISMATCH] lock-issues.yml:16 :: action / step[0] -&gt; dessant/lock-threads@89ae32b08ed1a541efecbab17912962a5e38981c (unknown=issue-lock-inactive-days (line 18),pr-lock-inactive-days (line 19))
+
+Checked 4 call(s) across 1 workflow file(s): 1 mismatch(es), 0 fetch/parse error(s).
+  [MISMATCH] cygwin.yml:32 :: cygwin_build_test / Install Cygwin -&gt; egor-tensin/setup-cygwin@fca9069f92361187d4abfaa5d8a7490e435d8349 (unknown=platform (line 34))
+
+Checked 7 call(s) across 1 workflow file(s): 1 mismatch(es), 0 fetch/parse error(s).
+  [MISMATCH] _release_task.yml:301 :: task / Create a PR -&gt; envoyproxy/toolshed/actions/github/pr@e147a4bd976af564a93ba9fa5166cb8c42e98ec3 (unknown=append-commit-message (line 305))
+</code></pre>
+<p>Both sides of each comparison are pinned to a full commit SHA, so the output should not change.</p>
+<h2>What this does not show</h2>
+<ul>
+<li>We did not run any workflow. Everything here is a comparison of names in files.</li>
+<li>The 81 repositories are not a random sample. We started from 121 candidates and kept the ones whose commit and file list we could pin through a public module proxy. Large repositories and ones with unusual file names dropped out.</li>
+<li>The pinned commits date from 2022-12-08 to 2026-12-22. Twelve are older than September 2026 because the proxy returned an old branch tip. For those, the result pairs an old caller with tags and branches as they resolved on 2026-12-22.</li>
+<li>Everything was fetched without a token. The authenticated API path is untested.</li>
+<li>The 13 remaining errors and the three mismatches behind moving refs can change when someone else's tag or branch moves. The re-run script reports that, and it cannot undo it.</li>
+<li>The rules come from GitHub's open-source runner and language service. We have not checked them against GitHub's server-side validation.</li>
+</ul>
+<p>If you maintain a checker of your own, the cheapest thing we can pass on is this: test it on a corpus you did not build for it to pass. Ours failed on the first run, on a syntax that 11 of the 81 repositories use.</p>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">Re-run the 81-repository benchmark</a> · <a href="../gha-contract-guard-lab.html">Try a workflow in the offline input checker</a> · <a href="https://github.com/clearlinetools/gha-input-check">Run the MIT CLI &amp; GitHub Action (<code>gha-input-check@v0.3.1</code>)</a> · <a href="gha-reusable-workflow-input-pitfalls.html">Read the earlier post on 7 input pitfalls</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>
