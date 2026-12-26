@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>Why can a manylinux wheel pass auditwheel and still crash with SIGILL? · Clearline Tools</title>
+    <meta name="description" content="Compare auditwheel, abi3audit, elfx86exts and wheel-isa-check v0.4.0 when a wheel imports on the build machine but fails on an older x86-64 or ARM64 CPU.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="alternate" type="application/ld+json" href="wheel-isa-check-vs-auditwheel.jsonld">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Why can a manylinux wheel pass auditwheel and still crash with SIGILL?">
+    <meta property="og:description" content="Compare auditwheel, abi3audit, elfx86exts and wheel-isa-check v0.4.0 when a wheel imports on the build machine but fails on an older x86-64 or ARM64 CPU.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html">
+    <link rel="stylesheet" href="../site.css">
+    <link rel="stylesheet" href="comparison.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag">Python wheels · CPU compatibility</span>
+        <h1>Why can a manylinux wheel pass auditwheel and still crash with SIGILL?</h1>
+        <p>An older host can load every shared library a wheel needs and still stop at an instruction its CPU cannot execute. If the error is <code>Illegal instruction</code>, keep the packaging audit and inspect the machine code. An AVX2 instruction in an optimized routine matters only if the older CPU can reach it.</p>
+        <table>
+          <caption>What each tool inspects in a Linux release</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Evidence it provides</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">auditwheel</th><td><code>auditwheel show</code> examines external libraries and versioned symbols such as <code>GLIBC_2.34</code> against manylinux policy. It also checks declared ISA requirements, including the ELF <code>GNU_PROPERTY_X86_ISA_1_NEEDED</code> note. Use it to assess platform tags and dependencies.</td></tr>
+            <tr><th scope="row">abi3audit</th><td>Checks a CPython extension’s use of the stable C ABI against its advertised <code>abi3</code> version. A private C API symbol or a stable symbol introduced too late is a different failure from an unsupported CPU instruction.</td></tr>
+            <tr><th scope="row">elfx86exts</th><td>Disassembles instructions across the binary’s text sections and lists the instruction-set extensions it encounters. Its inventory includes instructions inside optimized paths. This makes it useful for finding out which extensions are present.</td></tr>
+            <tr><th scope="row">wheel-isa-check v0.4.0</th><td>Scans Linux ELF64 members for patterns of AVX, AVX2 and AVX-512 code on x86-64, and LSE, DotProd, I8MM, BF16 and SVE on ARM64. It weighs their distribution and evidence of runtime dispatch. It also compares the highest required GLIBC symbol version with the floor claimed by the wheel tag.</td></tr>
+          </tbody>
+        </table>
+        <h2>What counts as evidence of a CPU guard?</h2>
+        <p>On x86-64 the scan looks for signals such as CPUID, XGETBV and IFUNC resolvers. On ARM64 it recognizes HWCAP lookup signals such as an import of <code>getauxval</code>, ID-register reads, IFUNC and common guarded outline-atomics helpers. A library can import <code>getauxval</code> for an unrelated purpose. These signals guide the next test; establishing whether a call reaches a particular instruction still takes a baseline CPU or emulator.</p>
+        <h2>What happened on the 77 recorded wheels?</h2>
+        <p>The static replay covers 43 x86-64 and 34 aarch64 PyPI wheels, with 860 binaries checked. On the main x86-64 set, a recorded QEMU Nehalem probe crashed on 20 wheels. The scanner flagged 17 and warned on the other three. It reported none of the ten that ran. Warnings only block a release if you enable <code>--fail-on-warning</code>.</p>
+        <p>On the 13 additional x86-64 builds, <code>imops 0.13.0</code> was a false alarm. Its probe ran successfully, but the scanner missed the <code>_v3</code> naming convention for an optimized sibling. All 34 aarch64 wheels (402 binaries) scanned clean. None of those wheels was run on an ARMv8.0 CPU in this benchmark.</p>
+        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html#faq">
+          <h2>Frequently asked questions</h2>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Should I remove AVX2 just because elfx86exts found it?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">First check how the package selects that code. An optimized sibling can coexist with a baseline routine. Inspect the dispatcher, then run the import or the affected operation on the oldest CPU you support.</p>
+            </div>
+          </div>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Would raising a manylinux tag fix an illegal instruction?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">Raising a GLIBC floor can describe a newer library requirement. It does not change the instructions in the binary. For a SIGILL, investigate compiler target flags, bundled native libraries and runtime dispatch separately.</p>
+            </div>
+          </div>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Does a clean ARM64 result prove a wheel runs on a Cortex-A72?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">No. The 34 aarch64 wheels have static observations only. Sparse instructions can fall below the thresholds, and a dispatch signal elsewhere in the binary can hide a risky path. Exercise the relevant code path on the baseline CPU.</p>
+            </div>
+          </div>
+        </div>
+        <h2>Sources</h2>
+        <p>Clearline Tools maintains <code>wheel-isa-check</code>. This article was written with AI assistance.</p>
+        <ul>
+          <li><a href="https://github.com/pypa/auditwheel">auditwheel platform audit</a></li>
+          <li><a href="https://github.com/pypa/auditwheel/blob/5095a10a421f13e25c7410fbcdc4b39dd1e93477/src/auditwheel/lddtree.py">auditwheel’s ELF ISA-note reader</a></li>
+          <li><a href="https://github.com/pypa/abi3audit">abi3audit</a></li>
+          <li><a href="https://github.com/pkgw/elfx86exts/blob/9ebf6de2797bceab9dedef2d5f75f72cc1af5dd5/src/main.rs">elfx86exts disassembly loop</a></li>
+          <li><a href="https://github.com/clearlinetools/wheel-isa-check/tree/e2a010b1b0a0d40d80ed0e869a754ef859af2caa/benchmarks/corpus-77">77-wheel manifest, results and probe limits</a></li>
+        </ul>
+      </article>
+      <aside>Drop a local wheel or ELF shared object into the <a href="../wheel-native-abi-guard-lab.html">offline wheel checker</a>. For a repeatable command-line check, use the <a href="https://github.com/clearlinetools/wheel-isa-check/tree/v0.4.0">MIT repository for wheel-isa-check v0.4.0</a>.</aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

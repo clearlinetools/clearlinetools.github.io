@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>How do I turn a DevTools HAR into a payment-page script inventory? · Clearline Tools</title>
+    <meta name="description" content="Trace a checkout script’s initiator, record authorization and compare response headers. See what Chrome DevTools, production monitoring and checkout-script-check v0.3.0 can each establish.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/checkout-script-check-vs-devtools.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="alternate" type="application/ld+json" href="checkout-script-check-vs-devtools.jsonld">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="How do I turn a DevTools HAR into a payment-page script inventory?">
+    <meta property="og:description" content="Trace a checkout script’s initiator, record authorization and compare response headers. See what Chrome DevTools, production monitoring and checkout-script-check v0.3.0 can each establish.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/checkout-script-check-vs-devtools.html">
+    <link rel="stylesheet" href="../site.css">
+    <link rel="stylesheet" href="comparison.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag">Payment pages · HAR evidence</span>
+        <h1>How do I turn a DevTools HAR into a payment-page script inventory?</h1>
+        <p>A tag manager can load a script after the checkout HTML has arrived. In Chrome DevTools, open Network, reload the checkout, exercise the payment step, then inspect the request’s Initiator and the document’s response headers. To give a reviewer a repeatable inventory of that capture, save a HAR and compare it locally with your approved list and baseline.</p>
+        <table>
+          <caption>Choose a method for the reviewer’s question</caption>
+          <thead><tr><th scope="col">Question</th><th scope="col">What to check</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">What loaded this script on my test visit?</th><td>DevTools shows requests, response headers and initiator details for the session you recorded. Use it to follow a request interactively or capture another checkout path.</td></tr>
+            <tr><th scope="row">What changes between visits to production?</th><td>Production monitoring can collect browser observations over time and alert on changes. Deployment, sampling, retention and plan determine coverage. For example, Cloudflare lists script monitoring across plans and code-change alerts in its Advanced add-on.</td></tr>
+            <tr><th scope="row">Who loaded it in this saved HAR?</th><td><code>checkout-script-check@v0.3.0</code> reads the file offline. If the recorder included <code>_initiator</code>, it follows recorded loaders and labels paths such as parser-loaded, first-party script or third-party script.</td></tr>
+            <tr><th scope="row">Which scripts have a recorded approval?</th><td><code>--allowlist</code> supplies approved entries and their written reasons. <code>--csv-inventory</code> exports the observed URL, authorization result, justification and initiator chain for a reviewer working on PCI DSS 6.4.3.</td></tr>
+            <tr><th scope="row">Which headers changed after approval?</th><td>With <code>--baseline</code>, the CLI compares captured security-header values and script or frame changes for 11.6.1 review. The two HARs should cover the same checkout step.</td></tr>
+          </tbody>
+        </table>
+        <h2>Make an inventory from a recorded checkout</h2>
+        <p>Run this from the MIT repository with the bundled three-hop example. Open the CSV, find the unapproved script and follow its chain back toward the document. The allowlist supplies the reason for an approved entry. A reviewer still decides whether that reason covers its use.</p>
+        <pre><code>case_dir=benchmarks/corpus-61/cases/initiator/N2-three-hop-chain
+python3 checkout_script_check.py "$case_dir/current.har" \
+  --baseline "$case_dir/baseline.har" \
+  --allowlist "$case_dir/allowlist.txt" \
+  --csv-inventory inventory.csv</code></pre>
+        <p>In this fixture the capture records <code>pixel2.js</code> being loaded by <code>tag-loader.js</code>, which was loaded by <code>tm.js</code>. The checker reports five findings and exits 1. That chain explains where to look for the approval decision.</p>
+        <h2>What the 61 test scenarios establish</h2>
+        <p>The maintainers built local test pages and recorded 61 scenarios. The CLI reproduced 82 expected findings across 40 planted-change scenarios. The 19 clean controls had no findings. It also reproduced two known misses, a change inside an approved cross-origin frame and an added <code>iframe srcdoc</code>. Across the initiator cases, the record includes 73 loader rows and 17 chains attached to findings.</p>
+        <p>These are synthetic captures from 54 distinct designs, with seven scenarios recorded again to include initiator data. They establish reproducibility on those captures. They do not measure detection on real merchant traffic.</p>
+        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearlinetools.github.io/blog/checkout-script-check-vs-devtools.html#faq">
+          <h2>Frequently asked questions</h2>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Why is the initiator visible in DevTools but missing from my CSV?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">The inventory can use only what the recorder saved. If the HAR omitted _initiator, the CSV reports not_recorded. In the benchmark, the authors added DevTools Protocol initiator data to the relevant Playwright captures. A field missing from an export does not mean a script had no loader.</p>
+            </div>
+          </div>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Can a HAR replace a paid production monitoring agent?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">A HAR preserves one observed path for offline review. A production service can observe other visits after deployment and alert between captures. One test session can miss a script that loads only for certain visitors, consent choices or payment steps.</p>
+            </div>
+          </div>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Does a clean report establish PCI DSS compliance?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">No. The inventory, approval notes and header differences are evidence for the entity and its assessor. They still need to evaluate authorization, integrity and operating controls on the actual payment page.</p>
+            </div>
+          </div>
+        </div>
+        <h2>Sources</h2>
+        <p>Clearline Tools maintains <code>checkout-script-check</code>. This article was written with AI assistance.</p>
+        <ul>
+          <li><a href="https://developer.chrome.com/docs/devtools/network/reference">Chrome DevTools Network reference</a></li>
+          <li><a href="https://developers.cloudflare.com/client-side-security/">Cloudflare monitoring and feature availability</a></li>
+          <li><a href="https://github.com/clearlinetools/checkout-script-check/tree/af209e0be466eb1659922ac38aa611ca8b3e1e93/benchmarks/corpus-61">61-scenario fixtures, controls and known misses</a></li>
+        </ul>
+      </article>
+      <aside>Inspect a saved HAR on this device with the <a href="../checkout-script-pack-lab.html">offline checkout checker</a>. For a repeatable command-line check, use the <a href="https://github.com/clearlinetools/checkout-script-check/tree/v0.3.0">MIT repository for checkout-script-check v0.3.0</a>.</aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

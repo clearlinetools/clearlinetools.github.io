@@ -1,0 +1,33 @@
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": "https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html#faq",
+  "url": "https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Should I remove AVX2 just because elfx86exts found it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "First check how the package selects that code. An optimized sibling can coexist with a baseline routine. Inspect the dispatcher, then run the import or the affected operation on the oldest CPU you support."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Would raising a manylinux tag fix an illegal instruction?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Raising a GLIBC floor can describe a newer library requirement. It does not change the instructions in the binary. For a SIGILL, investigate compiler target flags, bundled native libraries and runtime dispatch separately."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a clean ARM64 result prove a wheel runs on a Cortex-A72?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The 34 aarch64 wheels have static observations only. Sparse instructions can fall below the thresholds, and a dispatch signal elsewhere in the binary can hide a risky path. Exercise the relevant code path on the baseline CPU."
+      }
+    }
+  ]
+}

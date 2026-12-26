@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>actionlint vs gha-input-check for inputs at a pinned GitHub Actions ref · Clearline Tools</title>
+    <meta name="description" content="Which checker catches an unknown with: key at a full commit SHA? Compare actionlint’s built-in checks with remote action and reusable-workflow contracts in gha-input-check v0.4.0.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="alternate" type="application/ld+json" href="gha-input-check-vs-actionlint.jsonld">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="actionlint vs gha-input-check for inputs at a pinned GitHub Actions ref">
+    <meta property="og:description" content="Which checker catches an unknown with: key at a full commit SHA? Compare actionlint’s built-in checks with remote action and reusable-workflow contracts in gha-input-check v0.4.0.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html">
+    <link rel="stylesheet" href="../site.css">
+    <link rel="stylesheet" href="comparison.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag">GitHub Actions · Workflow checks</span>
+        <h1>actionlint vs gha-input-check for inputs at a pinned GitHub Actions ref</h1>
+        <p>When a pull request updates a <code>uses:</code> SHA, the workflow can still parse even though the action at that commit renamed an input. Run <code>actionlint</code> for workflow syntax, expressions and the local contracts it understands. Add <code>gha-input-check</code> when the answer depends on the file in another repository at the ref in the diff.</p>
+        <table>
+          <caption>Which definition does the checker read?</caption>
+          <thead><tr><th scope="col">Workflow check</th><th scope="col">What to check</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Workflow syntax and expressions</th><td><code>actionlint</code> checks workflow structure, expression types and contexts. Keep it in CI even if you also check remote input names.</td></tr>
+            <tr><th scope="row">Local actions and workflows</th><td><code>actionlint</code> reads local action metadata and local reusable workflows. It can check declared inputs and secrets, including input types on reusable calls.</td></tr>
+            <tr><th scope="row">Popular actions at major tags</th><td><code>actionlint</code> ships a table of inputs for selected actions, such as <code>actions/checkout@v4</code>. It checks these entries without a remote fetch. Its documented lookup covers listed major tags.</td></tr>
+            <tr><th scope="row">Remote actions at the caller’s ref</th><td><code>gha-input-check@v0.4.0</code> resolves the action directory at the caller’s tag, branch or full commit SHA. It compares the step’s <code>with:</code> keys with <code>inputs:</code> in <code>action.yml</code> or <code>action.yaml</code>, including required inputs without defaults.</td></tr>
+            <tr><th scope="row">Remote reusable workflows</th><td>For a job-level <code>uses:</code>, the same CLI reads the called YAML at that ref. It compares named inputs and explicitly passed secret names with <code>on.workflow_call.inputs</code> and <code>on.workflow_call.secrets</code>.</td></tr>
+          </tbody>
+        </table>
+        <h2>A warning on a pinned action</h2>
+        <p>At commit <code>611c616</code> of <code>psf/requests</code>, the lock-issues workflow passed <code>issue-lock-inactive-days</code> to a pinned revision of <code>dessant/lock-threads</code>. That revision declared <code>issue-inactive-days</code>. The release README gives the full caller and callee SHAs and the two unknown keys. When reviewing a similar warning, open the definition at the SHA in the step before renaming the input.</p>
+        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html#faq">
+          <h2>Frequently asked questions</h2>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Can actionlint catch an unknown input without network access?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">Yes. It can check local actions and entries in its bundled popular-action table. For an arbitrary remote action pinned by SHA, gha-input-check can fetch that revision’s definition. Its CLI also accepts --offline with a populated cache. The browser checker takes the two YAML documents you supply.</p>
+            </div>
+          </div>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Does the check read secret values or handle secrets: inherit?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">It compares explicit secret names, reports unknown or missing required names, and skips secrets: inherit. A name match does not establish that the secret exists in the caller’s environment.</p>
+            </div>
+          </div>
+          <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Should a missing required action input fail CI?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p itemprop="text">The CLI treats a required input without a default as a mismatch. The Actions runner can still execute an action in this situation. Use --lenient-required to make missing required action inputs advisory. Required reusable-workflow inputs keep their stricter treatment.</p>
+            </div>
+          </div>
+        </div>
+        <h2>Sources</h2>
+        <p>Clearline Tools maintains <code>gha-input-check</code>. This article was written with AI assistance.</p>
+        <ul>
+          <li><a href="https://github.com/rhysd/actionlint/blob/011a6d15e749bb3f2d771eed9c7aa0e7e3e10ee7/docs/checks.md">actionlint’s documented checks</a></li>
+          <li><a href="https://github.com/clearlinetools/gha-input-check/blob/07cae50e046a933f4928d38e53252d933cbd42dc/README.md">Pinned caller example and CLI behavior</a></li>
+        </ul>
+      </article>
+      <aside>Paste the caller YAML and target definition into the <a href="../gha-contract-guard-lab.html">offline workflow checker</a>. For a repeatable command-line check, use the <a href="https://github.com/clearlinetools/gha-input-check/tree/v0.4.0">MIT repository for gha-input-check v0.4.0</a>.</aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": "https://clearlinetools.github.io/blog/checkout-script-check-vs-devtools.html#faq",
+  "url": "https://clearlinetools.github.io/blog/checkout-script-check-vs-devtools.html",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is the initiator visible in DevTools but missing from my CSV?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The inventory can use only what the recorder saved. If the HAR omitted _initiator, the CSV reports not_recorded. In the benchmark, the authors added DevTools Protocol initiator data to the relevant Playwright captures. A field missing from an export does not mean a script had no loader."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can a HAR replace a paid production monitoring agent?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A HAR preserves one observed path for offline review. A production service can observe other visits after deployment and alert between captures. One test session can miss a script that loads only for certain visitors, consent choices or payment steps."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a clean report establish PCI DSS compliance?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The inventory, approval notes and header differences are evidence for the entity and its assessor. They still need to evaluate authorization, integrity and operating controls on the actual payment page."
+      }
+    }
+  ]
+}

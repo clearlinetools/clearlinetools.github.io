@@ -1,0 +1,33 @@
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": "https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html#faq",
+  "url": "https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Can actionlint catch an unknown input without network access?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. It can check local actions and entries in its bundled popular-action table. For an arbitrary remote action pinned by SHA, gha-input-check can fetch that revision’s definition. Its CLI also accepts --offline with a populated cache. The browser checker takes the two YAML documents you supply."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the check read secret values or handle secrets: inherit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It compares explicit secret names, reports unknown or missing required names, and skips secrets: inherit. A name match does not establish that the secret exists in the caller’s environment."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should a missing required action input fail CI?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The CLI treats a required input without a default as a mismatch. The Actions runner can still execute an action in this situation. Use --lenient-required to make missing required action inputs advisory. Required reusable-workflow inputs keep their stricter treatment."
+      }
+    }
+  ]
+}
