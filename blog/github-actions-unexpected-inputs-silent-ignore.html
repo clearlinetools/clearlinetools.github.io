@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>&quot;Unexpected input(s) &#x27;...&#x27;, valid inputs are [...]&quot; in GitHub Actions: the warning that never fails your job · Clearline Tools</title>
+    <meta name="description" content="The runner prints this line as a warning and keeps going, so a misspelled or renamed with key just stops working. Where it comes from and how to fail on it before merge.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="&quot;Unexpected input(s) &#x27;...&#x27;, valid inputs are [...]&quot; in GitHub Actions: the warning that never fails your job">
+    <meta property="og:description" content="The runner prints this line as a warning and keeps going, so a misspelled or renamed with key just stops working. Where it comes from and how to fail on it before merge.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+      article td code,article li code,article p code {overflow-wrap:anywhere}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-26">26 December 2026</time> · GitHub Actions · Error message</span>
+        <h1>&quot;Unexpected input(s) &#x27;...&#x27;, valid inputs are [...]&quot; in GitHub Actions: the warning that never fails your job</h1>
+<p><em>AI disclosure: this article was written with AI assistance, and so was the tool it uses. The runner behaviour described here is read from the runner&#x27;s public source at one pinned commit, and we did not run a workflow on GitHub for this article. Every command output below is from our own runs on 2026-12-23. We maintain <a href="https://github.com/clearlinetools/gha-input-check">gha-input-check</a>, an MIT-licensed checker.</em></p>
+<aside><strong>Check a workflow:</strong> Paste a workflow and an <code>action.yml</code> into the <a href="../gha-contract-guard-lab.html">offline browser checker</a>, or run the <a href="https://github.com/clearlinetools/gha-input-check">MIT CLI, pre-commit hook and GitHub Action (<code>gha-input-check@v0.3.1</code>)</a> on <code>.github/workflows</code>.</aside>
+<p>You are reading a job log because a release came out wrong, and there is a line you had never noticed:</p>
+<pre tabindex="0"><code class="language-text">Unexpected input(s) &#x27;&lt;the keys you passed&gt;&#x27;, valid inputs are [&#x27;&lt;every input the action declares&gt;&#x27;]
+</code></pre>
+<p>The job was green. This post explains what that line means, why nothing failed, and how to turn it into a failure before the change is merged.</p>
+<h2>Where the line comes from</h2>
+<p>It is one statement in the GitHub Actions runner. This is <a href="https://github.com/actions/runner/blob/55f52e57985ab40b2bce0e5747564787525abaae/src/Runner.Worker/ActionRunner.cs#L235">ActionRunner.cs at commit 55f52e5</a>:</p>
+<pre tabindex="0"><code class="language-csharp">ExecutionContext.Warning($&quot;Unexpected input(s) &#x27;{string.Join(&quot;&#x27;, &#x27;&quot;, unexpectedInputs)}&#x27;, valid inputs are [&#x27;{string.Join(&quot;&#x27;, &#x27;&quot;, validInputs)}&#x27;]&quot;);
+</code></pre>
+<p>Three things in the surrounding lines explain most of the confusion:</p>
+<ul>
+<li>It is a call to <code>Warning</code>. There is no <code>throw</code> and no failed result next to it. The step goes on.</li>
+<li>The comparison is between the keys under your <code>with:</code> and the <code>inputs:</code> of the action&#x27;s <code>action.yml</code>. A comment above it reads &quot;Validate inputs only for actions with action.yml&quot;.</li>
+<li>Both name sets are built with <code>StringComparer.OrdinalIgnoreCase</code>, so <code>Fetch-Depth</code> is accepted for <code>fetch-depth</code>. A hyphen and an underscore are different characters, so <code>fetch_depth</code> is not.</li>
+</ul>
+<p>A Docker action also accepts <code>entryPoint</code> and <code>args</code> without declaring them. The same file adds those two names to the valid set.</p>
+<h2>Why the job stays green, and what happens to your setting</h2>
+<p>Take a release workflow that needs the full history to compute a version:</p>
+<pre tabindex="0"><code class="language-yaml">name: release
+on:
+  push:
+    tags: [&quot;v*&quot;]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch_depth: 0
+      - run: git describe --tags
+</code></pre>
+<p>The key should be <code>fetch-depth</code>. At that commit, the <code>action.yml</code> of <code>actions/checkout</code> declares <code>fetch-depth</code> with <code>default: 1</code>.</p>
+<p>Before the runner prints the warning, it walks the declared inputs and fills in the default for each one you did not pass. So, as we read the source, the action is given <code>fetch-depth</code> with the value 1, and your <code>0</code> sits under a name the action does not declare. The step does not fail, and the history you asked for is not fetched.</p>
+<p>Nothing in that sequence is an error. That is why the usual description, &quot;the input is silently ignored&quot;, is slightly off. The warning is printed. What is silent is the result: the setting you wrote is not the setting that ran.</p>
+<h2>Three ways to get this warning</h2>
+<ol>
+<li><strong>A typo or the wrong separator.</strong> <code>fetch_depth</code> for <code>fetch-depth</code>, <code>node_version</code> for <code>node-version</code>.</li>
+<li><strong>A version bump that renamed or removed an input.</strong> The caller keeps the old key. In 30 public update commits we examined, 17 ended with the caller passing a name the new version no longer declared.</li>
+<li><strong>A key copied from a different action or from an old answer.</strong> It was valid somewhere, just not for this action at this ref.</li>
+</ol>
+<p>The second case is the expensive one, because the bump is reviewed as a one-line change and the <code>with:</code> block below it is not in the diff.</p>
+<h2>How often does it happen in maintained projects?</h2>
+<p>We ran the checker on 81 open-source repositories, each pinned to one commit, without a token. It checked 8,180 <code>uses:</code> calls. Six of those calls, in 6 repositories, pass 10 keys that the target does not declare.</p>
+<p>Three of the six pin the target to a full commit SHA, so you can reproduce them and get the same answer. One of them:</p>
+<pre tabindex="0"><code class="language-sh">python3 -m pip install PyYAML
+curl -sSO https://raw.githubusercontent.com/clearlinetools/gha-input-check/v0.3.1/gha_input_check.py
+curl -sSO https://raw.githubusercontent.com/psf/requests/611c6162cbc4ac2020a2f91c7cfa4f3abf9bbb60/.github/workflows/lock-issues.yml
+python3 gha_input_check.py lock-issues.yml
+</code></pre>
+<pre tabindex="0"><code class="language-text">Checked 1 call(s) across 1 workflow file(s): 1 mismatch(es), 0 fetch/parse error(s).
+  [MISMATCH] lock-issues.yml:16 :: action / step[0] -&gt; dessant/lock-threads@89ae32b08ed1a541efecbab17912962a5e38981c (unknown=issue-lock-inactive-days (line 18),pr-lock-inactive-days (line 19))
+</code></pre>
+<p>This describes one pinned commit, not the current state of that project. We did not look at its run logs and we did not contact the maintainers. The other three calls point at a tag or a branch, which can move, so they are weaker evidence. The full list, with all 81 pinned commits and a script that re-runs everything, is in the <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">public benchmark folder</a>.</p>
+<p>Six calls in 8,180 is rare. The point is not that this is everywhere. The point is that it survives review in projects that are reviewed carefully.</p>
+<h2>It is not always a warning</h2>
+<p>For a reusable workflow, called with <code>uses:</code> at the job level, the <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax">workflow syntax reference</a> says: &quot;If a caller workflow passes an input that is not specified in the called workflow, this results in an error.&quot;</p>
+<p>So the same mistake has two outcomes. For an action in a step you get a warning and a default. For a reusable workflow, the documented result is an error. A check that runs before merge should report both.</p>
+<h2>Fail on it before merge</h2>
+<p>The comparison needs two files: your workflow, and the <code>action.yml</code> at the exact ref you call. That is a static check. It does not need a run.</p>
+<p><strong>One command.</strong> With the example above saved as <code>release.yml</code>:</p>
+<pre tabindex="0"><code class="language-text">$ python3 gha_input_check.py release.yml
+Checked 1 call(s) across 1 workflow file(s): 1 mismatch(es), 0 fetch/parse error(s).
+  [MISMATCH] release.yml:9 :: build / step[0] -&gt; actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 (unknown=fetch_depth (line 11))
+</code></pre>
+<p>The exit status is 1. After changing the key to <code>fetch-depth</code>, the same command prints <code>0 mismatch(es)</code> and exits 0. For a whole repository, pass <code>.github/workflows</code> instead of one file.</p>
+<p><strong>As a pre-commit hook.</strong> The check then runs on every commit that touches a workflow or an <code>action.yml</code>:</p>
+<pre tabindex="0"><code class="language-yaml"># .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/clearlinetools/gha-input-check
+    rev: v0.3.1
+    hooks:
+      - id: gha-input-check
+</code></pre>
+<p>The hook fetches remote definitions, so it needs network access.</p>
+<p><strong>As a CI job.</strong> This also runs on the version bump that a bot opens:</p>
+<pre tabindex="0"><code class="language-yaml">jobs:
+  check-inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: clearlinetools/gha-input-check@v0.3.1
+        with:
+          workflows-dir: .github/workflows
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+</code></pre>
+<p>If you would rather not install anything, the <a href="https://clearlinetools.github.io/gha-contract-guard-lab.html">browser version</a> takes two pasted YAML files and works offline.</p>
+<p>You may not need our tool at all. <a href="https://github.com/rhysd/actionlint/blob/main/docs/checks.md">actionlint</a> checks <code>with:</code> keys for local actions and for the popular actions whose metadata it ships. If every action you call is in that set, it may already cover you. What it cannot know is an action outside that set.</p>
+<h2>What this does not show</h2>
+<ul>
+<li>We did not run any workflow. The runner behaviour is read from the source at commit 55f52e5, and GitHub&#x27;s hosted service could differ from that source.</li>
+<li>The 81 repositories are not a random sample, and each result is for one pinned commit.</li>
+<li>A tag such as <code>@v4</code> can move. A check that passes today can report a mismatch next month with no change on your side. Pin a full commit SHA if you want the answer to stay fixed.</li>
+<li>An undeclared key is a fact about two files. Whether it changed the behaviour of a job depends on the action&#x27;s code, which this check does not read.</li>
+<li>The checker reports a missing <code>required</code> input as a mismatch by default. The runner does not check <code>required</code> for actions, so add <code>--lenient-required</code> if you want those as advisories.</li>
+<li>Release v0.3.1 adds the pre-commit hook and packaging. Its checker file is unchanged from v0.3.0 and prints <code>0.3.0</code> for <code>--version</code>.</li>
+</ul>
+<p>The warning has been in your logs all along. The cheap fix is to stop relying on someone reading it.</p>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../gha-contract-guard-lab.html">Try a workflow in the offline input checker</a> · <a href="https://github.com/clearlinetools/gha-input-check">Run the MIT CLI &amp; GitHub Action (<code>gha-input-check@v0.3.1</code>)</a> · <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">Re-run the 81-repository benchmark</a> · <a href="gha-reusable-workflow-input-pitfalls.html">Read the earlier post on 7 input pitfalls</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

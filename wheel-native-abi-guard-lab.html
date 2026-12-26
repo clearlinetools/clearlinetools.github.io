@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gFTJYEGihbwAq0lwJiH5T9g3YYoUj3zEmXliU8PMMXE='; style-src 'sha256-aRoBSRWcEq3T2nZUFZDiLJL8Ezl3mxsJw1JwboeZuGw='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BkIOy9tUo4BMWHD0QOFCW+PcWd4fjCFkQilgEeUBS2M='; style-src 'sha256-acg8hyEGP5DQcOGeAUwoIxPVo5gr+nwKvnY33IC20Zc='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Python wheel SIGILL checker for Linux x86-64 (AVX) &amp; ARM64 (LSE/SVE) · Clearline Tools</title>
@@ -143,6 +143,16 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
 #benchmark a{overflow-wrap:anywhere}
 /* v0.4.0: architecture tag on each checked member */
 .arch{font:600 .72rem/1.3 var(--mono);padding:.1rem .4rem;border:1px solid #9fb3ac;border-radius:4px;color:#334743;background:#fff}
+
+/* Result link under the examples (narrow screens only) and the paid-options line under a violation */
+#quick{display:none}
+#summary,#access{scroll-margin-top:1rem}
+#paid-note{margin-top:.6rem;padding-top:.55rem;border-top:1px solid #0000001f;font-size:.88rem}
+@media(max-width:760px){
+  #quick{display:block;margin:0 0 .75rem;padding:.46rem .76rem;font-size:.88rem;font-weight:650;border-radius:6px;background:#e6ebe9;text-decoration:none;overflow-wrap:anywhere}
+  #quick[data-state=warn],#quick[data-state=flagged],#quick[data-state=error]{background:#ffead4;color:#743606}
+  #quick[data-state=ok]{background:#dbeee5;color:#075245}
+}
 </style>
 </head>
 <body>
@@ -171,6 +181,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
       </div>
       <button type="button" id="clear">Reset</button>
     </div>
+    <a id="quick" href="#summary">Result ↓</a>
 
     <div class="dropzone" id="dropzone">
       <div class="dropzone-copy">
@@ -191,6 +202,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
       <div id="meta-pills" class="meta-pills" hidden></div>
       <p id="guidance"></p>
       <ul id="findings" hidden></ul>
+      <p id="paid-note" hidden>This check, the MIT Action and the pre-commit hooks are free. For teams we are considering two paid options (proposals, no payment taken): a $59 one-time pass or $149/year. <a href="#access" id="paid-link">See what we are asking <span aria-hidden="true">↓</span></a></p>
     </div>
     <p id="usage">Scope: Linux x86-64 and aarch64 ELF64 binaries. On x86-64 the analyzer inspects 4 KiB code-region VEX/EVEX dominance, CPUID/XGETBV/IFUNC signals and optional <code>_avx2</code> sibling files. On aarch64 (new in v0.4.0) it counts LSE, DotProd, I8MM, BF16 and SVE/SVE2 instruction words outside guarded outline-atomics helpers and looks for <code>getauxval</code>-style imports, <code>MRS</code> ID-register reads, IFUNC and IRELATIVE; one such signal is enough for a binary to be reported clean. Both: <code>.gnu.version_r</code> GLIBC versions. Static scanning is a heuristic and does not execute binaries or prove runtime reachability on every CPU. macOS, Windows, 32-bit ARM and multi-module symbol collisions are outside this check.</p>
     <p id="example-note"></p>
@@ -1649,6 +1661,25 @@ function buildExamplePayload(key) {
 }
 
 const samples = [...document.querySelectorAll("[data-example]")];
+// The paid-options line: only under a mismatch (warn or flagged) while the pricing section is shown.
+// windowState() is the one place that decides whether the inquiry period is open; this line follows #access.
+function paidNote() {
+  const state = byId("results").dataset.state;
+  byId("paid-note").hidden = byId("access").hidden || (state !== "warn" && state !== "flagged");
+}
+// Runs after every change of the result block: the one-line link under the examples repeats the heading.
+function resultShown() {
+  byId("quick").textContent = "Result: " + byId("summary").textContent + " ↓";
+  byId("quick").dataset.state = byId("results").dataset.state;
+  paidNote();
+}
+// After a visitor's own action, bring the result heading into view if it is off screen. Never on page load.
+function revealResult() {
+  const box = byId("summary").getBoundingClientRect();
+  if (box.top >= 0 && box.bottom <= document.documentElement.clientHeight) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  byId("summary").scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+}
 
 function renderError(message) {
   const box = byId("results");
@@ -1661,6 +1692,7 @@ function renderError(message) {
   byId("guidance").textContent = message;
   byId("findings").hidden = true;
   byId("findings").replaceChildren();
+  resultShown();
 }
 
 function renderReport(report, noteText) {
@@ -1769,6 +1801,7 @@ function renderReport(report, noteText) {
   }
   list.hidden = report.members.length === 0;
   byId("example-note").textContent = noteText || "";
+  resultShown();
 }
 
 async function runBytes(name, bytes, noteText, opts = {}) {
@@ -1795,6 +1828,7 @@ async function loadExample(key) {
     byId("findings").hidden = true;
     byId("findings").replaceChildren();
     byId("example-note").textContent = "";
+    resultShown();
     return;
   }
   await runBytes(ex.name, ex.bytes, ex.note, { verifyCrc: false });
@@ -1814,7 +1848,7 @@ async function handleFile(file) {
 const dropzone = byId("dropzone");
 const fileInput = byId("file-input");
 fileInput.addEventListener("change", () => {
-  if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]);
+  if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]).then(revealResult);
   fileInput.value = "";
 });
 ["dragenter", "dragover"].forEach(ev => dropzone.addEventListener(ev, e => {
@@ -1827,10 +1861,10 @@ fileInput.addEventListener("change", () => {
 }));
 dropzone.addEventListener("drop", e => {
   const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  if (file) handleFile(file);
+  if (file) handleFile(file).then(revealResult);
 });
 
-samples.forEach(b => b.addEventListener("click", () => loadExample(b.dataset.example)));
+samples.forEach(b => b.addEventListener("click", () => loadExample(b.dataset.example).then(revealResult)));
 byId("clear").addEventListener("click", () => loadExample(""));
 byId("checker").hidden = false;
 loadExample("avx2");
@@ -1867,6 +1901,7 @@ function windowState() {
   const open = active();
   byId("access").hidden = byId("active-banner").hidden = byId("access-link").hidden = !open;
   byId("closed-banner").hidden = Date.now() < cutoff;
+  paidNote();
   for (const [id, , url] of links) {
     if (open) byId(id).href = url;
     else byId(id).removeAttribute("href");
@@ -1878,6 +1913,7 @@ for (const [id, plan] of links) byId(id).addEventListener("click", e => {
   if (!active()) { e.preventDefault(); windowState(); return; }
   (window.dataLayer ||= []).push({ event: "wheel_price_inquiry", plan }); // Page memory only.
 });
+byId("paid-link").addEventListener("click", e => { if (!active()) { e.preventDefault(); windowState(); } });
 windowState();
 window.addEventListener("pageshow", windowState);
 document.addEventListener("visibilitychange", windowState);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mhZv0/cQ3vgqlQCL3Gqowkv+m7QPNTux16JAyhyg2RE='; style-src 'sha256-p7VH1S5gEzup7XT1YFRuVEfvYe/7CnBqSy/I7tS0OEU='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LEZ9CjotLl1Po0Vt2614Xi1QHDEGINX3oImJUquxHMY='; style-src 'sha256-ttqTFd8oplfo6IoSL0qApQzsNhBsIPd2h3AgQSQDO/w='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PCI DSS 6.4.3 &amp; 11.6.1 checkout script checker for HAR files · Clearline Tools</title>
@@ -176,6 +176,16 @@ footer span{font-weight:700;margin-right:auto}
 .private details{margin:.75rem 0}
 summary{cursor:pointer;font-weight:600;font-size:.91rem}
 @media(max-width:760px){.ci-card{padding:.9rem}.card-head .copy-row,.card-head button{width:100%}}
+
+/* Result link under the examples (narrow screens only) and the paid-options line under a violation */
+#quick{display:none}
+#summary,#access{scroll-margin-top:1rem}
+#paid-note{margin-top:.6rem;padding-top:.55rem;border-top:1px solid #0000001f;font-size:.88rem}
+@media(max-width:760px){
+  #quick{display:block;margin:0 0 .75rem;padding:.46rem .76rem;font-size:.88rem;font-weight:650;border-radius:6px;background:#e6ebe9;text-decoration:none;overflow-wrap:anywhere}
+  #quick[data-state=warn],#quick[data-state=flagged],#quick[data-state=error]{background:#ffead4;color:#743606}
+  #quick[data-state=ok]{background:#dbeee5;color:#075245}
+}
 </style>
 </head>
 <body>
@@ -204,6 +214,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
       </div>
       <button type="button" id="clear">Reset</button>
     </div>
+    <a id="quick" href="#summary">Result ↓</a>
 
     <div class="inputs">
       <div class="dropzone" data-slot="current">
@@ -236,6 +247,7 @@ summary{cursor:pointer;font-weight:600;font-size:.91rem}
       <p id="guidance"></p>
       <ul id="findings" class="findings" hidden></ul>
       <details id="notes" hidden><summary id="notes-title"></summary><ul id="notices" class="findings"></ul></details>
+      <p id="paid-note" hidden>This check, the MIT CLI and the GitHub Action are free. We are considering two paid options (proposals, no payment taken): a $79 one-time audit pass or $149/year. <a href="#access" id="paid-link">See what we are asking <span aria-hidden="true">↓</span></a></p>
     </div>
     <p id="example-note"></p>
 
@@ -1377,12 +1389,37 @@ function item(label, status, target, message, detail, loader) {
   return li;
 }
 
+// The paid-options line: only under a mismatch (warn or flagged) while the pricing section is shown.
+// windowState() is the one place that decides whether the inquiry period is open; this line follows #access.
+function paidNote() {
+  const state = byId("results").dataset.state;
+  byId("paid-note").hidden = byId("access").hidden || (state !== "warn" && state !== "flagged");
+}
+// Runs after every change of the result block: the one-line link under the examples repeats the heading.
+function resultShown() {
+  byId("quick").textContent = "Result: " + byId("summary").textContent + " ↓";
+  byId("quick").dataset.state = byId("results").dataset.state;
+  paidNote();
+}
+// After a visitor's own action, bring the result heading into view if it is off screen. Never on page load.
+function revealResult() {
+  const box = byId("summary").getBoundingClientRect();
+  if (box.top >= 0 && box.bottom <= document.documentElement.clientHeight) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  byId("summary").scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+}
+// A baseline chosen before any current capture leaves "Waiting for a capture": there is no result to show yet, so the page stays put.
+function revealFile() {
+  if (byId("results").dataset.state !== "idle") revealResult();
+}
+
 function show(state, signal, title, guidance, context = "") {
   byId("results").dataset.state = state;
   byId("signal").textContent = signal;
   byId("summary").textContent = title;
   byId("guidance").textContent = guidance;
   byId("context").textContent = context;
+  resultShown();
 }
 
 function clearReport() {
@@ -1515,14 +1552,14 @@ for (const zone of document.querySelectorAll("[data-slot]")) {
   const slot = zone.dataset.slot;
   const picker = byId(`${slot}-file`);
   picker.addEventListener("change", () => {
-    if (picker.files[0]) loadFile(slot, picker.files[0]);
+    if (picker.files[0]) loadFile(slot, picker.files[0]).then(revealFile);
     picker.value = "";
   });
   for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
     zone.addEventListener(type, e => {
       e.preventDefault();
       zone.classList.toggle("dragover", type === "dragenter" || type === "dragover");
-      if (type === "drop" && e.dataTransfer.files[0]) loadFile(slot, e.dataTransfer.files[0]);
+      if (type === "drop" && e.dataTransfer.files[0]) loadFile(slot, e.dataTransfer.files[0]).then(revealFile);
     });
   }
 }
@@ -1534,7 +1571,7 @@ allowBox.addEventListener("input", () => {
   clearTimeout(typing);
   typing = setTimeout(update, 200);
 });
-samples.forEach(b => b.addEventListener("click", () => loadExample(b.dataset.example)));
+samples.forEach(b => b.addEventListener("click", () => loadExample(b.dataset.example).then(revealResult)));
 byId("clear").addEventListener("click", () => loadExample(""));
 // Both files are built in this tab by the same functions as the CLI's --csv and --csv-inventory.
 function save(name, make) {
@@ -1584,6 +1621,7 @@ function windowState() {
   const open = active();
   byId("access").hidden = byId("active-banner").hidden = byId("access-link").hidden = !open;
   byId("closed-banner").hidden = Date.now() < cutoff;
+  paidNote();
   for (const [id, , url] of links) {
     if (open) byId(id).href = url;
     else byId(id).removeAttribute("href");
@@ -1595,6 +1633,7 @@ for (const [id, plan] of links) byId(id).addEventListener("click", e => {
   if (!active()) { e.preventDefault(); windowState(); return; }
   (window.dataLayer ||= []).push({ event: "checkout_price_inquiry", plan }); // Page memory only.
 });
+byId("paid-link").addEventListener("click", e => { if (!active()) { e.preventDefault(); windowState(); } });
 windowState();
 window.addEventListener("pageshow", windowState);
 document.addEventListener("visibilitychange", windowState);

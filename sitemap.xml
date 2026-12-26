@@ -6,18 +6,18 @@
   <url><loc>https://clearlinetools.github.io/mode-safe-swap.html</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://clearlinetools.github.io/mode-contrast-audit.html</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://clearlinetools.github.io/contrast-matrix.html</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://clearlinetools.github.io/blog/</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://clearlinetools.github.io/blog/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/azure-cloudflare-delete-check.html</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/cloudflare-production-account.html</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://clearlinetools.github.io/privacy.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://clearlinetools.github.io/terms.html</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://clearlinetools.github.io/support.html</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://clearlinetools.github.io/gha-contract-guard-lab.html</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://clearlinetools.github.io/gha-contract-guard-lab.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/github-actions-input-drift.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://clearlinetools.github.io/wheel-native-abi-guard-lab.html</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://clearlinetools.github.io/wheel-native-abi-guard-lab.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/python-wheel-sigill-avx-check.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://clearlinetools.github.io/checkout-script-pack-lab.html</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://clearlinetools.github.io/checkout-script-pack-lab.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html</loc><lastmod>2026-12-23</lastmod></url>
@@ -29,4 +29,5 @@
     <loc>https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html</loc>
     <lastmod>2026-12-25</lastmod>
   </url>
+  <url><loc>https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html</loc><lastmod>2026-12-26</lastmod></url>
 </urlset>
