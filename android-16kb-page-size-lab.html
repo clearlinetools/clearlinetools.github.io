@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-oQ3o6mcZO14ktud6Lp29oynRUnJC4aLubC1HMb7md6U='; style-src 'sha256-znEvI6mDwrvqWb5vLtfBmyrY+qhS+OLO6XKCjxzMQG8='; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Check Android native libraries for 16 KB ELF segment and ZIP data alignment. Inspect APK, AAB, AAR, ZIP or SO files entirely offline. Free MIT-licensed browser tool.">
+<title>Android 16 KB Page Size Checker · Clearline Tools</title>
+<style>* {box-sizing:border-box}
+:root {color-scheme:light;--ink:#192c29;--muted:#485e58;--teal:#075b4c;--line:#c6d3cc;--paper:#f6f8f4;--mono:ui-monospace,Consolas,monospace}
+body {margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap {width:min(1060px,92%);margin:auto}
+header {background:#fff;border-bottom:1px solid var(--line)}
+.bar,nav,.brand,.scale,footer .wrap {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.bar,footer .wrap,.scale {justify-content:space-between}
+.bar {min-height:62px;padding:10px 0}
+a {color:var(--teal);text-underline-offset:4px}
+.brand {font-weight:750;color:var(--ink);text-decoration:none;gap:9px}
+.brand i {width:15px;height:20px;background:linear-gradient(#b62932 42%,transparent 42% 54%,var(--ink) 54%);clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%)}
+nav {font-size:.88rem}
+.hero {display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,29%);align-items:center;gap:3rem;padding:3rem 0 2.5rem}
+h1,h2,h3,p,figure {margin:0}
+h1 {font-size:clamp(2.4rem,5.5vw,4rem);line-height:1.02;letter-spacing:-.055em;margin:.65rem 0 .9rem}
+h2 {font-size:1.4rem;line-height:1.22;letter-spacing:-.025em;margin:0 0 .85rem}
+h3 {font-size:1.04rem;line-height:1.35}
+.lead {color:var(--muted);max-width:55ch;font-size:1.12rem}
+.kicker,figcaption,.scale {font:650 .74rem/1.4 var(--mono);letter-spacing:.055em}
+.kicker,figcaption {color:var(--teal);text-transform:uppercase}
+figure {background:#e5eee4;border:1px solid #b6c9ba;border-radius:12px;padding:1.35rem}
+figure strong {display:block;font:650 3rem/1.2 var(--mono);color:var(--teal);letter-spacing:-.08em}
+figure small {font-size:1.05rem;letter-spacing:0}
+.ruler {display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:1rem 0 .35rem}
+.ruler b {height:16px;background:#28715e;border-radius:2px}
+.ruler b:nth-child(even) {background:#54917a}
+.scale {font-weight:500;color:#344e43}
+.workspace,.guide-grid {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1rem}
+.drop,.samples,#summary {background:white;border:1px solid var(--line);border-radius:12px}
+.drop {border:2px dashed #93afa1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.4rem .8rem}
+.drop.over {background:#dcece0;border-color:var(--teal)}
+.drop p,.privacy,.scope,.guide-grid p,.row p,#status {color:var(--muted)}
+.drop p,.privacy,.scope,.row p {font-size:.91rem}
+.file-icon {font:650 1.4rem/1 var(--mono);color:var(--teal);border-bottom:2px solid;margin-bottom:.5rem}
+.pick,button {cursor:pointer;border-radius:7px;font:650 .91rem/1.4 system-ui;min-height:42px}
+.pick {position:relative;display:inline-flex;align-items:center;background:var(--teal);color:white;padding:.55rem 1.15rem;margin-top:.85rem;overflow:hidden}
+.pick input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+:focus-visible,.pick:focus-within {outline:3px solid #1162a3;outline-offset:3px}
+.samples {padding:1.25rem;display:grid;gap:.45rem}
+.samples h3 {margin-bottom:.35rem}
+button {color:var(--ink);border:1px solid var(--line);background:#fafbf8;text-align:left;padding:.55rem .8rem;display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+button:hover,button[aria-pressed=true] {color:var(--teal);border-color:var(--teal);background:#eaf2e9}
+button span {color:var(--teal)}
+.privacy {margin:.6rem 0 1.35rem}
+#summary {padding:1.4rem;scroll-margin:12px;overflow-wrap:anywhere}
+#summary h2 {margin-bottom:.4rem}
+.row {border-top:1px solid var(--line);padding-top:.8rem;margin-top:.8rem}
+#status[data-state] {padding:.55rem .75rem;border-radius:5px;font-weight:600;color:var(--ink)}
+[data-state=FAIL],[data-state=REVIEW] {background:#fbe9e2;color:#81291e}
+[data-state=PASS] {background:#dcf1e6;color:#12533a}
+.row h3 {font:600 .94rem/1.5 var(--mono);margin-bottom:.25rem}
+details {font-size:.9rem;margin-top:.35rem} summary {cursor:pointer;color:var(--teal)}
+#guide {margin:2rem 0}
+.guide-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:1.75rem}
+.guide-grid p {margin-top:.25rem}
+.scope {margin-top:.85rem}
+footer {border-top:1px solid var(--line);background:#fff;padding:1.4rem 0}
+footer nav {gap:.6rem 1rem}
+@media(max-width:660px) {
+ .hero,.workspace,.guide-grid {grid-template-columns:1fr}
+ .hero {gap:1rem;padding:1.5rem 0}
+ figure {display:none}
+ .guide-grid {gap:1rem}
+ .bar nav {gap:.7rem}
+ .samples,#summary {padding:1rem}
+}
+@media(max-width:380px) {.bar nav {font-size:.78rem}.bar {gap:.35rem}.drop p {max-width:24ch}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="https://clearlinetools.github.io/"><i aria-hidden="true"></i>Clearline Tools</a><nav aria-label="Page"><a href="#inspector">Inspector</a><a href="#guide">Reading results</a></nav></div></header>
+<main class="wrap">
+<div class="hero"><div><p class="kicker">Android · Native libraries</p><h1>Android 16 KB<br>Page Size Checker</h1><p class="lead">Check ELF load segments and ZIP data offsets before shipping your Android build.</p></div>
+<figure aria-label="16 KB page size equals four 4 KB blocks"><figcaption>Page boundary</figcaption><strong>16 <small>KB</small></strong><div class="ruler" aria-hidden="true"><b></b><b></b><b></b><b></b></div><div class="scale" aria-hidden="true"><span>0x0000</span><span>0x4000</span></div></figure></div>
+<section id="inspector" aria-labelledby="inspect-title"><h2 id="inspect-title">Inspect a build</h2>
+<div class="workspace"><div id="drop" class="drop"><span class="file-icon" aria-hidden="true">↓</span><h3>Drop a file here</h3><p>APK, AAB, AAR, ZIP or SO · up to 256 MiB</p>
+<label class="pick">Choose a local file<input id="file" type="file" accept=".apk,.aab,.aar,.zip,.so"></label></div>
+<div class="samples"><h3>Try a synthetic APK</h3>
+<button data-example="elf">4 KB load segment <span aria-hidden="true">›</span></button>
+<button data-example="zip">Misplaced ZIP entry <span aria-hidden="true">›</span></button>
+<button data-example="mixed">Aligned APK with mixed ABIs <span aria-hidden="true">›</span></button></div></div>
+<p class="privacy">Runs entirely offline. Files stay on your device. Free · MIT licensed.</p>
+<noscript>Enable JavaScript to inspect a file in this tab.</noscript></section>
+<section aria-labelledby="result-title" id="summary" tabindex="-1"><h2 id="result-title">Inspection result</h2><p role="status" id="status">Waiting for a file or example.</p><div id="results"></div></section>
+<section id="guide" aria-labelledby="guide-title"><h2 id="guide-title">Reading results</h2><div class="guide-grid">
+<div><h3>ELF segments</h3><p>Every PT_LOAD in arm64-v8a and x86_64 libraries needs p_align of at least 16,384 bytes. Rebuild flagged libraries with 16 KB alignment or update the SDK that supplies them. ELF32 libraries are skipped.</p></div>
+<div><h3>Archive placement</h3><p>Stored 64-bit libraries need a 16 KB data boundary for direct mapping in an APK. DEFLATE entries are compressed. AARs are library inputs. Check the final APK after packaging an AAR or generating APKs from a bundle.</p></div></div>
+<p class="scope">Results cover alignment only. Test your app on a 16 KB Android device or emulator to verify runtime behavior.</p></section>
+</main>
+<footer><div class="wrap"><strong>Clearline Tools</strong><nav aria-label="Related tools"><a href="https://clearlinetools.github.io/">All tools</a><a href="https://clearlinetools.github.io/wheel-native-abi-guard-lab.html">Wheel Native ABI Guard</a><a href="https://clearlinetools.github.io/gha-contract-guard-lab.html">GHA Contract Guard</a><a href="https://clearlinetools.github.io/checkout-script-pack-lab.html">Checkout Script Pack</a></nav></div></footer>
+<script>(() => {
+'use strict';
+// All offsets are relative to the supplied byte view, including for Node Buffers.
+const PAGE = 16384;
+const MAX_INPUT = 256 * 1024 * 1024;
+const MAX_MEMBER = 96 * 1024 * 1024;
+const MAX_EXPANDED = 384 * 1024 * 1024;
+const view = bytes => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+function requireField(ok, message) {
+  if (!ok) throw new Error(message);
+}
+
+function inspectElf(bytes) {
+  const h = view(bytes);
+  requireField(bytes.length >= 20 && h.getUint32(0) === 0x7f454c46, 'Missing ELF header.');
+  const bits = bytes[4] === 2 ? 64 : bytes[4] === 1 ? 32 : 0;
+  requireField(bits && [1, 2].includes(bytes[5]) && bytes[6] === 1, 'Invalid ELF identification.');
+  const le = bytes[5] === 1;
+  const size = bits === 64 ? 64 : 52;
+  requireField(bytes.length >= size && h.getUint16(bits === 64 ? 52 : 40, le) === size &&
+    h.getUint32(20, le) === 1, 'Invalid ELF header size or version.');
+  const machine = h.getUint16(18, le);
+  const abi = ({183:'arm64-v8a', 62:'x86_64', 40:'armeabi-v7a', 3:'x86'})[machine] || 'machine ' + machine;
+  if (bits === 32 || ![183, 62].includes(machine))
+    return {status:'INFO', abi, loads:[], note:bits + '-bit ' + abi + ' · outside target scope'};
+  const start = Number(h.getBigUint64(32, le));
+  const stride = h.getUint16(54, le);
+  const count = h.getUint16(56, le);
+  requireField(count !== 0xffff, 'Extended ELF program-header counts are unsupported.');
+  requireField(count <= 4096, 'ELF program-header limit exceeded.');
+  requireField(start >= size && stride >= 56 && start + stride * count <= bytes.length,
+    'Invalid ELF program-header table.');
+  const loads = [];
+  for (let i = 0; i < count; i++) {
+    const pos = start + i * stride;
+    if (h.getUint32(pos, le) !== 1) continue;
+    const align = h.getBigUint64(pos + 48, le);
+    requireField(align < BigInt(PAGE) || (align & (align - 1n)) === 0n, 'Invalid PT_LOAD p_align.');
+    loads.push({index:i, align:align.toString(), aligned:align >= BigInt(PAGE)});
+  }
+  requireField(loads.length, 'No PT_LOAD segments to check.');
+  return {status:loads.every(p => p.aligned) ? 'PASS' : 'FAIL', abi, loads};
+}
+
+function readDirectory(bytes) {
+  const h = view(bytes);
+  const u16 = pos => h.getUint16(pos, true);
+  const u32 = pos => h.getUint32(pos, true);
+  let end = bytes.length - 22;
+  const floor = Math.max(0, end - 65535);
+  while (end >= floor && !(u32(end) === 0x06054b50 && end + 22 + u16(end + 20) === bytes.length)) end--;
+  requireField(end >= floor, 'ZIP end-of-directory record missing or truncated.');
+  const count = u16(end + 10);
+  requireField(!u16(end + 4) && !u16(end + 6) && u16(end + 8) === count, 'Multi-disk ZIP is unsupported.');
+  const central = u32(end + 16);
+  requireField(count <= 30000 && central + u32(end + 12) === end, 'Unsupported ZIP64, oversized or invalid directory.');
+  let p = central;
+  const entries = [];
+  const names = new Set();
+  const decoder = new TextDecoder();
+  for (let i = 0; i < count; i++) {
+    requireField(p + 46 <= end && u32(p) === 0x02014b50, 'Invalid ZIP directory entry.');
+    const nameLen = u16(p + 28);
+    const next = p + 46 + nameLen + u16(p + 30) + u16(p + 32);
+    requireField(next <= end && !u16(p + 34), 'Invalid directory lengths or disk index.');
+    const nameBytes = bytes.subarray(p + 46, p + 46 + nameLen);
+    const name = decoder.decode(nameBytes);
+    if (name.toLowerCase().endsWith('.so')) {
+      requireField(entries.length < 512 && !names.has(name), 'Too many libraries or duplicate library name.');
+      names.add(name);
+      const local = u32(p + 42);
+      const flags = u16(p + 8);
+      const method = u16(p + 10);
+      requireField(local + 30 <= central && u32(local) === 0x04034b50 &&
+        u16(local + 6) === flags && u16(local + 8) === method && u16(local + 26) === nameLen,
+        'ZIP local and central headers disagree.');
+      const offset = local + 30 + nameLen + u16(local + 28);
+      const packed = u32(p + 20);
+      const size = u32(p + 24);
+      const crc = u32(p + 16);
+      requireField(offset + packed <= central && nameBytes.every((b, j) => bytes[local + 30 + j] === b),
+        'Invalid ZIP member name or data range.');
+      requireField(flags & 8 || (u32(local + 14) === crc && u32(local + 18) === packed &&
+        u32(local + 22) === size), 'ZIP member sizes or checksums disagree.');
+      entries.push({name, offset, packed, size, method, flags, crc});
+    }
+    p = next;
+  }
+  requireField(p === end, 'ZIP directory count mismatch.');
+  return entries;
+}
+
+const crcTable = Uint32Array.from({length:256}, (_, v) => {
+  for (let i = 0; i < 8; i++) v = (v >>> 1) ^ (v & 1 ? 0xedb88320 : 0);
+  return v >>> 0;
+});
+function crc32(bytes) {
+  let crc = -1;
+  for (const b of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ b) & 255];
+  return (~crc) >>> 0;
+}
+
+async function memberBytes(bytes, e) {
+  requireField(!(e.flags & 0x41), 'Encrypted ZIP entry is unsupported.');
+  const raw = bytes.subarray(e.offset, e.offset + e.packed);
+  let output = raw;
+  if (e.method === 8) {
+    requireField(typeof DecompressionStream === 'function', 'This browser needs raw DEFLATE support.');
+    const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    output = new Uint8Array(e.size);
+    let used = 0;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (used + value.length > output.length) {
+        await reader.cancel();
+        throw new Error('Inflated size exceeds ZIP declaration.');
+      }
+      output.set(value, used);
+      used += value.length;
+    }
+    requireField(used === e.size, 'Inflated size mismatch.');
+  } else {
+    requireField(e.method === 0, 'Unsupported ZIP compression method ' + e.method + '.');
+    requireField(e.packed === e.size, 'Stored size mismatch.');
+  }
+  requireField(crc32(output) === e.crc, 'ZIP member CRC mismatch.');
+  return output;
+}
+
+function placement(kind, e, elf) {
+  const storage = e.method === 0 ? 'STORE' : 'DEFLATE';
+  if (kind === 'AAR') return {status:'INFO', note:storage + ' · AAR library input; check the packaged APK.'};
+  if (e.method === 8) return {status:'INFO', note:'DEFLATE · compressed; no direct mapping.'};
+  if (elf.status === 'INFO') return {status:'INFO', note:'STORE · ABI outside target scope.'};
+  const aligned = e.offset % PAGE === 0;
+  const label = kind === 'AAB' ? 'bundle' : kind === 'APK' ? 'APK' : 'archive';
+  return {status:aligned ? 'PASS' : 'FAIL', note:'STORE · ' + label + ' byte offset ' + e.offset +
+    ' · remainder ' + (e.offset % PAGE)};
+}
+
+async function inspect(bytes, filename) {
+  requireField(bytes.length <= MAX_INPUT, 'File exceeds the 256 MiB limit.');
+  const ext = filename.split('.').pop().toUpperCase();
+  if (ext === 'SO' || (bytes.length >= 4 && view(bytes).getUint32(0) === 0x7f454c46)) {
+    const elf = inspectElf(bytes);
+    return {kind:'ELF', status:elf.status, rows:[{name:filename, elf, zip:{status:'INFO', note:'Standalone ELF.'}}]};
+  }
+  const kind = ['APK','AAB','AAR'].includes(ext) ? ext : 'ZIP';
+  const entries = readDirectory(bytes);
+  let total = 0;
+  const rows = [];
+  for (const e of entries) {
+    const row = {name:e.name, offset:e.offset, method:e.method};
+    try {
+      requireField(e.size <= MAX_MEMBER && total + e.size <= MAX_EXPANDED, 'Library expansion limit reached.');
+      total += e.size;
+      row.elf = inspectElf(await memberBytes(bytes, e));
+      row.zip = placement(kind, e, row.elf);
+    } catch (error) {
+      row.error = error.message;
+    }
+    rows.push(row);
+  }
+  const statuses = rows.flatMap(r => r.error ? ['REVIEW'] : [r.elf.status, r.zip.status]);
+  const status = ['FAIL','REVIEW','PASS'].find(s => statuses.includes(s)) || 'INFO';
+  return {kind, status, rows};
+}
+
+
+// Minimal ET_DYN image. One file-backed segment covers the ELF and program headers.
+function sampleElf({bits=64, machine=183, aligns=[PAGE], little=true}={}) {
+  const wide = bits === 64;
+  const header = wide ? 64 : 52;
+  const stride = wide ? 56 : 32;
+  const bytes = new Uint8Array(header + stride * aligns.length);
+  const h = new DataView(bytes.buffer);
+  const half = (p,n) => h.setUint16(p,n,little);
+  const word = (p,n) => h.setUint32(p,n,little);
+  const addr = (p,n) => wide ? h.setBigUint64(p,BigInt(n),little) : word(p,n);
+  bytes.set([127,69,76,70,wide ? 2 : 1,little ? 1 : 2,1]);
+  half(16,3); half(18,machine); word(20,1);
+  addr(wide ? 32 : 28,header);
+  const sizes = wide ? 52 : 40;
+  half(sizes,header); half(sizes+2,stride); half(sizes+4,aligns.length);
+  aligns.forEach((align,i) => {
+    const p = header + i * stride;
+    word(p,1); word(p+(wide ? 4 : 24),4);
+    addr(p+(wide ? 32 : 16),bytes.length); addr(p+(wide ? 40 : 20),bytes.length);
+    addr(p+(wide ? 48 : 28),align);
+  });
+  return bytes;
+}
+
+function joinBytes(parts) {
+  const result = new Uint8Array(parts.reduce((sum,b) => sum+b.length,0));
+  let pos = 0;
+  for (const part of parts) { result.set(part,pos); pos += part.length; }
+  return result;
+}
+
+// Standard local headers, optional padding extra field, central directory and EOCD.
+function sampleZip(members) {
+  const records = [], directory = [];
+  let pos = 0;
+  for (const {name, bytes, pad=false, packed=bytes, method=0} of members) {
+    const path = new TextEncoder().encode(name);
+    let extra = pad ? (PAGE - (pos+30+path.length)%PAGE)%PAGE : 0;
+    if (extra && extra < 6) extra += PAGE;
+    const local = new Uint8Array(30+path.length+extra);
+    const central = new Uint8Array(46+path.length);
+    const l = new DataView(local.buffer), c = new DataView(central.buffer);
+    l.setUint32(0,0x04034b50,true); c.setUint32(0,0x02014b50,true);
+    c.setUint16(4,20,true);
+    for (const [h,base] of [[l,4],[c,6]]) {
+      h.setUint16(base,20,true); h.setUint16(base+2,0x800,true); h.setUint16(base+4,method,true);
+      h.setUint32(base+10,crc32(bytes),true); h.setUint32(base+14,packed.length,true);
+      h.setUint32(base+18,bytes.length,true); h.setUint16(base+22,path.length,true);
+    }
+    l.setUint16(28,extra,true); c.setUint32(42,pos,true);
+    local.set(path,30); central.set(path,46);
+    if (extra) {
+      const p = 30+path.length;
+      l.setUint16(p,0xd935,true); l.setUint16(p+2,extra-4,true); l.setUint16(p+4,PAGE,true);
+    }
+    records.push(local,packed); directory.push(central);
+    pos += local.length+packed.length;
+  }
+  const cd = joinBytes(directory);
+  const end = new Uint8Array(22);
+  const h = new DataView(end.buffer);
+  h.setUint32(0,0x06054b50,true); h.setUint16(8,members.length,true); h.setUint16(10,members.length,true);
+  h.setUint32(12,cd.length,true); h.setUint32(16,pos,true);
+  return joinBytes([...records,cd,end]);
+}
+
+function example(id) {
+  const members = [{name:'lib/arm64-v8a/libnative.so', bytes:sampleElf({aligns:[id === 'elf' ? 4096 : PAGE]}), pad:id !== 'zip'}];
+  if (id === 'mixed') members.push({name:'lib/armeabi-v7a/libnative.so', bytes:sampleElf({bits:32,machine:40,aligns:[4096]}), pad:true});
+  return sampleZip(members);
+}
+
+
+const el = id => document.getElementById(id);
+const statusLine = el('status');
+const output = el('results');
+const summary = el('summary');
+const buttons = document.querySelectorAll('[data-example]');
+function append(parent, tag, text, cls) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (cls) node.className = cls;
+  parent.append(node);
+  return node;
+}
+function render(report, name) {
+  const {kind, status, rows} = report;
+  const errors = rows.filter(r => r.error).length;
+  const skipped = rows.filter(r => r.elf?.status === 'INFO').length;
+  statusLine.textContent = status + ' · ' + name + ' · ' + rows.length + (rows.length === 1 ? ' library · ' : ' libraries · ') + skipped +
+    ' skipped' + (errors ? ' · ' + errors + ' unreadable' : '');
+  statusLine.dataset.state = status;
+  if (!rows.length) append(output,'p','No .so entries found.');
+  if (kind === 'AAB' || kind === 'ZIP') append(output,'p','Offsets describe this archive. Check each generated APK for its final placement.');
+  if (kind === 'AAR') append(output,'p','ELF results apply to these libraries. Verify ZIP placement in the final APK.');
+  for (const row of rows) {
+    const block = append(output,'div','','row');
+    append(block,'h3',row.name);
+    if (row.error) { append(block,'p','REVIEW · ' + row.error); continue; }
+    const {elf,zip} = row;
+    const bad = elf.loads.filter(p => !p.aligned);
+    const verdict = elf.status === 'FAIL' ? 'UNALIGNED (FAIL)' : elf.status;
+    append(block,'p','ELF · ' + verdict + ' · ' + (elf.note || elf.abi + ' · ' + elf.loads.length +
+      ' PT_LOAD' + (bad.length ? ' · ' + bad.length + ' below 16 KB' : '')));
+    append(block,'p','ZIP · ' + zip.status + ' · ' + zip.note);
+    if (elf.loads.length) {
+      const details = append(block,'details','');
+      append(details,'summary','Segment alignments');
+      append(details,'p',elf.loads.map(p => 'PH[' + p.index + '] ' + p.align + ' B').join(' · '));
+    }
+  }
+}
+
+let version = 0;
+let pending;
+let running = false;
+async function select(source) {
+  const ticket = ++version;
+  pending = {source,ticket};
+  output.replaceChildren();
+  delete statusLine.dataset.state;
+  statusLine.textContent = 'Reading local bytes…';
+  for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.example === source.id));
+  if (running) return;
+  running = true;
+  try {
+    while (pending) {
+      const job = pending;
+      pending = null;
+      const {file,id} = job.source;
+      const name = file?.name || 'synthetic-' + id + '.apk';
+      try {
+        if (file && file.size > MAX_INPUT) throw new Error('File exceeds the 256 MiB limit.');
+        const bytes = file ? new Uint8Array(await file.arrayBuffer()) : example(id);
+        const report = await inspect(bytes,name);
+        if (job.ticket === version) render(report,name);
+      } catch (err) {
+        if (job.ticket === version) statusLine.textContent = 'REVIEW · ' + name + ' · ' + err.message;
+      }
+      if (job.ticket === version) {
+        const rect = summary.getBoundingClientRect();
+        if (rect.top < 0 || rect.bottom > innerHeight)
+          summary.scrollIntoView({block:'start'});
+      }
+    }
+  } finally { running = false; }
+}
+for (const b of buttons) b.addEventListener('click',() => select({id:b.dataset.example}));
+el('file').addEventListener('change',e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) select({file});
+});
+const drop = el('drop');
+window.addEventListener('dragover',e => e.preventDefault());
+window.addEventListener('drop',e => e.preventDefault());
+drop.addEventListener('dragover',e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave',() => drop.classList.remove('over'));
+drop.addEventListener('drop',e => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  if (e.dataTransfer.files[0]) select({file:e.dataTransfer.files[0]});
+});
+
+})();</script>
+</body><!--
+MIT License
+
+Copyright (c) 2026 Clearline Tools
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</html>

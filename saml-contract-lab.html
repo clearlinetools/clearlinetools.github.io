@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-MyZyJ7Wx0ScRLtqMx9icQcqoYXmvPjOLlrxCmo2LCuE='; style-src 'sha256-yVfRdXjT/BU4iyVymKY32QcajwfRccHEUI8mi9oQouE='">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="description" content="Compare SAML 2.0 identity provider metadata, service provider metadata and a runtime response locally, including certificate rotation and ACS differences.">
+<title>Offline SAML 2.0 3-Way Contract Checker · Clearline Tools</title>
+<style>* {
+  box-sizing: border-box;
+}
+html {
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  background: #f8f8f2;
+  color: #18342d;
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+}
+.wrap {
+  width: min(1160px, calc(100% - 64px));
+  margin: auto;
+}
+header {
+  border-bottom: 1px solid #c5cec2;
+  background: #fdfdf8;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 62px;
+}
+.symbol {
+  background: #184e3b;
+  color: #fff;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font:
+    bold 28px/1 Georgia,
+    serif;
+}
+.brand-detail {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: #486157;
+}
+.intro {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  align-items: end;
+  gap: 4rem;
+  margin: 40px 0 28px;
+}
+h1 {
+  font:
+    normal clamp(2.8rem, 6vw, 5rem)/0.98 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.lead {
+  font-size: 1.1rem;
+  max-width: 53ch;
+  margin: 18px 0 0;
+}
+.privacy {
+  border-left: 3px solid #69927a;
+  padding: 3px 0 3px 1.2rem;
+  max-width: 42ch;
+}
+.privacy h2,
+.samples h2 {
+  font-size: 1rem;
+}
+.privacy p {
+  margin: 5px 0 0;
+}
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 1.45rem;
+}
+.samples {
+  border-block: 1px solid #bbc9bd;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 16px 0;
+}
+.buttons,
+.actions,
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.desk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(20px, 4vw, 54px);
+  margin: 32px 0 48px;
+}
+.desk > * {
+  min-width: 0;
+}
+.hint,
+.limits,
+.privacy p {
+  color: #40574c;
+  font-size: 0.925rem;
+}
+.hint {
+  margin: 0.4rem 0 1rem;
+}
+.field {
+  background: #fff;
+  border: 1px solid #c2cec2;
+  border-radius: 8px;
+  padding: 15px;
+  margin: 0 0 12px;
+}
+.field.drag {
+  outline: 3px dashed #206342;
+}
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.field-head label {
+  font-weight: 650;
+}
+.field p {
+  color: #435a50;
+  font-size: 0.85rem;
+  margin: 0.35rem 0 0.55rem;
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  border: 1px solid #809488;
+  border-radius: 4px;
+  padding: 9px;
+  font:
+    13px/1.4 ui-monospace,
+    monospace;
+  color: #253f35;
+  background: #fcfdf9;
+}
+button,
+.file-btn {
+  border: 1px solid #7c9486;
+  background: #fff;
+  color: #175039;
+  font:
+    600 0.9rem/1.3 system-ui,
+    sans-serif;
+  border-radius: 5px;
+  padding: 0.6rem 0.85rem;
+  cursor: pointer;
+}
+.file-btn {
+  position: relative;
+  font-size: 0.8rem;
+  padding: 0.45rem 0.7rem;
+}
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+button:hover,
+.file-btn:hover {
+  background: #e7eee3;
+}
+.primary {
+  background: #184e3b;
+  color: white;
+  border-color: #184e3b;
+}
+.primary:hover {
+  background: #103a2b;
+}
+:focus-visible,
+.file-btn:focus-within {
+  outline: 3px solid #005aa3;
+  outline-offset: 3px;
+}
+#summary {
+  background: #e6eddf;
+  border-left: 4px solid #577957;
+  padding: 18px 20px;
+  margin-top: 14px;
+  scroll-margin: 16px;
+  overflow-wrap: anywhere;
+}
+#summary p {
+  margin: 0.4rem 0 0;
+}
+#summary[data-level='FAIL'] {
+  background: #f7e5df;
+  border-color: #92412a;
+}
+#summary[data-level='WARN'] {
+  background: #f9edd5;
+  border-color: #835c11;
+}
+.limits {
+  margin: 16px 0;
+}
+.limits strong {
+  display: block;
+  color: #273f33;
+}
+#findings {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+#findings li {
+  display: grid;
+  grid-template-columns: 3.25rem 1fr;
+  gap: 2px 10px;
+  padding: 12px 0;
+  border-top: 1px solid #c8d1c6;
+  min-width: 0;
+}
+#findings strong,
+#findings p {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#findings p {
+  grid-column: 2;
+  margin: 0;
+  color: #43594f;
+  font:
+    0.84rem/1.55 ui-monospace,
+    monospace;
+}
+.badge {
+  align-self: start;
+  justify-self: start;
+  font:
+    bold 0.7rem/1.4 ui-monospace,
+    monospace;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 2px 5px;
+  color: #335847;
+}
+.FAIL {
+  color: #8c301b;
+}
+.WARN {
+  color: #73500b;
+}
+.INFO {
+  color: #3b5367;
+}
+footer {
+  border-top: 1px solid #c5cec2;
+  padding: 20px 0 30px;
+  color: #43594f;
+  font-size: 0.85rem;
+}
+footer .wrap {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+nav {
+  gap: 16px;
+}
+a {
+  color: #175039;
+  text-underline-offset: 3px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  .intro,
+  .desk {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .intro {
+    margin: 26px 0 20px;
+  }
+  .privacy {
+    max-width: none;
+  }
+  .samples {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .desk {
+    margin-top: 22px;
+  }
+  .brand-detail {
+    font-size: 0.75rem;
+  }
+  .buttons button {
+    padding: 0.55rem 0.65rem;
+  }
+  .actions button {
+    flex: auto;
+  }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap brand"><span class="symbol" aria-hidden="true">≋</span><b>Clearline Tools</b><span class="brand-detail">Identity diagnostics</span></div></header>
+<main class="wrap">
+<div class="intro"><div><h1>SAML 2.0<br>contract checker</h1>
+<p class="lead">Compare identity provider metadata, service provider metadata and a captured response in one place.</p></div>
+<aside class="privacy"><h2>Private by design</h2><p>Production assertions and HAR files stay on this device. The checker runs offline in this tab and stores no input. Clear the workspace when finished.</p></aside></div>
+<section class="samples" aria-labelledby="examples"><h2 id="examples">Try a synthetic example</h2><div class="buttons">
+<button type="button" data-example="combined">Broken contract</button><button type="button" data-example="rotation">Signing-key rotation</button><button type="button" data-example="har">HAR capture</button></div></section>
+<div class="desk">
+<section aria-labelledby="inputs"><h2 id="inputs">Contract inputs</h2><p class="hint">Provide any two or all three. Paste text or drop one file in each field. Up to 8 MiB per input.</p>
+<div class="field"><div class="field-head"><label for="idp">IdP metadata</label><label class="file-btn">Choose file<input type="file" id="idp-file" aria-label="Choose IdP metadata file"></label></div><p id="idp-hint">Identity provider EntityDescriptor XML</p><textarea id="idp" aria-describedby="idp-hint" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+<div class="field"><div class="field-head"><label for="sp">SP metadata</label><label class="file-btn">Choose file<input type="file" id="sp-file" aria-label="Choose SP metadata file"></label></div><p id="sp-hint">Service provider EntityDescriptor XML</p><textarea id="sp" aria-describedby="sp-hint" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+<div class="field"><div class="field-head"><label for="runtime">Runtime response</label><label class="file-btn">Choose file<input type="file" id="runtime-file" aria-label="Choose Runtime response file"></label></div><p id="runtime-hint">Raw XML, Base64, URL-encoded Base64 or browser HAR</p><textarea id="runtime" aria-describedby="runtime-hint" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+<div class="actions"><button type="button" class="primary" id="run">Check contract</button><button type="button" id="clear">Clear workspace</button></div></section>
+<section class="report" aria-labelledby="results"><h2 id="results">Comparison</h2>
+<div id="summary" tabindex="-1"><h3 id="outcome">Awaiting inputs</h3><p id="detail">Run a check to see matching fields, configuration differences and certificate validity.</p></div>
+<p class="limits"><strong>Scope of this check</strong>Structural and certificate-metadata comparisons only. This tool does not perform canonicalization (C14N) or cryptographic XML-DSig signature verification. A match does not authenticate a response or authorize sign-in.</p>
+<ul id="findings" aria-label="Contract findings"></ul></section></div>
+</main><footer><div class="wrap"><span>Clearline Tools</span><nav aria-label="Other Clearline tools"><a href="https://clearlinetools.github.io/gha-contract-guard-lab.html" rel="noreferrer">GHA Contract Guard</a><a href="https://clearlinetools.github.io/checkout-script-pack-lab.html" rel="noreferrer">Checkout Script Checker</a></nav></div></footer>
+<p id="announce" class="sr" role="status"></p>
+<script>'use strict';
+{
+// Read the certificate envelope and validity fields (RFC 5280, section 4.1).
+function base64Bytes(text) {
+  const compact = text.replace(/[ \t\r\n]/g, '');
+  if (!compact || !/^[A-Za-z0-9+/]*={0,2}$/.test(compact)) throw Error('Invalid Base64.');
+  let bytes;
+  try {
+    bytes = atob(compact);
+  } catch {
+    throw Error('Invalid Base64 length or padding.');
+  }
+  return Uint8Array.from(bytes, (ch) => ch.charCodeAt(0));
+}
+
+function fields(bytes, begin, end, max = 16) {
+  const items = [];
+  let pos = begin;
+  while (pos < end) {
+    if (items.length >= max || pos + 2 > end) throw Error('Invalid DER field list.');
+    const tag = bytes[pos++];
+    let size = bytes[pos++];
+    if (size >= 128) {
+      const count = size - 128;
+      if (!count || count > 4 || pos + count > end || !bytes[pos]) throw Error('Invalid DER length.');
+      size = 0;
+      for (let i = 0; i < count; i++) size = size * 256 + bytes[pos++];
+      if (size < 128) throw Error('Non-minimal DER length.');
+    }
+    if (pos + size > end) throw Error('Truncated DER.');
+    items.push({ tag, begin: pos, end: pos + size });
+    pos += size;
+  }
+  return items;
+}
+
+function certDate(bytes, item) {
+  const value = new TextDecoder('ascii').decode(bytes.subarray(item.begin, item.end));
+  let year, rest;
+  if (item.tag === 23 && /^\d{12}Z$/.test(value)) {
+    const yy = Number(value.slice(0, 2));
+    year = yy + (yy < 50 ? 2000 : 1900);
+    rest = value.slice(2);
+  } else if (item.tag === 24 && /^\d{14}Z$/.test(value)) {
+    year = Number(value.slice(0, 4));
+    rest = value.slice(4);
+  } else throw Error('Unsupported X.509 validity time.');
+  const [month, day, hour, min, sec] = rest.match(/\d\d/g);
+  const iso = year + '-' + month + '-' + day + 'T' + hour + ':' + min + ':' + sec + '.000Z';
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms) || new Date(ms).toISOString() !== iso)
+    throw Error('Invalid certificate date.');
+  return ms;
+}
+
+async function certificate(text) {
+  if (text.length > 180000) throw Error('Certificate exceeds 128 KiB.');
+  const bytes = base64Bytes(text);
+  const children = (node) => fields(bytes, node.begin, node.end);
+  const [root] = fields(bytes, 0, bytes.length, 1);
+  if (root?.tag !== 48) throw Error('Expected DER certificate sequence.');
+  const envelope = children(root);
+  if (envelope.length !== 3 || envelope[0].tag !== 48 || envelope[1].tag !== 48 || envelope[2].tag !== 3)
+    throw Error('Invalid X.509 certificate envelope.');
+  const tbs = children(envelope[0]);
+  const offset = tbs[0]?.tag === 160 ? 1 : 0;
+  const tags = [2, 48, 48, 48, 48, 48];
+  if (!tags.every((tag, i) => tbs[offset + i]?.tag === tag)) throw Error('Invalid TBSCertificate.');
+  const validity = children(tbs[offset + 3]);
+  if (validity.length !== 2) throw Error('Expected two validity dates.');
+  const [notBefore, notAfter] = validity.map((item) => certDate(bytes, item));
+  if (notAfter < notBefore) throw Error('Reversed certificate validity.');
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const fingerprint = Array.from(hash, (b) => b.toString(16).padStart(2, '0'))
+    .join(':')
+    .toUpperCase();
+  return { fingerprint, notBefore, notAfter };
+}
+
+
+const LIMIT = 8 * 1024 * 1024;
+const decoder = new TextDecoder('utf-8', { fatal: true });
+function decodeResponse(value) {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('<')) return trimmed;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    throw Error('Invalid percent encoding.');
+  }
+  return decoder.decode(base64Bytes(decoded));
+}
+
+function harResponse(har) {
+  const entries = har?.log?.entries;
+  if (!Array.isArray(entries)) throw Error('Expected a HAR log.entries array.');
+  const responses = new Set();
+  const collect = (value) => {
+    if (typeof value === 'string' && value.trim()) responses.add(decodeResponse(value));
+    if (responses.size > 1)
+      throw Error(
+        'HAR contains multiple distinct SAML responses. Paste one response to select the transaction.'
+      );
+  };
+  for (const { request } of entries) {
+    const post = request?.postData;
+    for (const params of [post?.params, request?.queryString]) {
+      if (Array.isArray(params))
+        for (const param of params) if (param?.name === 'SAMLResponse') collect(param.value);
+    }
+    if (
+      typeof post?.text === 'string' &&
+      /^application\/x-www-form-urlencoded(?:;|$)/i.test(post.mimeType || '')
+    )
+      for (const value of new URLSearchParams(post.text).getAll('SAMLResponse')) collect(value);
+    if (typeof request?.url === 'string' && request.url.includes('SAMLResponse=')) {
+      let url;
+      try {
+        url = new URL(request.url);
+      } catch {
+        continue;
+      }
+      for (const value of url.searchParams.getAll('SAMLResponse')) collect(value);
+    }
+  }
+  if (!responses.size)
+    throw Error('HAR has no readable SAMLResponse field. Include POST data or paste the response.');
+  return [...responses][0];
+}
+
+function readRuntime(value) {
+  if (!value.trim().startsWith('{')) return { xml: decodeResponse(value), source: 'SAML response' };
+  let har;
+  try {
+    har = JSON.parse(value);
+  } catch {
+    throw Error('Invalid HAR JSON.');
+  }
+  return { xml: harResponse(har), source: 'HAR request' };
+}
+
+function parseDocument(xml, Parser) {
+  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))
+    throw Error('DTD and entity declarations are unsupported.');
+  let doc;
+  try {
+    doc = new Parser().parseFromString(xml, 'application/xml');
+  } catch {
+    throw Error('Malformed XML.');
+  }
+  if (!doc?.documentElement || doc.getElementsByTagNameNS('*', 'parsererror').length)
+    throw Error('Malformed XML.');
+  return doc.documentElement;
+}
+
+
+const MD = 'urn:oasis:names:tc:SAML:2.0:metadata';
+const AS = 'urn:oasis:names:tc:SAML:2.0:assertion';
+const PR = 'urn:oasis:names:tc:SAML:2.0:protocol';
+const DS = 'http://www.w3.org/2000/09/xmldsig#';
+const UNSPECIFIED = 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified';
+
+function children(node, ns, name) {
+  return Array.from(node?.childNodes || []).filter((n) => n.namespaceURI === ns && n.localName === name);
+}
+function path(nodes, ns, ...steps) {
+  return steps.reduce((parents, name) => parents.flatMap((n) => children(n, ns, name)), nodes);
+}
+function attr(n, key) {
+  return n.getAttribute(key) || '';
+}
+function content(n) {
+  return n.textContent.trim();
+}
+function metadata(root, role) {
+  if (root.namespaceURI !== MD || root.localName !== 'EntityDescriptor')
+    throw Error('Provide one metadata EntityDescriptor.');
+  const roles = children(root, MD, role).filter((r) =>
+    attr(r, 'protocolSupportEnumeration').split(/\s+/).includes(PR)
+  );
+  if (roles.length !== 1 || !attr(root, 'entityID'))
+    throw Error('Expected an entityID and one SAML 2.0 ' + role + '.');
+  return {
+    id: attr(root, 'entityID'),
+    role: roles[0],
+    formats: children(roles[0], MD, 'NameIDFormat').map(content)
+  };
+}
+function limitText(s) {
+  return s.length > 360 ? s.slice(0, 357) + '…' : s;
+}
+function urlHint(expected, actual) {
+  if (expected.some((e) => e.replace(/\/$/, '') === actual.replace(/\/$/, '')))
+    return ' Trailing slash differs.';
+  try {
+    const got = new URL(actual);
+    if (
+      expected.some((e) => {
+        const ref = new URL(e);
+        return ref.origin === got.origin && ref.pathname !== got.pathname;
+      })
+    )
+      return ' URL path differs.';
+  } catch {
+    /* Exact comparison also covers non-URL identifiers. */
+  }
+  return '';
+}
+
+async function check(inputs, { Parser = globalThis.DOMParser, now = Date.now() } = {}) {
+  const rows = [];
+  const add = (level, code, title, detail) => {
+    if (rows.length >= 600) throw Error('Too many findings. Select a smaller individual transaction.');
+    rows.push({ level, code, title, detail });
+  };
+  function compare(code, title, options, actual, isUrl = false) {
+    if (!actual || !options.length) {
+      add(
+        'WARN',
+        code,
+        title,
+        (!actual ? 'Runtime value missing.' : 'No metadata value declared.') + ' Comparison incomplete.'
+      );
+      return;
+    }
+    const match = options.includes(actual);
+    const hint = !match && isUrl ? urlHint(options, actual) : '';
+    const expected = options.slice(0, 6).map(limitText).join(' | ') + (options.length > 6 ? ' | …' : '');
+    add(
+      match ? 'PASS' : 'FAIL',
+      code,
+      title,
+      match
+        ? limitText(actual)
+        : 'Observed ' + limitText(actual) + ' · Expected ' + expected + '.' + hint
+    );
+  }
+  const parsed = {};
+  let source = '';
+  const labels = { idp: 'IdP metadata', sp: 'SP metadata', runtime: 'Runtime response' };
+  for (const key of Object.keys(labels)) {
+    const raw = inputs[key] || '';
+    if (raw.length > LIMIT || new TextEncoder().encode(raw).length > LIMIT)
+      throw Error(labels[key] + ' exceeds the 8 MiB input limit.');
+    if (!raw.trim()) continue;
+    try {
+      if (key === 'runtime') {
+        const result = readRuntime(raw);
+        source = result.source;
+        const root = parseDocument(result.xml, Parser);
+        if (root.namespaceURI !== PR || root.localName !== 'Response' || attr(root, 'Version') !== '2.0')
+          throw Error('Expected a SAML 2.0 protocol Response.');
+        parsed.runtime = root;
+      } else
+        parsed[key] = metadata(
+          parseDocument(raw, Parser),
+          key === 'idp' ? 'IDPSSODescriptor' : 'SPSSODescriptor'
+        );
+    } catch (err) {
+      throw Error(labels[key] + ' · ' + err.message);
+    }
+  }
+  if (Object.keys(parsed).length < 2)
+    throw Error('Provide at least two inputs to check their contract.');
+  const { idp, sp, runtime } = parsed;
+  const partial = Object.keys(parsed).length < 3;
+  if (partial)
+    add(
+      'INFO',
+      'coverage',
+      'Partial comparison',
+      'Missing ' +
+        Object.keys(labels)
+          .filter((k) => !parsed[k])
+          .map((k) => labels[k])
+          .join(', ') +
+        '. Only available evidence is checked.'
+    );
+  if (!runtime && sp && idp) {
+    const common = sp.formats.filter((f) => idp.formats.includes(f));
+    add(
+      common.length ? 'PASS' : 'INFO',
+      'formats',
+      'Advertised NameID formats',
+      common.length
+        ? common.join(' | ')
+        : 'No shared declared format. Check the runtime assertion to establish the format used.'
+    );
+  }
+  const assertions = children(runtime, AS, 'Assertion');
+  if (runtime && (!assertions.length || children(runtime, AS, 'EncryptedAssertion').length))
+    add(
+      'WARN',
+      'assertion',
+      'Assertion visibility',
+      'Missing or encrypted assertion. Its contract cannot be fully inspected.'
+    );
+  if (runtime && idp) {
+    const issuers = children(runtime, AS, 'Issuer');
+    if (issuers.length)
+      for (const issuer of issuers) compare('issuer', 'Response issuer', [idp.id], content(issuer));
+    else
+      add(
+        'INFO',
+        'issuer',
+        'Response issuer',
+        'Response has no Issuer. Inspect the assertion issuer separately.'
+      );
+  }
+  const locations = children(sp?.role, MD, 'AssertionConsumerService')
+    .map((n) => attr(n, 'Location'))
+    .filter(Boolean);
+  if (runtime && sp)
+    compare('destination', 'ACS · response destination', locations, attr(runtime, 'Destination'), true);
+  for (const [i, assertion] of assertions.entries()) {
+    const prefix = 'Assertion ' + (i + 1) + ' · ';
+    if (idp) {
+      const issuers = children(assertion, AS, 'Issuer');
+      if (!issuers.length) compare('issuer', prefix + 'issuer', [idp.id], '');
+      for (const issuer of issuers) compare('issuer', prefix + 'issuer', [idp.id], content(issuer));
+    }
+    if (!sp) continue;
+    const restrictions = path([assertion], AS, 'Conditions', 'AudienceRestriction');
+    if (!restrictions.length)
+      add('WARN', 'audience', prefix + 'audience', 'No AudienceRestriction available.');
+    for (const restriction of restrictions) {
+      const values = children(restriction, AS, 'Audience').map(content);
+      const match = values.includes(sp.id);
+      add(
+        match ? 'PASS' : 'FAIL',
+        'audience',
+        prefix + 'audience',
+        match
+          ? limitText(sp.id)
+          : 'This restriction must include ' +
+              limitText(sp.id) +
+              '. Observed ' +
+              (values.map(limitText).slice(0, 6).join(' | ') || '(empty)') +
+              '.'
+      );
+    }
+    const subjects = children(assertion, AS, 'Subject');
+    const data = path(subjects, AS, 'SubjectConfirmation', 'SubjectConfirmationData');
+    if (!data.length) compare('recipient', prefix + 'recipient', locations, '', true);
+    for (const node of data) {
+      const recipient = attr(node, 'Recipient'),
+        destination = attr(runtime, 'Destination');
+      compare('recipient', prefix + 'recipient', locations, recipient, true);
+      if (
+        destination &&
+        recipient &&
+        destination !== recipient &&
+        locations.includes(destination) &&
+        locations.includes(recipient)
+      )
+        add(
+          'WARN',
+          'different-acs',
+          prefix + 'delivery endpoints',
+          'Destination and Recipient refer to different registered ACS locations.'
+        );
+    }
+    const names = path(subjects, AS, 'NameID');
+    if (!sp.formats.length || !names.length)
+      add(
+        'INFO',
+        'format',
+        prefix + 'NameID format',
+        'No declared SP format or no visible NameID. Format comparison skipped.'
+      );
+    else
+      for (const name of names)
+        compare('format', prefix + 'NameID format', sp.formats, attr(name, 'Format') || UNSPECIFIED);
+    const services = children(sp.role, MD, 'AttributeConsumingService');
+    if (services.length === 1) {
+      const attrs = path([assertion], AS, 'AttributeStatement', 'Attribute');
+      for (const required of children(services[0], MD, 'RequestedAttribute').filter((n) =>
+        ['true', '1'].includes(attr(n, 'isRequired'))
+      )) {
+        const name = attr(required, 'Name'),
+          fmt = attr(required, 'NameFormat');
+        const found = attrs.some(
+          (a) => attr(a, 'Name') === name && (!fmt || attr(a, 'NameFormat') === fmt)
+        );
+        add(
+          found ? 'PASS' : 'FAIL',
+          'attribute',
+          prefix + 'required attribute',
+          limitText(name) + (found ? ' is present.' : ' is missing (case-sensitive).')
+        );
+      }
+    } else if (services.length > 1)
+      add(
+        'INFO',
+        'attribute',
+        prefix + 'requested attributes',
+        'Multiple attribute services are listed. The selected service is unknown.'
+      );
+  }
+  const certPath = (nodes) => path(nodes, DS, 'KeyInfo', 'X509Data', 'X509Certificate');
+  const signingKeys = children(idp?.role, MD, 'KeyDescriptor').filter(
+    (n) => !n.hasAttribute('use') || attr(n, 'use') === 'signing'
+  );
+  const registered = [],
+    observed = new Set(),
+    cache = new Map();
+  async function readCert(node, title) {
+    if (!globalThis.crypto?.subtle)
+      throw Error('Certificate hashing requires a browser with Web Crypto in a secure context.');
+    const value = content(node);
+    if (cache.size >= 128 && !cache.has(value)) throw Error('Too many distinct certificates.');
+    try {
+      if (!cache.has(value)) cache.set(value, await certificate(value));
+      return cache.get(value);
+    } catch {
+      add('FAIL', 'der', title, 'Invalid or unsupported DER X.509 certificate.');
+      return null;
+    }
+  }
+  for (const node of certPath(signingKeys)) {
+    const cert = await readCert(node, 'IdP signing certificate');
+    if (cert && !registered.some((c) => c.fingerprint === cert.fingerprint)) registered.push(cert);
+  }
+  if (idp && !registered.length)
+    add('WARN', 'keys', 'IdP signing keys', 'No readable signing certificate in the selected IdP role.');
+  const signatures = [...children(runtime, DS, 'Signature'), ...path(assertions, DS, 'Signature')];
+  if (runtime && !signatures.length)
+    add('WARN', 'signature', 'Signature metadata', 'No visible Response or Assertion signature.');
+  const inDate = (c) => c.notBefore <= now && c.notAfter >= now;
+  const span = (c) => new Date(c.notBefore).toISOString() + ' → ' + new Date(c.notAfter).toISOString();
+  for (const [i, sig] of signatures.entries()) {
+    const title = 'Signature ' + (i + 1);
+    const signed = children(sig, DS, 'SignedInfo');
+    const signatureMethods = path(signed, DS, 'SignatureMethod');
+    const digestMethods = path(signed, DS, 'Reference', 'DigestMethod');
+    const methods = signatureMethods.concat(digestMethods);
+    if (
+      !signatureMethods.length ||
+      !digestMethods.length ||
+      methods.some((method) => !attr(method, 'Algorithm'))
+    )
+      add(
+        'WARN',
+        'algorithms',
+        title + ' · algorithm metadata',
+        'Missing signature or digest algorithm declaration.'
+      );
+    for (const method of methods) {
+      const uri = attr(method, 'Algorithm');
+      if (/([#/-])(?:rsa-|dsa-|ecdsa-|hmac-)?sha1$/i.test(uri))
+        add('FAIL', 'sha1', title + ' · SHA-1', limitText(uri));
+    }
+    const nodes = certPath([sig]);
+    if (!nodes.length)
+      add(
+        'WARN',
+        'embedded',
+        title + ' · embedded certificate',
+        'No embedded X.509 certificate to match.'
+      );
+    for (const node of nodes) {
+      const cert = await readCert(node, title);
+      if (!cert) continue;
+      observed.add(cert.fingerprint);
+      const idx = registered.findIndex((c) => c.fingerprint === cert.fingerprint);
+      if (idp)
+        add(
+          idx < 0 ? (nodes.length > 1 ? 'WARN' : 'FAIL') : 'PASS',
+          'fingerprint',
+          title + ' · signing-key inventory',
+          (idx < 0
+            ? 'Unregistered embedded certificate. '
+            : 'Matches IdP certificate ' + (idx + 1) + '. ') + cert.fingerprint
+        );
+      if (idx >= 0 && registered.length > 1 && inDate(cert))
+        add(
+          'INFO',
+          'rotation',
+          'Certificate rotation',
+          'Matches certificate ' +
+            (idx + 1) +
+            ' of ' +
+            registered.length +
+            ' registered signing certificates.'
+        );
+      add(
+        inDate(cert) ? 'PASS' : 'FAIL',
+        'validity',
+        title + ' · embedded validity',
+        (inDate(cert) ? 'Within validity. ' : now < cert.notBefore ? 'Not yet valid. ' : 'Expired. ') +
+          span(cert)
+      );
+    }
+    if (nodes.length > 1)
+      add(
+        'INFO',
+        'chain',
+        title + ' · multiple embedded certificates',
+        'Each certificate is inventoried. Chain order and the actual signer require signature validation.'
+      );
+  }
+  for (const [i, cert] of registered.entries()) {
+    const unusedDuringRotation =
+      registered.some((c) => inDate(c) && observed.has(c.fingerprint)) &&
+      !observed.has(cert.fingerprint);
+    const state = inDate(cert) ? 'Within validity' : now < cert.notBefore ? 'Not yet valid' : 'Expired';
+    add(
+      inDate(cert) ? 'PASS' : unusedDuringRotation ? 'INFO' : 'WARN',
+      'inventory',
+      'IdP certificate ' + (i + 1),
+      state +
+        (unusedDuringRotation ? ' · alternate metadata key' : '') +
+        '. ' +
+        span(cert) +
+        ' · SHA-256 ' +
+        cert.fingerprint
+    );
+  }
+  const level =
+    ['FAIL', 'WARN', 'PASS', 'INFO'].find((level) => rows.some((r) => r.level === level)) || 'INFO';
+  return { rows, level, partial, source };
+}
+
+const EXAMPLES={"combined":{"idp":"\u003cmd:EntityDescriptor xmlns:md=\"urn:oasis:names:tc:SAML:2.0:metadata\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" entityID=\"https://idp.example.test/metadata\">\u003cmd:IDPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\">\u003cmd:KeyDescriptor use=\"signing\">\u003cds:KeyInfo>\u003cds:X509Data>\u003cds:X509Certificate>MIIC8TCCAdmgAwIBAgIUZvdw9LQQvL+/e+yFzQUi76JZL8EwDQYJKoZIhvcNAQELBQAwIDEeMBwGA1UEAwwVQ2xlYXJsaW5lIGZpeHR1cmUgb2xkMCAXDTIwMDEwMTAwMDAwMFoYDzIwNTUwMTAxMDAwMDAwWjAgMR4wHAYDVQQDDBVDbGVhcmxpbmUgZml4dHVyZSBvbGQwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDGriZ8+bBoJ4GlkRqweZ1K5EHxPgpQkQg/bBEk5GzsDFfpDq9OdwFzit6CW6NEJ5rggjYH6NjAZnq1wtkF/uY+h7llNPwI3zLpuy5dJLTnHgWcn3CzYJKRHqMFflBiLbLSCeMgI8VcyPaQOpIefeWZHMMxxsvpjnPwj0wv9Alnaq6IcsjGy3MZY5jw5vao/oZalG/026q/aimc5wsluiGywCajqQSNbawfpDQXVayE/Dcg8XuUMN8JVQxhTEma934B6j8UepnNGfX0BHcjC6eMpKenGObqId8P2FmA9wtsECnCVLT1t/VsP6q4ig/X57wDrmwS4ImUXyfALo6wcTZ7AgMBAAGjITAfMB0GA1UdDgQWBBTqLQZtlmHeKsxXpP7lnD7PUIacaTANBgkqhkiG9w0BAQsFAAOCAQEAU6F/iJ8JgLWSIyauFboZuOh3nEBnbC+pmZCeMOJVHRRLbJ9wpfg0tUxg7j/BGQFgB5+UG4nHmQUJ8KPROhhveBJy90fIghjlb0/rKMnGuAi7VW2w81AP88jgNjVssvB+sNbqvF3Z3P1tyqVUUJelP3j2Dj8uOK66RxQruOCcG1Grgv4Fjjvxg6y3lctzW0QbBzUajYxo26Rwp8VY8ktXdNAyv5OwUbOWk5CJSwzrfQ1CGhJegGuBZXKongS+Z1F0SE/HjY7hFQsY7r4XJBsoOYh59ibGLXwva5Cqog2/JYAHw3UZFx/ZdKf82tzVepJ2RsFWAuRmIWSlBqM3RW5k9Q==\u003c/ds:X509Certificate>\u003c/ds:X509Data>\u003c/ds:KeyInfo>\u003c/md:KeyDescriptor>\u003cmd:KeyDescriptor use=\"signing\">\u003cds:KeyInfo>\u003cds:X509Data>\u003cds:X509Certificate>MIIC8TCCAdmgAwIBAgIUAvA32YzK7sKHTBbIffD+LXhd1l0wDQYJKoZIhvcNAQELBQAwIDEeMBwGA1UEAwwVQ2xlYXJsaW5lIGZpeHR1cmUgbmV3MCAXDTIwMDEwMTAwMDAwMFoYDzIwNTUwMTAxMDAwMDAwWjAgMR4wHAYDVQQDDBVDbGVhcmxpbmUgZml4dHVyZSBuZXcwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCPm6e9bdL353ublYVK4vBM0AVeghYXAegq+UVZSmQHET2puXnuKNTAECPp/P7DaMzJRQNw0vzCCEZHNuTuDc7MACWsSTKWiwFCkhBLpEGq7hgEeFPZxxHHRrQ3oerrcINTSxCCRGZeD9DbS271qNokV5ZHgU94d3WMO5LuDlrWCQ2m7c6rxl59C/tplui63qVNRiTtZz6P5rsG0d53amb0y5fAVQc5tNGw48+OyfAERsHd1ALSf9Gb40FyNyqVN99INLoTAhs5tESN0Hdx/z6plionQXwomVBcGP16BP0y/XSGNG8iNHlG2S01DY/oUZK/C//aLlLTsYLwh8vU98IlAgMBAAGjITAfMB0GA1UdDgQWBBQPxw4htHDplwLLus7SShjx2seKlzANBgkqhkiG9w0BAQsFAAOCAQEAPbmazFKGPG6wq6sVlE34hmWMkz4gKu3iTjkw8D69CYc409lEnqqZUe/T325dD555OPSVn/8z/6APah9KwByaO/fuw1o3ZEoWb/1HGdInd2dj/JnBHBA9NgF1hQ5qFaPoeK1WgLlCw4/O+akmiFPwxCSzaTtYbC07ulWTaCFQImDkqYTQLbFoRKi5vfLDhRpI8OZBVaijXcGyaWv8VEcxDSDJ3l9g8T0xeWsIls1YZWNGZLN1TTrvn/s9ZWJRAjdMWdKb7qfboaHIEXYnUj0YJL59RbPmgkVc/vI8NXyVxEVEXo9s607Sei/Q4kafPv7N/zcVCGYZl5sXUJ2Z/k88lg==\u003c/ds:X509Certificate>\u003c/ds:X509Data>\u003c/ds:KeyInfo>\u003c/md:KeyDescriptor>\u003cmd:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\u003c/md:NameIDFormat>\u003cmd:SingleSignOnService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST\" Location=\"https://idp.example.test/sso\"/>\u003c/md:IDPSSODescriptor>\u003c/md:EntityDescriptor>","sp":"\u003cmd:EntityDescriptor xmlns:md=\"urn:oasis:names:tc:SAML:2.0:metadata\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" entityID=\"https://sp.example.test/metadata\">\u003cmd:SPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\">\u003cmd:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\u003c/md:NameIDFormat>\u003cmd:AssertionConsumerService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST\" Location=\"https://sp.example.test/sso/acs\" index=\"0\"/>\u003cmd:AttributeConsumingService index=\"0\">\u003cmd:ServiceName xml:lang=\"en\">Example\u003c/md:ServiceName>\u003cmd:RequestedAttribute Name=\"department\" isRequired=\"true\"/>\u003c/md:AttributeConsumingService>\u003c/md:SPSSODescriptor>\u003c/md:EntityDescriptor>","runtime":"\u003csamlp:Response xmlns:samlp=\"urn:oasis:names:tc:SAML:2.0:protocol\" xmlns:saml=\"urn:oasis:names:tc:SAML:2.0:assertion\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" ID=\"_response\" Version=\"2.0\" IssueInstant=\"2026-12-26T00:00:00Z\" Destination=\"https://sp.example.test/sso/acs/legacy\">\u003csaml:Issuer>https://idp.example.test/metadata\u003c/saml:Issuer>\u003cds:Signature>\u003cds:SignedInfo>\u003cds:CanonicalizationMethod Algorithm=\"http://www.w3.org/2001/10/xml-exc-c14n#\"/>\u003cds:SignatureMethod Algorithm=\"http://www.w3.org/2000/09/xmldsig#rsa-sha1\"/>\u003cds:Reference URI=\"#_response\">\u003cds:Transforms>\u003cds:Transform Algorithm=\"http://www.w3.org/2000/09/xmldsig#enveloped-signature\"/>\u003cds:Transform Algorithm=\"http://www.w3.org/2001/10/xml-exc-c14n#\"/>\u003c/ds:Transforms>\u003cds:DigestMethod Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/>\u003cds:DigestValue>58/vXheIhb4hqpAxWSdTwkVTyIg=\u003c/ds:DigestValue>\u003c/ds:Reference>\u003c/ds:SignedInfo>\u003cds:SignatureValue>lrkW3OrboBQZ785dxWgAHJ5Klf/jTisFPfL/46KB2SY/sIpp+Kr/rG6dKsxcYUlR7LYebXZ6LRKqKWTELqEUnuJqXrZqSYYjTUp+MxT91JZY5LkXZPnTY5ZzCSN11gEIHy/HUxfOkSG+TzskCx5e6Xbpcx3uBUbDNHcThQLquagrPG9No5P1faQjfIaTVFaqSN9z+BVCrmuzu5WV1SO5yZA7+395LaJgnW1Q3cd4CZLD20OAqIx/5XWc+pTTHOwFv5zaD8L6JaGM7azsIRovfDu657u2VnDkjD5G2GYXEvIY/GbdDl96Ema8QjArmSKzd+jNESqTvq0p+oavETs48g==\u003c/ds:SignatureValue>\u003cds:KeyInfo>\u003cds:X509Data>\u003cds:X509Certificate>MIIC9TCCAd2gAwIBAgIUYp+B/Ilr4XMg5I3ZJBpwBLD8pIowDQYJKoZIhvcNAQELBQAwIjEgMB4GA1UEAwwXQ2xlYXJsaW5lIGZpeHR1cmUgb3RoZXIwIBcNMjAwMTAxMDAwMDAwWhgPMjA1NTAxMDEwMDAwMDBaMCIxIDAeBgNVBAMMF0NsZWFybGluZSBmaXh0dXJlIG90aGVyMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs/QSl23WzHhjEoJotg+2P9xDSElfNjCjntdt3fmpp9kB1wd44f74EgIMm3krWdS0kGVxU4ncCpmVHj/ldqCAMLeMv0gaycq1nydc3Pf3dEOXA0IjJ3zeU2zZMrej7e9sgDAJxuDZ2T+cjzU5sXlgLQGZXeO8y8fmZufIOPHnHI77eC6iIV6R235Mt67XmZRbSFXnNkgbH4RvpdiYWAtrSkyfXdLpBri+A3qO4mLPPqefZu5AHLfsccu6LFXNizzTfF6r1kc+/ph1TgiC3z1bdb+WqCxVxDDYkdA95Nx/05/GMlYoRtXzgv2oumD0Qk3SVudBMF6hLt248dRKhkQOpwIDAQABoyEwHzAdBgNVHQ4EFgQU9SF7tNSJMfv9CH80nlX3zuR3WIkwDQYJKoZIhvcNAQELBQADggEBAJsnA6CDbivrt1V6AJx4xYQuRcQyKaqcqKlUVBl3Sgcibd5E4qPItlnDHOc2cKpPLeP/WTxEcnFyJDQQ2w0S0L2wtZrdoHPyteNtOLjhzKNnbq60BwF33Gz7pkP7dIcuBi5C8s6dtfKSD8fa5NI3a6EdXhQjsgSrE5+EzivbHIXL+P6AY7T9Sez0sZa7MaP0SdgSDP1WhFz1UL3Gqt2Ja6njwdrzPbzeEt9Cd1TYY6KOdJa77Nl93i2YNQwHZIpJEzoy0PYi2zWF0/gMAmBXnAQGl1wqxfPgfSyOE1NLZBv+LaRbfHCcAyyPo0haem4y/TU55vFoYDDzTSAemTHcw6w=\u003c/ds:X509Certificate>\u003c/ds:X509Data>\u003c/ds:KeyInfo>\u003c/ds:Signature>\u003csamlp:Status>\u003csamlp:StatusCode Value=\"urn:oasis:names:tc:SAML:2.0:status:Success\"/>\u003c/samlp:Status>\u003csaml:Assertion ID=\"_assertion\" Version=\"2.0\" IssueInstant=\"2026-12-26T00:00:00Z\">\u003csaml:Issuer>https://idp.example.test/metadata\u003c/saml:Issuer>\u003csaml:Subject>\u003csaml:NameID Format=\"urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\">synthetic-subject\u003c/saml:NameID>\u003csaml:SubjectConfirmation Method=\"urn:oasis:names:tc:SAML:2.0:cm:bearer\">\u003csaml:SubjectConfirmationData NotOnOrAfter=\"2026-12-26T00:05:00Z\" Recipient=\"https://sp.example.test/sso/acs/legacy\"/>\u003c/saml:SubjectConfirmation>\u003c/saml:Subject>\u003csaml:Conditions>\u003csaml:AudienceRestriction>\u003csaml:Audience>https://sp.example.test/metadata\u003c/saml:Audience>\u003c/saml:AudienceRestriction>\u003c/saml:Conditions>\u003csaml:AttributeStatement>\u003csaml:Attribute Name=\"department\">\u003csaml:AttributeValue>sample\u003c/saml:AttributeValue>\u003c/saml:Attribute>\u003c/saml:AttributeStatement>\u003c/saml:Assertion>\u003c/samlp:Response>"},"rotation":{"idp":"\u003cmd:EntityDescriptor xmlns:md=\"urn:oasis:names:tc:SAML:2.0:metadata\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" entityID=\"https://idp.example.test/metadata\">\u003cmd:IDPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\">\u003cmd:KeyDescriptor use=\"signing\">\u003cds:KeyInfo>\u003cds:X509Data>\u003cds:X509Certificate>MIIC8TCCAdmgAwIBAgIUZvdw9LQQvL+/e+yFzQUi76JZL8EwDQYJKoZIhvcNAQELBQAwIDEeMBwGA1UEAwwVQ2xlYXJsaW5lIGZpeHR1cmUgb2xkMCAXDTIwMDEwMTAwMDAwMFoYDzIwNTUwMTAxMDAwMDAwWjAgMR4wHAYDVQQDDBVDbGVhcmxpbmUgZml4dHVyZSBvbGQwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDGriZ8+bBoJ4GlkRqweZ1K5EHxPgpQkQg/bBEk5GzsDFfpDq9OdwFzit6CW6NEJ5rggjYH6NjAZnq1wtkF/uY+h7llNPwI3zLpuy5dJLTnHgWcn3CzYJKRHqMFflBiLbLSCeMgI8VcyPaQOpIefeWZHMMxxsvpjnPwj0wv9Alnaq6IcsjGy3MZY5jw5vao/oZalG/026q/aimc5wsluiGywCajqQSNbawfpDQXVayE/Dcg8XuUMN8JVQxhTEma934B6j8UepnNGfX0BHcjC6eMpKenGObqId8P2FmA9wtsECnCVLT1t/VsP6q4ig/X57wDrmwS4ImUXyfALo6wcTZ7AgMBAAGjITAfMB0GA1UdDgQWBBTqLQZtlmHeKsxXpP7lnD7PUIacaTANBgkqhkiG9w0BAQsFAAOCAQEAU6F/iJ8JgLWSIyauFboZuOh3nEBnbC+pmZCeMOJVHRRLbJ9wpfg0tUxg7j/BGQFgB5+UG4nHmQUJ8KPROhhveBJy90fIghjlb0/rKMnGuAi7VW2w81AP88jgNjVssvB+sNbqvF3Z3P1tyqVUUJelP3j2Dj8uOK66RxQruOCcG1Grgv4Fjjvxg6y3lctzW0QbBzUajYxo26Rwp8VY8ktXdNAyv5OwUbOWk5CJSwzrfQ1CGhJegGuBZXKongS+Z1F0SE/HjY7hFQsY7r4XJBsoOYh59ibGLXwva5Cqog2/JYAHw3UZFx/ZdKf82tzVepJ2RsFWAuRmIWSlBqM3RW5k9Q==\u003c/ds:X509Certificate>\u003c/ds:X509Data>\u003c/ds:KeyInfo>\u003c/md:KeyDescriptor>\u003cmd:KeyDescriptor use=\"signing\">\u003cds:KeyInfo>\u003cds:X509Data>\u003cds:X509Certificate>MIIC8TCCAdmgAwIBAgIUAvA32YzK7sKHTBbIffD+LXhd1l0wDQYJKoZIhvcNAQELBQAwIDEeMBwGA1UEAwwVQ2xlYXJsaW5lIGZpeHR1cmUgbmV3MCAXDTIwMDEwMTAwMDAwMFoYDzIwNTUwMTAxMDAwMDAwWjAgMR4wHAYDVQQDDBVDbGVhcmxpbmUgZml4dHVyZSBuZXcwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCPm6e9bdL353ublYVK4vBM0AVeghYXAegq+UVZSmQHET2puXnuKNTAECPp/P7DaMzJRQNw0vzCCEZHNuTuDc7MACWsSTKWiwFCkhBLpEGq7hgEeFPZxxHHRrQ3oerrcINTSxCCRGZeD9DbS271qNokV5ZHgU94d3WMO5LuDlrWCQ2m7c6rxl59C/tplui63qVNRiTtZz6P5rsG0d53amb0y5fAVQc5tNGw48+OyfAERsHd1ALSf9Gb40FyNyqVN99INLoTAhs5tESN0Hdx/z6plionQXwomVBcGP16BP0y/XSGNG8iNHlG2S01DY/oUZK/C//aLlLTsYLwh8vU98IlAgMBAAGjITAfMB0GA1UdDgQWBBQPxw4htHDplwLLus7SShjx2seKlzANBgkqhkiG9w0BAQsFAAOCAQEAPbmazFKGPG6wq6sVlE34hmWMkz4gKu3iTjkw8D69CYc409lEnqqZUe/T325dD555OPSVn/8z/6APah9KwByaO/fuw1o3ZEoWb/1HGdInd2dj/JnBHBA9NgF1hQ5qFaPoeK1WgLlCw4/O+akmiFPwxCSzaTtYbC07ulWTaCFQImDkqYTQLbFoRKi5vfLDhRpI8OZBVaijXcGyaWv8VEcxDSDJ3l9g8T0xeWsIls1YZWNGZLN1TTrvn/s9ZWJRAjdMWdKb7qfboaHIEXYnUj0YJL59RbPmgkVc/vI8NXyVxEVEXo9s607Sei/Q4kafPv7N/zcVCGYZl5sXUJ2Z/k88lg==\u003c/ds:X509Certificate>\u003c/ds:X509Data>\u003c/ds:KeyInfo>\u003c/md:KeyDescriptor>\u003cmd:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\u003c/md:NameIDFormat>\u003cmd:SingleSignOnService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST\" Location=\"https://idp.example.test/sso\"/>\u003c/md:IDPSSODescriptor>\u003c/md:EntityDescriptor>","sp":"\u003cmd:EntityDescriptor xmlns:md=\"urn:oasis:names:tc:SAML:2.0:metadata\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" entityID=\"https://sp.example.test/metadata\">\u003cmd:SPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\">\u003cmd:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\u003c/md:NameIDFormat>\u003cmd:AssertionConsumerService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST\" Location=\"https://sp.example.test/sso/acs\" index=\"0\"/>\u003cmd:AttributeConsumingService index=\"0\">\u003cmd:ServiceName xml:lang=\"en\">Example\u003c/md:ServiceName>\u003cmd:RequestedAttribute Name=\"department\" isRequired=\"true\"/>\u003c/md:AttributeConsumingService>\u003c/md:SPSSODescriptor>\u003c/md:EntityDescriptor>","runtime":"\u003csamlp:Response xmlns:samlp=\"urn:oasis:names:tc:SAML:2.0:protocol\" xmlns:saml=\"urn:oasis:names:tc:SAML:2.0:assertion\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" ID=\"_response\" Version=\"2.0\" IssueInstant=\"2026-12-26T00:00:00Z\" Destination=\"https://sp.example.test/sso/acs\">\u003csaml:Issuer>https://idp.example.test/metadata\u003c/saml:Issuer>\u003cds:Signature>\u003cds:SignedInfo>\u003cds:CanonicalizationMethod Algorithm=\"http://www.w3.org/2001/10/xml-exc-c14n#\"/>\u003cds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/>\u003cds:Reference URI=\"#_response\">\u003cds:Transforms>\u003cds:Transform Algorithm=\"http://www.w3.org/2000/09/xmldsig#enveloped-signature\"/>\u003cds:Transform Algorithm=\"http://www.w3.org/2001/10/xml-exc-c14n#\"/>\u003c/ds:Transforms>\u003cds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/>\u003cds:DigestValue>hN/oZV1MmoWG2uwifduqbGtIEn36stXOID6JqWuBw+g=\u003c/ds:DigestValue>\u003c/ds:Reference>\u003c/ds:SignedInfo>\u003cds:SignatureValue>YetjxcR8lApPl1Tcgd5dVF0YSr8rAEhTjuIzwQJcYZkw5ZL+stP1gwdiAafomYt5JkDe0KSFEDIyMLRVXkaz303hvdNKQdQ2DnhACURJeYVEa2waRnS0A0f8Zg6KMFv7CCQ1BCaeD7nnw4iqx9y96tEUmQuFWIFAXL/Nx+X4ssttJp5az8hn2FctqIVwp0JAbtA5Ht9gQXzYnL8Ky82Ct94yubR3gshSPVIhJAubzSbdlITu7tKcDUiDn6gG7yAtLI8tNj4WnUM+xjzPs6/lqhqWkhDxMXLmXxfg4U0alo1YNSE8jbYA3PvK1fpS48cmJJxxXv5ItxNcz4owu49Yaw==\u003c/ds:SignatureValue>\u003cds:KeyInfo>\u003cds:X509Data>\u003cds:X509Certificate>MIIC8TCCAdmgAwIBAgIUAvA32YzK7sKHTBbIffD+LXhd1l0wDQYJKoZIhvcNAQELBQAwIDEeMBwGA1UEAwwVQ2xlYXJsaW5lIGZpeHR1cmUgbmV3MCAXDTIwMDEwMTAwMDAwMFoYDzIwNTUwMTAxMDAwMDAwWjAgMR4wHAYDVQQDDBVDbGVhcmxpbmUgZml4dHVyZSBuZXcwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCPm6e9bdL353ublYVK4vBM0AVeghYXAegq+UVZSmQHET2puXnuKNTAECPp/P7DaMzJRQNw0vzCCEZHNuTuDc7MACWsSTKWiwFCkhBLpEGq7hgEeFPZxxHHRrQ3oerrcINTSxCCRGZeD9DbS271qNokV5ZHgU94d3WMO5LuDlrWCQ2m7c6rxl59C/tplui63qVNRiTtZz6P5rsG0d53amb0y5fAVQc5tNGw48+OyfAERsHd1ALSf9Gb40FyNyqVN99INLoTAhs5tESN0Hdx/z6plionQXwomVBcGP16BP0y/XSGNG8iNHlG2S01DY/oUZK/C//aLlLTsYLwh8vU98IlAgMBAAGjITAfMB0GA1UdDgQWBBQPxw4htHDplwLLus7SShjx2seKlzANBgkqhkiG9w0BAQsFAAOCAQEAPbmazFKGPG6wq6sVlE34hmWMkz4gKu3iTjkw8D69CYc409lEnqqZUe/T325dD555OPSVn/8z/6APah9KwByaO/fuw1o3ZEoWb/1HGdInd2dj/JnBHBA9NgF1hQ5qFaPoeK1WgLlCw4/O+akmiFPwxCSzaTtYbC07ulWTaCFQImDkqYTQLbFoRKi5vfLDhRpI8OZBVaijXcGyaWv8VEcxDSDJ3l9g8T0xeWsIls1YZWNGZLN1TTrvn/s9ZWJRAjdMWdKb7qfboaHIEXYnUj0YJL59RbPmgkVc/vI8NXyVxEVEXo9s607Sei/Q4kafPv7N/zcVCGYZl5sXUJ2Z/k88lg==\u003c/ds:X509Certificate>\u003c/ds:X509Data>\u003c/ds:KeyInfo>\u003c/ds:Signature>\u003csamlp:Status>\u003csamlp:StatusCode Value=\"urn:oasis:names:tc:SAML:2.0:status:Success\"/>\u003c/samlp:Status>\u003csaml:Assertion ID=\"_assertion\" Version=\"2.0\" IssueInstant=\"2026-12-26T00:00:00Z\">\u003csaml:Issuer>https://idp.example.test/metadata\u003c/saml:Issuer>\u003csaml:Subject>\u003csaml:NameID Format=\"urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\">synthetic-subject\u003c/saml:NameID>\u003csaml:SubjectConfirmation Method=\"urn:oasis:names:tc:SAML:2.0:cm:bearer\">\u003csaml:SubjectConfirmationData NotOnOrAfter=\"2026-12-26T00:05:00Z\" Recipient=\"https://sp.example.test/sso/acs\"/>\u003c/saml:SubjectConfirmation>\u003c/saml:Subject>\u003csaml:Conditions>\u003csaml:AudienceRestriction>\u003csaml:Audience>https://sp.example.test/metadata\u003c/saml:Audience>\u003c/saml:AudienceRestriction>\u003c/saml:Conditions>\u003csaml:AttributeStatement>\u003csaml:Attribute Name=\"department\">\u003csaml:AttributeValue>sample\u003c/saml:AttributeValue>\u003c/saml:Attribute>\u003c/saml:AttributeStatement>\u003c/saml:Assertion>\u003c/samlp:Response>"},"har":{"idp":"\u003cmd:EntityDescriptor xmlns:md=\"urn:oasis:names:tc:SAML:2.0:metadata\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" entityID=\"https://idp.example.test/metadata\">\u003cmd:IDPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\">\u003cmd:KeyDescriptor use=\"signing\">\u003cds:KeyInfo>\u003cds:X509Data>\u003cds:X509Certificate>MIIC8TCCAdmgAwIBAgIUZvdw9LQQvL+/e+yFzQUi76JZL8EwDQYJKoZIhvcNAQELBQAwIDEeMBwGA1UEAwwVQ2xlYXJsaW5lIGZpeHR1cmUgb2xkMCAXDTIwMDEwMTAwMDAwMFoYDzIwNTUwMTAxMDAwMDAwWjAgMR4wHAYDVQQDDBVDbGVhcmxpbmUgZml4dHVyZSBvbGQwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDGriZ8+bBoJ4GlkRqweZ1K5EHxPgpQkQg/bBEk5GzsDFfpDq9OdwFzit6CW6NEJ5rggjYH6NjAZnq1wtkF/uY+h7llNPwI3zLpuy5dJLTnHgWcn3CzYJKRHqMFflBiLbLSCeMgI8VcyPaQOpIefeWZHMMxxsvpjnPwj0wv9Alnaq6IcsjGy3MZY5jw5vao/oZalG/026q/aimc5wsluiGywCajqQSNbawfpDQXVayE/Dcg8XuUMN8JVQxhTEma934B6j8UepnNGfX0BHcjC6eMpKenGObqId8P2FmA9wtsECnCVLT1t/VsP6q4ig/X57wDrmwS4ImUXyfALo6wcTZ7AgMBAAGjITAfMB0GA1UdDgQWBBTqLQZtlmHeKsxXpP7lnD7PUIacaTANBgkqhkiG9w0BAQsFAAOCAQEAU6F/iJ8JgLWSIyauFboZuOh3nEBnbC+pmZCeMOJVHRRLbJ9wpfg0tUxg7j/BGQFgB5+UG4nHmQUJ8KPROhhveBJy90fIghjlb0/rKMnGuAi7VW2w81AP88jgNjVssvB+sNbqvF3Z3P1tyqVUUJelP3j2Dj8uOK66RxQruOCcG1Grgv4Fjjvxg6y3lctzW0QbBzUajYxo26Rwp8VY8ktXdNAyv5OwUbOWk5CJSwzrfQ1CGhJegGuBZXKongS+Z1F0SE/HjY7hFQsY7r4XJBsoOYh59ibGLXwva5Cqog2/JYAHw3UZFx/ZdKf82tzVepJ2RsFWAuRmIWSlBqM3RW5k9Q==\u003c/ds:X509Certificate>\u003c/ds:X509Data>\u003c/ds:KeyInfo>\u003c/md:KeyDescriptor>\u003cmd:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\u003c/md:NameIDFormat>\u003cmd:SingleSignOnService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST\" Location=\"https://idp.example.test/sso\"/>\u003c/md:IDPSSODescriptor>\u003c/md:EntityDescriptor>","sp":"\u003cmd:EntityDescriptor xmlns:md=\"urn:oasis:names:tc:SAML:2.0:metadata\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" entityID=\"https://sp.example.test/metadata\">\u003cmd:SPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\">\u003cmd:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\u003c/md:NameIDFormat>\u003cmd:AssertionConsumerService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST\" Location=\"https://sp.example.test/sso/acs\" index=\"0\"/>\u003cmd:AttributeConsumingService index=\"0\">\u003cmd:ServiceName xml:lang=\"en\">Example\u003c/md:ServiceName>\u003cmd:RequestedAttribute Name=\"department\" isRequired=\"true\"/>\u003c/md:AttributeConsumingService>\u003c/md:SPSSODescriptor>\u003c/md:EntityDescriptor>","runtime":"{\n  \"log\": {\n    \"version\": \"1.2\",\n    \"creator\": {\n      \"name\": \"Playwright\",\n      \"version\": \"1.57.0\"\n    },\n    \"browser\": {\n      \"name\": \"chromium\",\n      \"version\": \"155.0.8059.79\"\n    },\n    \"pages\": [\n      {\n        \"startedDateTime\": \"2026-12-26T06:55:03.246Z\",\n        \"id\": \"page@21d4b929904c7184cf1a65cf0c07cd47\",\n        \"title\": \"\",\n        \"pageTimings\": {\n          \"onContentLoad\": 156,\n          \"onLoad\": 156\n        }\n      }\n    ],\n    \"entries\": [\n      {\n        \"pageref\": \"page@21d4b929904c7184cf1a65cf0c07cd47\",\n        \"startedDateTime\": \"2026-12-26T06:55:03.391Z\",\n        \"time\": 6.452999999999999,\n        \"request\": {\n          \"method\": \"POST\",\n          \"url\": \"https://sp.example.test/sso/acs\",\n          \"httpVersion\": \"HTTP/1.1\",\n          \"cookies\": [],\n          \"headers\": [\n            { \"name\": \"Accept\", \"value\": \"text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7\" },\n            { \"name\": \"Content-Type\", \"value\": \"application/x-www-form-urlencoded\" },\n            { \"name\": \"Origin\", \"value\": \"https://idp.example.test\" },\n            { \"name\": \"Referer\", \"value\": \"https://idp.example.test/\" },\n            { \"name\": \"Upgrade-Insecure-Requests\", \"value\": \"1\" },\n            { \"name\": \"User-Agent\", \"value\": \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36\" },\n            { \"name\": \"sec-ch-ua\", \"value\": \"\\\"Chromium\\\";v=\\\"155\\\", \\\"Not(A:Brand\\\";v=\\\"24\\\"\" },\n            { \"name\": \"sec-ch-ua-mobile\", \"value\": \"?0\" },\n            { \"name\": \"sec-ch-ua-platform\", \"value\": \"\\\"Linux\\\"\" }\n          ],\n          \"queryString\": [],\n          \"headersSize\": 555,\n          \"bodySize\": 4515,\n          \"postData\": {\n            \"mimeType\": \"application/x-www-form-urlencoded\",\n            \"text\": \"SAMLResponse=PHNhbWxwOlJlc3BvbnNlIHhtbG5zOnNhbWxwPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6cHJvdG9jb2wiIHhtbG5zOnNhbWw9InVybjpvYXNpczpuYW1lczp0YzpTQU1MOjIuMDphc3NlcnRpb24iIHhtbG5zOmRzPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwLzA5L3htbGRzaWcjIiBJRD0iX3Jlc3BvbnNlIiBWZXJzaW9uPSIyLjAiIElzc3VlSW5zdGFudD0iMjAyNi0xMi0yNlQwMDowMDowMFoiIERlc3RpbmF0aW9uPSJodHRwczovL3NwLmV4YW1wbGUudGVzdC9zc28vYWNzIj48c2FtbDpJc3N1ZXI%2BaHR0cHM6Ly9pZHAuZXhhbXBsZS50ZXN0L21ldGFkYXRhPC9zYW1sOklzc3Vlcj48ZHM6U2lnbmF0dXJlPjxkczpTaWduZWRJbmZvPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8xMC94bWwtZXhjLWMxNG4jIi8%2BPGRzOlNpZ25hdHVyZU1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZHNpZy1tb3JlI3JzYS1zaGEyNTYiLz48ZHM6UmVmZXJlbmNlIFVSST0iI19yZXNwb25zZSI%2BPGRzOlRyYW5zZm9ybXM%2BPGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyNlbnZlbG9wZWQtc2lnbmF0dXJlIi8%2BPGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMTAveG1sLWV4Yy1jMTRuIyIvPjwvZHM6VHJhbnNmb3Jtcz48ZHM6RGlnZXN0TWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxlbmMjc2hhMjU2Ii8%2BPGRzOkRpZ2VzdFZhbHVlPmhOL29aVjFNbW9XRzJ1d2lmZHVxYkd0SUVuMzZzdFhPSUQ2SnFXdUJ3K2c9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8%2BPGRzOlNpZ25hdHVyZVZhbHVlPkNjQkxHL0tDZXB2ZHcweVRISXN2SUxNZ1M4VGdZUFk3eVNPeXBiY2JhZjBuRFBsU04vL3BPWXVPWmNFRDFET2hxNlY3Y3RGRDE5Sjg4TldzT2ExUWVrWjg4dXMxbTJ2VE1uVUwreE9hTmgvZnlpeExtOXZVbzNoUk9NUmVjclFSM1UrSHMzNGRQdUhLTkd1c1E5RVlaNE95UGJULzdDR09jODlrbXBSZTVsQmVaNVY1KzhCVmRVdGtndFNjc2hjSlFEVHZNNDlOUU9WeWJsbUhVODVZVktWcG50cEl5YU9ITktEck9JN0paUXFQcWRJTGhqQUtVdHkrLzZsbXNpME0wZTlPYndzajMvei9qanBsRXpBb2pON0VhT2VnWTV4KzhPWktUQnV2Q3pmN2JaWlpsWCtXa1k0UEhRYkJ6eVlqc09UNVVCZjBsTFVZalZWQmh3UEVQdz09PC9kczpTaWduYXR1cmVWYWx1ZT48ZHM6S2V5SW5mbz48ZHM6WDUwOURhdGE%2BPGRzOlg1MDlDZXJ0aWZpY2F0ZT5NSUlDOFRDQ0FkbWdBd0lCQWdJVVp2ZHc5TFFRdkwrL2UreUZ6UVVpNzZKWkw4RXdEUVlKS29aSWh2Y05BUUVMQlFBd0lERWVNQndHQTFVRUF3d1ZRMnhsWVhKc2FXNWxJR1pwZUhSMWNtVWdiMnhrTUNBWERUSXdNREV3TVRBd01EQXdNRm9ZRHpJd05UVXdNVEF4TURBd01EQXdXakFnTVI0d0hBWURWUVFEREJWRGJHVmhjbXhwYm1VZ1ptbDRkSFZ5WlNCdmJHUXdnZ0VpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElCRHdBd2dnRUtBb0lCQVFER3JpWjgrYkJvSjRHbGtScXdlWjFLNUVIeFBncFFrUWcvYkJFazVHenNERmZwRHE5T2R3RnppdDZDVzZORUo1cmdnallINk5qQVpucTF3dGtGL3VZK2g3bGxOUHdJM3pMcHV5NWRKTFRuSGdXY24zQ3pZSktSSHFNRmZsQmlMYkxTQ2VNZ0k4VmN5UGFRT3BJZWZlV1pITU14eHN2cGpuUHdqMHd2OUFsbmFxNkljc2pHeTNNWlk1anc1dmFvL29aYWxHLzAyNnEvYWltYzV3c2x1aUd5d0NhanFRU05iYXdmcERRWFZheUUvRGNnOFh1VU1OOEpWUXhoVEVtYTkzNEI2ajhVZXBuTkdmWDBCSGNqQzZlTXBLZW5HT2JxSWQ4UDJGbUE5d3RzRUNuQ1ZMVDF0L1ZzUDZxNGlnL1g1N3dEcm13UzRJbVVYeWZBTG82d2NUWjdBZ01CQUFHaklUQWZNQjBHQTFVZERnUVdCQlRxTFFadGxtSGVLc3hYcFA3bG5EN1BVSWFjYVRBTkJna3Foa2lHOXcwQkFRc0ZBQU9DQVFFQVU2Ri9pSjhKZ0xXU0l5YXVGYm9adU9oM25FQm5iQytwbVpDZU1PSlZIUlJMYko5d3BmZzB0VXhnN2ovQkdRRmdCNStVRzRuSG1RVUo4S1BST2hodmVCSnk5MGZJZ2hqbGIwL3JLTW5HdUFpN1ZXMnc4MUFQODhqZ05qVnNzdkIrc05icXZGM1ozUDF0eXFWVVVKZWxQM2oyRGo4dU9LNjZSeFFydU9DY0cxR3JndjRGamp2eGc2eTNsY3R6VzBRYkJ6VWFqWXhvMjZSd3A4Vlk4a3RYZE5BeXY1T3dVYk9XazVDSlN3enJmUTFDR2hKZWdHdUJaWEtvbmdTK1oxRjBTRS9Ialk3aEZRc1k3cjRYSkJzb09ZaDU5aWJHTFh3dmE1Q3FvZzIvSllBSHczVVpGeC9aZEtmODJ0elZlcEoyUnNGV0F1Um1JV1NsQnFNM1JXNWs5UT09PC9kczpYNTA5Q2VydGlmaWNhdGU%2BPC9kczpYNTA5RGF0YT48L2RzOktleUluZm8%2BPC9kczpTaWduYXR1cmU%2BPHNhbWxwOlN0YXR1cz48c2FtbHA6U3RhdHVzQ29kZSBWYWx1ZT0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOnN0YXR1czpTdWNjZXNzIi8%2BPC9zYW1scDpTdGF0dXM%2BPHNhbWw6QXNzZXJ0aW9uIElEPSJfYXNzZXJ0aW9uIiBWZXJzaW9uPSIyLjAiIElzc3VlSW5zdGFudD0iMjAyNi0xMi0yNlQwMDowMDowMFoiPjxzYW1sOklzc3Vlcj5odHRwczovL2lkcC5leGFtcGxlLnRlc3QvbWV0YWRhdGE8L3NhbWw6SXNzdWVyPjxzYW1sOlN1YmplY3Q%2BPHNhbWw6TmFtZUlEIEZvcm1hdD0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOm5hbWVpZC1mb3JtYXQ6cGVyc2lzdGVudCI%2Bc3ludGhldGljLXN1YmplY3Q8L3NhbWw6TmFtZUlEPjxzYW1sOlN1YmplY3RDb25maXJtYXRpb24gTWV0aG9kPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6Y206YmVhcmVyIj48c2FtbDpTdWJqZWN0Q29uZmlybWF0aW9uRGF0YSBOb3RPbk9yQWZ0ZXI9IjIwMjYtMTItMjZUMDA6MDU6MDBaIiBSZWNpcGllbnQ9Imh0dHBzOi8vc3AuZXhhbXBsZS50ZXN0L3Nzby9hY3MiLz48L3NhbWw6U3ViamVjdENvbmZpcm1hdGlvbj48L3NhbWw6U3ViamVjdD48c2FtbDpDb25kaXRpb25zPjxzYW1sOkF1ZGllbmNlUmVzdHJpY3Rpb24%2BPHNhbWw6QXVkaWVuY2U%2BaHR0cHM6Ly9zcC5leGFtcGxlLnRlc3QvbWV0YWRhdGE8L3NhbWw6QXVkaWVuY2U%2BPC9zYW1sOkF1ZGllbmNlUmVzdHJpY3Rpb24%2BPC9zYW1sOkNvbmRpdGlvbnM%2BPHNhbWw6QXR0cmlidXRlU3RhdGVtZW50PjxzYW1sOkF0dHJpYnV0ZSBOYW1lPSJkZXBhcnRtZW50Ij48c2FtbDpBdHRyaWJ1dGVWYWx1ZT5zYW1wbGU8L3NhbWw6QXR0cmlidXRlVmFsdWU%2BPC9zYW1sOkF0dHJpYnV0ZT48L3NhbWw6QXR0cmlidXRlU3RhdGVtZW50Pjwvc2FtbDpBc3NlcnRpb24%2BPC9zYW1scDpSZXNwb25zZT4%3D\",\n            \"params\": [\n              {\n                \"name\": \"SAMLResponse\",\n                \"value\": \"PHNhbWxwOlJlc3BvbnNlIHhtbG5zOnNhbWxwPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6cHJvdG9jb2wiIHhtbG5zOnNhbWw9InVybjpvYXNpczpuYW1lczp0YzpTQU1MOjIuMDphc3NlcnRpb24iIHhtbG5zOmRzPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwLzA5L3htbGRzaWcjIiBJRD0iX3Jlc3BvbnNlIiBWZXJzaW9uPSIyLjAiIElzc3VlSW5zdGFudD0iMjAyNi0xMi0yNlQwMDowMDowMFoiIERlc3RpbmF0aW9uPSJodHRwczovL3NwLmV4YW1wbGUudGVzdC9zc28vYWNzIj48c2FtbDpJc3N1ZXI+aHR0cHM6Ly9pZHAuZXhhbXBsZS50ZXN0L21ldGFkYXRhPC9zYW1sOklzc3Vlcj48ZHM6U2lnbmF0dXJlPjxkczpTaWduZWRJbmZvPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8xMC94bWwtZXhjLWMxNG4jIi8+PGRzOlNpZ25hdHVyZU1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZHNpZy1tb3JlI3JzYS1zaGEyNTYiLz48ZHM6UmVmZXJlbmNlIFVSST0iI19yZXNwb25zZSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyNlbnZlbG9wZWQtc2lnbmF0dXJlIi8+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMTAveG1sLWV4Yy1jMTRuIyIvPjwvZHM6VHJhbnNmb3Jtcz48ZHM6RGlnZXN0TWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxlbmMjc2hhMjU2Ii8+PGRzOkRpZ2VzdFZhbHVlPmhOL29aVjFNbW9XRzJ1d2lmZHVxYkd0SUVuMzZzdFhPSUQ2SnFXdUJ3K2c9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+PGRzOlNpZ25hdHVyZVZhbHVlPkNjQkxHL0tDZXB2ZHcweVRISXN2SUxNZ1M4VGdZUFk3eVNPeXBiY2JhZjBuRFBsU04vL3BPWXVPWmNFRDFET2hxNlY3Y3RGRDE5Sjg4TldzT2ExUWVrWjg4dXMxbTJ2VE1uVUwreE9hTmgvZnlpeExtOXZVbzNoUk9NUmVjclFSM1UrSHMzNGRQdUhLTkd1c1E5RVlaNE95UGJULzdDR09jODlrbXBSZTVsQmVaNVY1KzhCVmRVdGtndFNjc2hjSlFEVHZNNDlOUU9WeWJsbUhVODVZVktWcG50cEl5YU9ITktEck9JN0paUXFQcWRJTGhqQUtVdHkrLzZsbXNpME0wZTlPYndzajMvei9qanBsRXpBb2pON0VhT2VnWTV4KzhPWktUQnV2Q3pmN2JaWlpsWCtXa1k0UEhRYkJ6eVlqc09UNVVCZjBsTFVZalZWQmh3UEVQdz09PC9kczpTaWduYXR1cmVWYWx1ZT48ZHM6S2V5SW5mbz48ZHM6WDUwOURhdGE+PGRzOlg1MDlDZXJ0aWZpY2F0ZT5NSUlDOFRDQ0FkbWdBd0lCQWdJVVp2ZHc5TFFRdkwrL2UreUZ6UVVpNzZKWkw4RXdEUVlKS29aSWh2Y05BUUVMQlFBd0lERWVNQndHQTFVRUF3d1ZRMnhsWVhKc2FXNWxJR1pwZUhSMWNtVWdiMnhrTUNBWERUSXdNREV3TVRBd01EQXdNRm9ZRHpJd05UVXdNVEF4TURBd01EQXdXakFnTVI0d0hBWURWUVFEREJWRGJHVmhjbXhwYm1VZ1ptbDRkSFZ5WlNCdmJHUXdnZ0VpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElCRHdBd2dnRUtBb0lCQVFER3JpWjgrYkJvSjRHbGtScXdlWjFLNUVIeFBncFFrUWcvYkJFazVHenNERmZwRHE5T2R3RnppdDZDVzZORUo1cmdnallINk5qQVpucTF3dGtGL3VZK2g3bGxOUHdJM3pMcHV5NWRKTFRuSGdXY24zQ3pZSktSSHFNRmZsQmlMYkxTQ2VNZ0k4VmN5UGFRT3BJZWZlV1pITU14eHN2cGpuUHdqMHd2OUFsbmFxNkljc2pHeTNNWlk1anc1dmFvL29aYWxHLzAyNnEvYWltYzV3c2x1aUd5d0NhanFRU05iYXdmcERRWFZheUUvRGNnOFh1VU1OOEpWUXhoVEVtYTkzNEI2ajhVZXBuTkdmWDBCSGNqQzZlTXBLZW5HT2JxSWQ4UDJGbUE5d3RzRUNuQ1ZMVDF0L1ZzUDZxNGlnL1g1N3dEcm13UzRJbVVYeWZBTG82d2NUWjdBZ01CQUFHaklUQWZNQjBHQTFVZERnUVdCQlRxTFFadGxtSGVLc3hYcFA3bG5EN1BVSWFjYVRBTkJna3Foa2lHOXcwQkFRc0ZBQU9DQVFFQVU2Ri9pSjhKZ0xXU0l5YXVGYm9adU9oM25FQm5iQytwbVpDZU1PSlZIUlJMYko5d3BmZzB0VXhnN2ovQkdRRmdCNStVRzRuSG1RVUo4S1BST2hodmVCSnk5MGZJZ2hqbGIwL3JLTW5HdUFpN1ZXMnc4MUFQODhqZ05qVnNzdkIrc05icXZGM1ozUDF0eXFWVVVKZWxQM2oyRGo4dU9LNjZSeFFydU9DY0cxR3JndjRGamp2eGc2eTNsY3R6VzBRYkJ6VWFqWXhvMjZSd3A4Vlk4a3RYZE5BeXY1T3dVYk9XazVDSlN3enJmUTFDR2hKZWdHdUJaWEtvbmdTK1oxRjBTRS9Ialk3aEZRc1k3cjRYSkJzb09ZaDU5aWJHTFh3dmE1Q3FvZzIvSllBSHczVVpGeC9aZEtmODJ0elZlcEoyUnNGV0F1Um1JV1NsQnFNM1JXNWs5UT09PC9kczpYNTA5Q2VydGlmaWNhdGU+PC9kczpYNTA5RGF0YT48L2RzOktleUluZm8+PC9kczpTaWduYXR1cmU+PHNhbWxwOlN0YXR1cz48c2FtbHA6U3RhdHVzQ29kZSBWYWx1ZT0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOnN0YXR1czpTdWNjZXNzIi8+PC9zYW1scDpTdGF0dXM+PHNhbWw6QXNzZXJ0aW9uIElEPSJfYXNzZXJ0aW9uIiBWZXJzaW9uPSIyLjAiIElzc3VlSW5zdGFudD0iMjAyNi0xMi0yNlQwMDowMDowMFoiPjxzYW1sOklzc3Vlcj5odHRwczovL2lkcC5leGFtcGxlLnRlc3QvbWV0YWRhdGE8L3NhbWw6SXNzdWVyPjxzYW1sOlN1YmplY3Q+PHNhbWw6TmFtZUlEIEZvcm1hdD0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOm5hbWVpZC1mb3JtYXQ6cGVyc2lzdGVudCI+c3ludGhldGljLXN1YmplY3Q8L3NhbWw6TmFtZUlEPjxzYW1sOlN1YmplY3RDb25maXJtYXRpb24gTWV0aG9kPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6Y206YmVhcmVyIj48c2FtbDpTdWJqZWN0Q29uZmlybWF0aW9uRGF0YSBOb3RPbk9yQWZ0ZXI9IjIwMjYtMTItMjZUMDA6MDU6MDBaIiBSZWNpcGllbnQ9Imh0dHBzOi8vc3AuZXhhbXBsZS50ZXN0L3Nzby9hY3MiLz48L3NhbWw6U3ViamVjdENvbmZpcm1hdGlvbj48L3NhbWw6U3ViamVjdD48c2FtbDpDb25kaXRpb25zPjxzYW1sOkF1ZGllbmNlUmVzdHJpY3Rpb24+PHNhbWw6QXVkaWVuY2U+aHR0cHM6Ly9zcC5leGFtcGxlLnRlc3QvbWV0YWRhdGE8L3NhbWw6QXVkaWVuY2U+PC9zYW1sOkF1ZGllbmNlUmVzdHJpY3Rpb24+PC9zYW1sOkNvbmRpdGlvbnM+PHNhbWw6QXR0cmlidXRlU3RhdGVtZW50PjxzYW1sOkF0dHJpYnV0ZSBOYW1lPSJkZXBhcnRtZW50Ij48c2FtbDpBdHRyaWJ1dGVWYWx1ZT5zYW1wbGU8L3NhbWw6QXR0cmlidXRlVmFsdWU+PC9zYW1sOkF0dHJpYnV0ZT48L3NhbWw6QXR0cmlidXRlU3RhdGVtZW50Pjwvc2FtbDpBc3NlcnRpb24+PC9zYW1scDpSZXNwb25zZT4=\"\n              }\n            ]\n          }\n        },\n        \"response\": {\n          \"status\": 200,\n          \"statusText\": \"OK\",\n          \"httpVersion\": \"HTTP/1.1\",\n          \"cookies\": [],\n          \"headers\": [\n            { \"name\": \"access-control-allow-credentials\", \"value\": \"true\" },\n            { \"name\": \"access-control-allow-origin\", \"value\": \"https://idp.example.test\" },\n            { \"name\": \"content-length\", \"value\": \"17\" },\n            { \"name\": \"content-type\", \"value\": \"text/plain\" },\n            { \"name\": \"vary\", \"value\": \"Origin\" }\n          ],\n          \"content\": {\n            \"size\": 17,\n            \"mimeType\": \"text/plain\",\n            \"compression\": 12,\n            \"text\": \"Fixture captured.\"\n          },\n          \"headersSize\": 174,\n          \"bodySize\": 5,\n          \"redirectURL\": \"\",\n          \"_transferSize\": 179\n        },\n        \"cache\": {},\n        \"timings\": { \"dns\": -1, \"connect\": -1, \"ssl\": -1, \"send\": 0, \"wait\": 4.266, \"receive\": 2.187 },\n        \"_wasFulfilled\": true,\n        \"_securityDetails\": {}\n      }\n    ]\n  }\n}"}};
+const el = (id) => document.getElementById(id);
+const keys = ['idp', 'sp', 'runtime'];
+const summary = el('summary'),
+  list = el('findings');
+let revision = 0;
+const fileRevision = { idp: 0, sp: 0, runtime: 0 };
+function result(title, detail, level = '') {
+  summary.dataset.level = level;
+  el('outcome').textContent = title;
+  el('detail').textContent = detail;
+  el('announce').textContent = title + '. ' + detail;
+  list.replaceChildren();
+}
+function changed() {
+  revision++;
+  result('Inputs changed', 'Run a check to compare the current inputs.');
+}
+function showSummary() {
+  const rect = summary.getBoundingClientRect();
+  if (rect.top < 0 || rect.bottom > innerHeight) summary.scrollIntoView({ block: 'start' });
+  summary.focus({ preventScroll: true });
+}
+async function run() {
+  const turn = ++revision;
+  const input = Object.fromEntries(keys.map((k) => [k, el(k).value]));
+  result('Checking contract', 'Reading the selected inputs on this device.');
+  try {
+    const r = await check(input);
+    if (turn !== revision) return;
+    const count = (level) => r.rows.filter((row) => row.level === level).length;
+    const title =
+      !r.source && r.level === 'PASS'
+        ? 'Metadata reviewed'
+        : {
+            PASS: 'Contract fields match',
+            FAIL: 'Contract differences found',
+            WARN: 'Review required',
+            INFO: 'Limited evidence'
+          }[r.level];
+    result(
+      (r.partial ? 'Partial · ' : '') + title,
+      [
+        r.source,
+        count('FAIL') + ' failed',
+        count('WARN') + ' warnings',
+        count('PASS') + ' matched',
+        count('INFO') + ' informational'
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      r.level
+    );
+    for (const row of r.rows) {
+      const li = document.createElement('li'),
+        badge = document.createElement('span'),
+        name = document.createElement('strong'),
+        detail = document.createElement('p');
+      badge.className = 'badge ' + row.level;
+      badge.textContent = row.level;
+      name.textContent = row.title;
+      detail.textContent = row.detail;
+      li.append(badge, name, detail);
+      list.append(li);
+    }
+  } catch (err) {
+    if (turn !== revision) return;
+    result('Check could not run', err.message, 'WARN');
+  }
+  showSummary();
+}
+function clear() {
+  revision++;
+  for (const k of keys) {
+    fileRevision[k]++;
+    el(k).value = '';
+    el(k + '-file').value = '';
+  }
+  result(
+    'Awaiting inputs',
+    'Run a check to see matching fields, configuration differences and certificate validity.'
+  );
+}
+for (const k of keys) {
+  const field = el(k).closest('.field'),
+    picker = el(k + '-file');
+  el(k).addEventListener('input', () => {
+    fileRevision[k]++;
+    changed();
+  });
+  async function load(files) {
+    if (!files.length) return;
+    const turn = ++fileRevision[k];
+    changed();
+    el(k).value = '';
+    try {
+      if (files.length !== 1 || files[0].size > LIMIT) throw Error('Choose one file up to 8 MiB.');
+      const value = await files[0].text();
+      if (turn !== fileRevision[k]) return;
+      el(k).value = value;
+      changed();
+      el('announce').textContent = 'File loaded. Run the contract check.';
+    } catch (e) {
+      if (turn === fileRevision[k]) result('File could not be read', e.message, 'WARN');
+    }
+  }
+  picker.addEventListener('change', () => {
+    load(Array.from(picker.files));
+    picker.value = '';
+  });
+  field.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    field.classList.add('drag');
+  });
+  field.addEventListener('dragleave', () => field.classList.remove('drag'));
+  field.addEventListener('drop', (e) => {
+    e.preventDefault();
+    field.classList.remove('drag');
+    load(e.dataTransfer.files);
+  });
+}
+for (const event of ['dragover', 'drop']) window.addEventListener(event, (e) => e.preventDefault());
+document.querySelectorAll('[data-example]').forEach((button) =>
+  button.addEventListener('click', () => {
+    const sample = EXAMPLES[button.dataset.example];
+    for (const k of keys) {
+      fileRevision[k]++;
+      el(k).value = sample[k];
+    }
+    run();
+  })
+);
+el('run').addEventListener('click', run);
+el('clear').addEventListener('click', () => {
+  clear();
+  el('idp').focus();
+});
+window.addEventListener('pagehide', clear);
+
+}</script>
+</body></html>
