@@ -32,7 +32,8 @@
       "sameAs": [
         "https://github.com/clearlinetools",
         "https://bsky.app/profile/clearlinetools.github.io",
-        "https://dev.to/clearlinetools"
+        "https://dev.to/clearlinetools",
+        "https://clearlinetools.itch.io"
       ]
     },
     {
@@ -114,6 +115,25 @@
       "author": {
         "@id": "https://clearlinetools.github.io/#organization"
       }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://clearlinetools.itch.io/tileforge#software",
+      "name": "Clearline TileForge",
+      "softwareVersion": "1.0.0",
+      "description": "Offline 2D auto-tileset generator and live terrain painter exporting PNG sprite sheets, Godot 4 TileSet .tres, Tiled .tsx and RPG Maker A2 blocks.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows, macOS, Linux, Web",
+      "url": "https://clearlinetools.itch.io/tileforge",
+      "offers": {
+        "@type": "Offer",
+        "price": "7.00",
+        "priceCurrency": "USD",
+        "url": "https://clearlinetools.itch.io/tileforge"
+      },
+      "author": {
+        "@id": "https://clearlinetools.github.io/#organization"
+      }
     }
   ]
 }
@@ -122,7 +142,7 @@
 <body>
   <header>
     <a class="brand" href="https://clearlinetools.github.io/"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
-    <nav aria-label="Portfolio"><a href="#ci-checks">CI checks</a><a href="#browser-diagnostics">Diagnostics</a><a href="#notes">Writing</a><a href="#cloud-design">Cloud &amp; Figma</a></nav>
+    <nav aria-label="Portfolio"><a href="#ci-checks">CI checks</a><a href="#browser-diagnostics">Diagnostics</a><a href="#notes">Writing</a><a href="#game-tools">2D Tools</a><a href="#cloud-design">Cloud &amp; Figma</a></nav>
   </header>
   <main>
     <h1>Check workflows, wheels and checkout pages</h1>
@@ -256,6 +276,19 @@ uvx checkout-script-check --help</code></pre>
       </details>
       <div class="actions"><a class="btn btn-sec" href="blog/index.html">All engineering notes</a><a href="feed.xml">Subscribe via Atom</a></div>
     </section>
+    <section id="game-tools" aria-labelledby="game-tools-title">
+      <h2 id="game-tools-title">2D game development tools</h2>
+      <p>Offline studio tools distributed on itch.io with playable browser demos and no telemetry.</p>
+      <div class="grid">
+        <article class="card" id="clearline-tileforge">
+          <span class="tag">itch.io · v1.0.0 · Offline HTML5 &amp; CLI</span>
+          <h3>Clearline TileForge</h3>
+          <p>Paint a test map, tune a pixel terrain surface, and export matching tilesets offline. Supports 47-tile corner-gated Blob atlases, 16-tile Wang sheets, RPG Maker A2 blocks, Godot 4 <code>.tres</code>, Tiled <code>.tsx</code>, JSON, and a Node.js batch CLI.</p>
+          <p class="price">Free browser demo (Wang 16 PNG) · $7 one-time full offline edition</p>
+          <div class="actions"><a class="btn" href="https://clearlinetools.itch.io/tileforge">Try free demo or buy on itch.io</a><a href="https://clearlinetools.itch.io/">Clearline Tools on itch.io</a></div>
+        </article>
+      </div>
+    </section>
     <section id="cloud-design" aria-labelledby="cloud-title">
       <h2 id="cloud-title">Cloud console &amp; Figma tools</h2>
       <article class="card featured">
@@ -296,7 +329,7 @@ uvx checkout-script-check --help</code></pre>
   </main>
   <footer>
     <h2>Follow Clearline Tools</h2>
-    <p><a href="https://github.com/clearlinetools">GitHub</a> · <a href="https://dev.to/clearlinetools">Dev.to</a> · <a href="https://bsky.app/profile/clearlinetools.github.io">Bluesky</a> · <a href="feed.xml">Atom RSS</a></p>
+    <p><a href="https://clearlinetools.itch.io/">itch.io</a> · <a href="https://github.com/clearlinetools">GitHub</a> · <a href="https://dev.to/clearlinetools">Dev.to</a> · <a href="https://bsky.app/profile/clearlinetools.github.io">Bluesky</a> · <a href="feed.xml">Atom RSS</a></p>
     <p>PyPI packages · <a href="https://pypi.org/project/gha-input-check/">gha-input-check</a> · <a href="https://pypi.org/project/wheel-isa-check/">wheel-isa-check</a> · <a href="https://pypi.org/project/checkout-script-check/">checkout-script-check</a></p>
     <p><a href="mailto:clearline-tools@agentmail.to">Support</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
   </footer>
