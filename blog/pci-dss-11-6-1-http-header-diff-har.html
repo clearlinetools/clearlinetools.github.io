@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps · Clearline Tools</title>
+    <meta name="description" content="We ran a baseline diff on 14 variants of one recorded checkout page. What a header comparison catches, what it misses, and what a weekly job needs.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps">
+    <meta property="og:description" content="We ran a baseline diff on 14 variants of one recorded checkout page. What a header comparison catches, what it misses, and what a weekly job needs.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+      article td code,article li code,article p code {overflow-wrap:anywhere}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-27">27 December 2026</time> · PCI DSS 4.0.1 · HTTP headers · HAR</span>
+        <h1>PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps</h1>
+<p><em>AI disclosure: this article and the test code were written with AI assistance. The numbers come from our own runs on 2026-12-23, on synthetic checkout pages served from localhost, not on real stores or real payment providers. We maintain the tool used here, <a href="https://github.com/clearlinetools/checkout-script-check">clearlinetools/checkout-script-check</a>, which is MIT licensed. Nothing here is a compliance verdict.</em></p>
+<aside><strong>Try the tools:</strong> Drop a local checkout <code>.har</code> or <code>.html</code> capture into the <a href="../checkout-script-pack-lab.html">free offline browser checker</a>, or run the zero-dependency MIT CLI and GitHub Action <a href="https://github.com/clearlinetools/checkout-script-check"><code>checkout-script-check@v0.3.0</code></a> on a HAR file.</aside>
+<p>Most writing about PCI DSS v4.0.1 Requirement 11.6.1 is about scripts. The requirement has a second half that gets less attention: the HTTP headers of the payment page.</p>
+<p>In our words, 11.6.1 asks for a mechanism that detects unauthorized changes to the security-impacting HTTP headers and the script contents of payment pages, as the customer&#x27;s browser receives them, and that runs on a weekly cycle unless your own risk analysis sets another frequency. That is a paraphrase. The text of the standard sits behind a licence step in the <a href="https://www.pcisecuritystandards.org/document_library/">PCI SSC document library</a>, so read the exact wording in your copy.</p>
+<p>Which headers count as security-impacting on your page is a decision you have to write down. This post is about the mechanics after that decision: you have two captures of the page, one approved and one new. What does a diff of their headers catch, and where does it mislead you?</p>
+<h2>The simplest mechanism: two HAR files</h2>
+<p>A HAR file is a browser&#x27;s record of one page load, with every response header. Record one when the page is in an approved state and keep it as the baseline. Record another later and compare.</p>
+<pre tabindex="0"><code class="language-sh">python3 checkout_script_check.py current.har \
+  --baseline baseline.har \
+  --allowlist allowlist.txt \
+  --html-report evidence.html \
+  --csv-inventory audit-inventory.csv \
+  --strict
+</code></pre>
+<p>On a lab capture where two headers were taken away, the output starts like this:</p>
+<pre tabindex="0"><code class="language-text">Page http://shop.localhost:8643/checkout: 2 findings, 11 scripts (3 added at runtime, 1 inline, 3 inside cross-origin frames)
+  FAIL [11.6.1] header_removed_11_6_1: strict-transport-security
+       A security header in the baseline is missing now.
+       detail: max-age=63072000; includeSubDomains -&gt; (missing)
+  FAIL [11.6.1] header_removed_11_6_1: x-content-type-options
+       A security header in the baseline is missing now.
+       detail: nosniff -&gt; (missing)
+</code></pre>
+<p>The exit status is 1. The tool compares six headers: <code>Content-Security-Policy</code>, <code>Strict-Transport-Security</code>, <code>X-Frame-Options</code>, <code>X-Content-Type-Options</code>, <code>Referrer-Policy</code> and <code>Permissions-Policy</code>. That list is our choice. It is not a quote from the standard.</p>
+<h2>What we measured</h2>
+<p>We took a clean pair of captures from our synthetic checkout lab and made 14 variants of it: the pair as recorded, and 13 with one edit to the response headers. Then we ran <code>checkout-script-check@v0.3.0</code> on each.</p>
+<table><thead><tr><th scope="col">Edit to the capture</th><th scope="col">Result</th><th scope="col" style="text-align:right">Exit</th></tr></thead><tbody><tr><td>None (two page loads, so two different CSP nonces)</td><td>no finding</td><td style="text-align:right">0</td></tr><tr><td>The six header names in upper case</td><td>no finding</td><td style="text-align:right">0</td></tr><tr><td>HSTS with extra spaces after the semicolon</td><td>no finding</td><td style="text-align:right">0</td></tr><tr><td>HSTS directives in the other order</td><td><code>header_changed_11_6_1</code></td><td style="text-align:right">1</td></tr><tr><td>HSTS <code>includeSubDomains</code> in lower case</td><td><code>header_changed_11_6_1</code></td><td style="text-align:right">1</td></tr><tr><td>CSP directives in another order</td><td><code>header_changed_11_6_1</code></td><td style="text-align:right">1</td></tr><tr><td>CSP renamed to <code>Content-Security-Policy-Report-Only</code></td><td><code>header_removed_11_6_1</code>, <code>missing_csp</code></td><td style="text-align:right">1</td></tr><tr><td><code>X-Frame-Options</code> from <code>DENY</code> to <code>SAMEORIGIN</code></td><td><code>header_changed_11_6_1</code></td><td style="text-align:right">1</td></tr><tr><td>HSTS set to <code>max-age=0</code></td><td><code>header_changed_11_6_1</code></td><td style="text-align:right">1</td></tr><tr><td><code>Referrer-Policy</code> removed</td><td><code>header_removed_11_6_1</code></td><td style="text-align:right">1</td></tr><tr><td>A second <code>Content-Security-Policy</code> header line added</td><td><code>header_changed_11_6_1</code></td><td style="text-align:right">1</td></tr><tr><td><code>Permissions-Policy</code> present now, absent in the baseline</td><td>note <code>header_added</code></td><td style="text-align:right">0</td></tr><tr><td><code>Cache-Control</code> changed and <code>Access-Control-Allow-Origin: *</code> added</td><td>no finding</td><td style="text-align:right">0</td></tr><tr><td>CSP removed from the 5 frame documents, payment page untouched</td><td>no finding</td><td style="text-align:right">0</td></tr></tbody></table>
+<p>Seven traps follow from that table and from one more run.</p>
+<h2>Trap 1: the nonce makes every capture different</h2>
+<p>A CSP with a nonce has a new value on every response. A plain text diff of two captures always reports a change, and a check that always fires stops being read.</p>
+<p>The tool replaces each nonce with a placeholder before it compares. The first row of the table is that case: two loads, two nonces, no finding. The opposite is worth knowing too. In a lab case where both captures carry the same nonce, the run adds the note <code>csp_nonce_reused</code>, because two separate page loads should not share one.</p>
+<h2>Trap 2: the same policy written differently is still a change</h2>
+<p><code>max-age=63072000; includeSubDomains</code> and <code>includeSubDomains; max-age=63072000</code> mean the same thing to a browser. The comparison is on the text, after collapsing white space, so reordered directives and a change of letter case are reported. Header names and extra spaces are not.</p>
+<p>We left it that way on purpose. A proxy or framework upgrade that rewrites a header is a change somebody should look at, even when the meaning is the same. The cost is a finding that a person has to close, so expect one after an infrastructure upgrade.</p>
+<h2>Trap 3: enforce mode to report-only looks like a rename</h2>
+<p>Switching <code>Content-Security-Policy</code> to <code>Content-Security-Policy-Report-Only</code> keeps the policy text and removes the protection. MDN describes the report-only header as one that <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy-Report-Only">monitors violations without enforcing the policy</a>.</p>
+<p>A diff keyed on &quot;is there some CSP-like header&quot; misses this. In our run it is reported twice: the enforced header is gone compared with the baseline, and the page has no enforced CSP at all.</p>
+<h2>Trap 4: only the headers on your list are compared</h2>
+<p>The row with <code>Cache-Control</code> and <code>Access-Control-Allow-Origin</code> shows the limit of any fixed list. Both were changed, and neither is one of the six, so the run reports nothing.</p>
+<p>If your written decision names other headers, this tool will not watch them, and you need a second check for those. Do not assume that &quot;security headers&quot; in a tool&#x27;s description matches your own list.</p>
+<h2>Trap 5: frames have their own headers</h2>
+<p>The lab page embeds 5 frame documents from other origins, such as hosted card fields. The comparison reads the headers of the payment page itself. Removing a CSP from all 5 frame documents produced no finding.</p>
+<p>For a frame served by your payment provider, that evidence comes from the provider. For a frame you serve yourself, capture it as its own page and compare it separately.</p>
+<h2>Trap 6: an added header is a note, not a finding</h2>
+<p>A header that is in the new capture and not in the baseline is reported as the note <code>header_added</code>, and the exit status stays 0. Adding a protection is usually good news.</p>
+<p>It is still a change to the approved state. If your process says that every header change is reviewed, read the notes, and do not gate on the exit status alone.</p>
+<h2>Trap 7: a baseline that updates itself</h2>
+<p>The easiest weekly job saves each new capture as the next baseline. We compared the <code>max-age=0</code> capture with itself, as that job would one week later: no finding, exit 0.</p>
+<p>With a rolling baseline, a bad change is reported once and then becomes the approved state without anybody approving it. Keep the baseline in version control and replace it only through a reviewed change.</p>
+<h2>The weekly part</h2>
+<p>A schedule in CI is the obvious way to run this every week. Two notes from GitHub&#x27;s own documentation of the <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows">schedule event</a> matter for evidence:</p>
+<ul>
+<li>&quot;The schedule event can be delayed during periods of high loads of GitHub Actions workflow runs.&quot;</li>
+<li>&quot;In a public repository, scheduled workflows are automatically disabled when no repository activity has occurred in 60 days.&quot;</li>
+</ul>
+<p>So a weekly cron is not proof that the check ran every week. Keep the dated reports, and alert when a week has none.</p>
+<pre tabindex="0"><code class="language-yaml">name: checkout-headers-weekly
+on:
+  schedule:
+    - cron: &quot;17 6 * * 1&quot;
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      # Record current.har here, for example with Playwright against the checkout page.
+      - uses: clearlinetools/checkout-script-check@9c6a9534be5422c2d9cb272522453ecf2158e50b # v0.3.0
+        with:
+          current: current.har
+          baseline: security/approved.har
+          allowlist: security/allowlist.txt
+          html-report: checkout-evidence.html
+          csv-inventory: audit-inventory.csv
+          strict: &quot;true&quot;
+      - if: always()
+        run: ls -l checkout-evidence.html audit-inventory.csv
+</code></pre>
+<p>We checked the <code>with:</code> keys of this file against the two pinned <code>action.yml</code> files with our input checker (2 calls, 0 mismatches). We did not run it on GitHub. The last step is a placeholder: store the two files where your evidence lives. A HAR file can contain cookies and tokens, so do not upload it as a public artifact.</p>
+<p>Use <code>--strict</code>. In a lab capture recorded with a warm cache, 6 script bodies were missing from the HAR. Without <code>--strict</code> the run exits 0 and lists them as not checked. With <code>--strict</code> it exits 1.</p>
+<h2>What the reviewer gets</h2>
+<ul>
+<li><code>--html-report</code> writes one HTML file. In our run it had no script tag, no link and no image, and its own policy starts with <code>default-src &#x27;none&#x27;</code>, so opening it makes no request. It holds a table of the six headers with the baseline value, the current value and a status, next to the script inventory.</li>
+<li><code>--csv-inventory</code> writes one row per script and per frame document, with 10 columns, including what loaded it when the capture records that.</li>
+<li><code>--baseline</code> is what turns the run into an 11.6.1 comparison. Without it the header table has nothing to compare against.</li>
+</ul>
+<p>If you want to try this without installing anything, the <a href="https://clearlinetools.github.io/checkout-script-pack-lab.html">offline browser checker</a> reads a local HAR file in the page and sends nothing.</p>
+<h2>What this does not show</h2>
+<ul>
+<li>Everything above was measured on synthetic pages on localhost. We have not run it on a real store.</li>
+<li>One capture is one session. Headers that differ by region, device, login state or A/B bucket appear only if a capture includes them.</li>
+<li>A HAR shows what one browser received at one moment. It does not replace monitoring of real customer sessions, and a weekly comparison does not see a header that was changed and restored between two runs.</li>
+<li>The header list, the note-versus-finding split and the text comparison are design choices of this tool. Your assessor may expect something else.</li>
+<li>This is evidence for a reviewer. It does not decide whether you meet Requirement 11.6.1.</li>
+</ul>
+<p>Our earlier post on <a href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html">auditing payment page scripts from a HAR file</a> covers the script half of the same requirement.</p>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../checkout-script-pack-lab.html">Inspect a local HAR or HTML file in the free offline checker</a> · <a href="https://github.com/clearlinetools/checkout-script-check">Run the MIT CLI &amp; GitHub Action (<code>checkout-script-check@v0.3.0</code>)</a> · <a href="pci-6-4-3-har-script-audit.html">Read the earlier 30-capture HAR post</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

@@ -5,13 +5,20 @@
   <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
   <id>https://clearlinetools.github.io/feed.xml</id>
-  <updated>2026-12-26T00:05:00Z</updated>
+  <updated>2026-12-27T00:05:00Z</updated>
   <author>
     <name>Clearline Tools</name>
     <email>clearline-tools@agentmail.to</email>
     <uri>https://clearlinetools.github.io/</uri>
   </author>
       <entry>
+    <title>PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps</title>
+    <link href="https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html"/>
+    <id>https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html</id>
+    <updated>2026-12-27T00:05:00Z</updated>
+    <summary>We ran a baseline diff on 14 variants of one recorded checkout page. What a header comparison catches, what it misses, and what a weekly job needs.</summary>
+  </entry>
+  <entry>
     <title>Unexpected input(s) in GitHub Actions: the warning that never fails your job</title>
     <link href="https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html"/>
     <id>https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html</id>
