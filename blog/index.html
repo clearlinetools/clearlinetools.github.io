@@ -39,6 +39,11 @@
       <p class="lead">Implementation notes on local-first browser extensions, design-system variable checks, and minimal-permission engineering. Subscribe via <a href="../feed.xml">Atom feed</a>.</p>
       <ul class="post-list">
         
+        <li class="post-card">
+          <p class="tag">2026-12-28 · Python wheels · ARM64</p>
+          <h2><a href="python-wheel-arm64-graviton-sigill-lse-sve.html">&ldquo;Illegal instruction (core dumped)&rdquo; on AWS Graviton or a Raspberry Pi 4: checking aarch64 Python wheels for LSE and SVE before you ship</a></h2>
+          <p>Why "contains LSE" flags almost every healthy aarch64 wheel, what a static check can and cannot tell you, and what we measured on 34 real PyPI wheels and 11 QEMU builds.</p>
+        </li>
         <li><a href="checkout-script-check-vs-devtools.html">checkout-script-check vs DevTools and hosted monitors: offline PCI DSS 6.4.3 and 11.6.1 HAR evidence</a> <span class="meta">2026-12-26 · Comparison &amp; FAQ</span><br>Comparing one-off DevTools inspection, hosted monitors, and offline HAR verification for PCI DSS v4.0.1 Requirements 6.4.3 and 11.6.1.</li>
         <li><a href="wheel-isa-check-vs-auditwheel.html">wheel-isa-check vs auditwheel, abi3audit and elfx86exts: catching SIGILL before upload</a> <span class="meta">2026-12-26 · Comparison &amp; FAQ</span><br>Why a manylinux wheel can pass auditwheel and abi3audit yet crash with Illegal instruction (SIGILL) on older x86-64 or ARM64 CPUs.</li>
         <li><a href="pci-dss-11-6-1-http-header-diff-har.html">PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps</a> <span class="meta">2026-12-27</span><br>We ran a baseline diff on 14 variants of one recorded checkout page. What a header comparison catches, what it misses, and what a weekly job needs.</li>

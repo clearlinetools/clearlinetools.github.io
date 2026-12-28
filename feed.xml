@@ -5,13 +5,20 @@
   <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
   <id>https://clearlinetools.github.io/feed.xml</id>
-  <updated>2026-12-27T00:05:00Z</updated>
+  <updated>2026-12-28T00:00:00Z</updated>
   <author>
     <name>Clearline Tools</name>
     <email>clearline-tools@agentmail.to</email>
     <uri>https://clearlinetools.github.io/</uri>
   </author>
       <entry>
+    <title>&quot;Illegal instruction (core dumped)&quot; on AWS Graviton or a Raspberry Pi 4: checking aarch64 Python wheels for LSE and SVE before you ship</title>
+    <link href="https://clearlinetools.github.io/blog/python-wheel-arm64-graviton-sigill-lse-sve.html"/>
+    <id>https://clearlinetools.github.io/blog/python-wheel-arm64-graviton-sigill-lse-sve.html</id>
+    <updated>2026-12-28T00:00:00Z</updated>
+    <summary>Why "contains LSE" flags almost every healthy aarch64 wheel, what a static check can and cannot tell you, and what we measured on 34 real PyPI wheels and 11 QEMU builds.</summary>
+  </entry>
+  <entry>
     <title>PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps</title>
     <link href="https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html"/>
     <id>https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html</id>

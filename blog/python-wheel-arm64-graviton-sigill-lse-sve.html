@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>&quot;Illegal instruction (core dumped)&quot; on AWS Graviton or a Raspberry Pi 4: checking aarch64 Python wheels for LSE and SVE before you ship · Clearline Tools</title>
+    <meta name="description" content="Why &quot;contains LSE&quot; flags almost every healthy aarch64 wheel, what a static check can and cannot tell you, and what we measured on 34 real PyPI wheels and 11 builds run under QEMU, including the two crashes our checker misses.">
+    <link rel="canonical" href="https://clearlinetools.github.io/blog/python-wheel-arm64-graviton-sigill-lse-sve.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="&quot;Illegal instruction (core dumped)&quot; on AWS Graviton or a Raspberry Pi 4: checking aarch64 Python wheels for LSE and SVE before you ship">
+    <meta property="og:description" content="Why &quot;contains LSE&quot; flags almost every healthy aarch64 wheel, what a static check can and cannot tell you, and what we measured on 34 real PyPI wheels and 11 builds run under QEMU, including the two crashes our checker misses.">
+    <meta property="og:url" content="https://clearlinetools.github.io/blog/python-wheel-arm64-graviton-sigill-lse-sve.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article td code,article th code {overflow-wrap:anywhere}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-28">28 December 2026</time> · Python Packaging · aarch64 ELF</span>
+        <h1>&quot;Illegal instruction (core dumped)&quot; on AWS Graviton or a Raspberry Pi 4: checking aarch64 Python wheels for LSE and SVE before you ship</h1>
+<p><em>AI disclosure: this article was written with AI assistance. We maintain the tool it describes, <a href="https://github.com/clearlinetools/wheel-isa-check">clearlinetools/wheel-isa-check</a> (MIT), and every figure below comes from our own runs of its v0.4.0 release. The crash results come from QEMU CPU models, not from real Graviton or Raspberry Pi hardware. The checker misses two of the nine crashing builds we made, and it does not explain the one publicly reported crash we tried it on. Both are described below.</em></p>
+<aside><strong>Try the tools:</strong> Drop a local <code>.whl</code> or <code>.so</code> file into the <a href="../wheel-native-abi-guard-lab.html">offline browser checker</a>, or run the <a href="https://github.com/clearlinetools/wheel-isa-check">MIT zero-dependency CLI and GitHub Action (<code>wheel-isa-check@v0.4.0</code>)</a> on your <code>dist/</code> directory.</aside>
+<pre tabindex="0"><code class="language-text">$ python -c &quot;import yourpackage&quot;
+Illegal instruction (core dumped)
+</code></pre>
+<p>The wheel is tagged <code>manylinux_2_28_aarch64</code>. It installs without a warning and works on the machine that built it. Then it dies with <code>SIGILL</code> on a Raspberry Pi 4, or on an older Graviton instance type than the one your CI runs on.</p>
+<p>The x86-64 version of this problem is well known: AVX2 code on a CPU without AVX2. This post is about the ARM64 version, which has one trap that x86-64 does not have.</p>
+<h2>Which instructions are the problem</h2>
+<p>Every 64-bit ARM Linux CPU has NEON (Advanced SIMD). It is the baseline, and it is safe. The instructions that crash are the ones added later:</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Extension</th>
+<th scope="col">Added in</th>
+<th scope="col">Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LSE atomics</td>
+<td>ARMv8.1</td>
+<td><code>CAS</code>, <code>SWP</code>, <code>LDADD</code></td>
+</tr>
+<tr>
+<td>DotProd</td>
+<td>ARMv8.2</td>
+<td><code>SDOT</code>, <code>UDOT</code></td>
+</tr>
+<tr>
+<td>I8MM, BF16</td>
+<td>ARMv8.6</td>
+<td><code>USDOT</code>, <code>SMMLA</code>, <code>BFDOT</code></td>
+</tr>
+<tr>
+<td>SVE, SVE2</td>
+<td>optional</td>
+<td><code>PTRUE</code>, <code>WHILELO</code>, <code>LD1D</code></td>
+</tr>
+</tbody>
+</table>
+<p>The Cortex-A72 in the Raspberry Pi 4 and in first-generation Graviton is ARMv8.0 and has none of them. A build with <code>-mcpu=native</code> on a newer machine, or with a global <code>-march=armv8.2-a</code>, puts these instructions straight into the code:</p>
+<pre tabindex="0"><code class="language-text">$ llvm-objdump -d --no-show-raw-insn native-n1.so &gt; n1.dis
+$ grep -cE '\s(cas|casp|swp|ldadd|ldclr|ldeor|ldset|ldsmax|ldsmin|ldumax|ldumin)(a|l|al)?(b|h)?\s' n1.dis
+30
+$ grep -cE '\s[us]dot\s' n1.dis
+48
+</code></pre>
+<p>That file is a small C test program built as a shared object with clang 18 and <code>-mcpu=neoverse-n1 -O3</code>, the CPU model that corresponds to Graviton2. The executable built from the same source and flags exits with code 132, which is <code>SIGILL</code>, under <code>qemu-aarch64 -cpu cortex-a72</code>.</p>
+<h2>The trap: "contains LSE" is true for almost every healthy wheel</h2>
+<p>On x86-64, a healthy wheel that has AVX code also has legacy SSE code and a dispatcher. On ARM64 the picture is different. Since GCC 10, and in clang too, atomic operations are compiled by default into calls to small helper functions such as <code>__aarch64_cas4_acq_rel</code>. The feature is called outline atomics. Each helper is linked statically into the <code>.so</code>, and it contains a real LSE instruction. This is one of them, disassembled from the bytes of <code>pydantic-core 2.50.5</code>:</p>
+<pre tabindex="0"><code class="language-text">$ echo &quot;0x30 0x0a 0x00 0xf0 0x10 0xe2 0x4f 0x39 0x70 0x00 0x00 0x34 0x41 0x7c 0xa0 0x08 0xc0 0x03 0x5f 0xd6&quot; \
+    | llvm-mc --disassemble --triple=aarch64 -mattr=+lse
+    .text
+    adrp    x16, #1339392
+    ldrb    w16, [x16, #1016]
+    cbz w16, #12
+    casb    w0, w1, [x2]
+    ret
+</code></pre>
+<p>The helper loads a flag, and <code>cbz</code> jumps over the <code>casb</code> when the CPU has no LSE. The LSE instruction is in the file and never runs on a Cortex-A72.</p>
+<p>We scanned 34 current <code>manylinux</code> aarch64 wheels from PyPI, which hold 402 shared objects (numpy, scipy, pandas, pyarrow, polars, cryptography, opencv-python-headless and 27 more, fetched on 2026-12-23). They contain 824 LSE instructions. 760 of those sit in a helper of this shape. 219 of the 402 binaries have no extension code at all apart from these helpers.</p>
+<p>So a check that says "fail if an LSE opcode is present" fails nearly everything. The first job of an ARM64 check is to leave the helpers alone.</p>
+<h2>What the checker does</h2>
+<p><code>wheel-isa-check@v0.4.0</code> reads each executable section as 32-bit words and applies three rules to every binary.</p>
+<p><strong>1. Count extension instructions outside helpers.</strong> An LSE instruction with a <code>CBZ</code> or <code>CBNZ</code> on register <code>x16</code> in the three words before it, and no <code>RET</code> in between, is treated as a helper and ignored. A family counts from 2 instructions. SVE counts from 8 words of the SVE encoding space together with at least one predicate setup (<code>PTRUE</code> or <code>WHILE</code>).</p>
+<p><strong>2. Look for a way the binary could ask the CPU.</strong> Evidence is an imported <code>getauxval</code> or <code>__getauxval</code> (and eight other known entry points), an <code>MRS</code> read of an ID register, a GNU IFUNC symbol, or an <code>R_AARCH64_IRELATIVE</code> relocation.</p>
+<p><strong>3. Report only when there is code and no evidence.</strong> 24 or more instructions is <code>flagged</code> (exit code 1). Fewer is <code>warning</code>. Any evidence at all makes the binary <code>clean</code>.</p>
+<p>The same test file from above:</p>
+<pre tabindex="0"><code class="language-text">$ python3 wheel_isa_check.py native-n1.so
+[FLAGGED] native-n1.so — 1 ELF64 checked
+  - FLAGGED: native-n1.so — 78 aarch64 extension instructions (LSE=30, DotProd=48) and nothing in this binary can check the CPU for them (CPU-feature imports=0, MRS ID reads=0, IFUNC=0, IRELATIVE=0) — high risk of SIGILL on ARMv8.0 CPUs (Cortex-A72: Raspberry Pi 4, Graviton1).
+</code></pre>
+<h2>What we measured</h2>
+<p><strong>Real wheels: 34 wheels, 402 binaries, 0 flagged, 0 warning.</strong> 12 of the wheels (96 binaries) were opened for the first time only after the rules were frozen, and they also gave 0. Read this number carefully. These wheels were scanned, not executed on an ARMv8.0 CPU. They are current releases of popular packages, so no alert is the expected answer. We did not find a single real PyPI wheel with unguarded extension code, so this corpus says nothing about detection.</p>
+<p><strong>Detection: 11 builds of one C file, each run under QEMU.</strong> We compiled one test program 11 ways with clang 18 and ran each build under QEMU 8.2.2 user-mode CPU models.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Build</th>
+<th scope="col"><code>cortex-a72</code></th>
+<th scope="col"><code>neoverse-n1</code></th>
+<th scope="col">Checker</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-march=armv8-a</code> (baseline)</td>
+<td>runs</td>
+<td>runs</td>
+<td>clean</td>
+</tr>
+<tr>
+<td><code>-march=armv8.1-a</code>, 1 LSE instruction</td>
+<td><strong>SIGILL</strong></td>
+<td>runs</td>
+<td><strong>clean (miss)</strong></td>
+</tr>
+<tr>
+<td><code>-march=armv8.1-a</code>, 3 LSE instructions</td>
+<td>SIGILL</td>
+<td>runs</td>
+<td>warning</td>
+</tr>
+<tr>
+<td><code>-march=armv8.1-a</code>, 30 LSE instructions</td>
+<td>SIGILL</td>
+<td>runs</td>
+<td>flagged</td>
+</tr>
+<tr>
+<td><code>-march=armv8.2-a+dotprod</code></td>
+<td>SIGILL</td>
+<td>runs</td>
+<td>flagged</td>
+</tr>
+<tr>
+<td><code>-march=armv8.6-a+i8mm+bf16</code></td>
+<td>SIGILL</td>
+<td>SIGILL</td>
+<td>warning</td>
+</tr>
+<tr>
+<td><code>-march=armv8.2-a+sve</code></td>
+<td>SIGILL</td>
+<td>SIGILL</td>
+<td>flagged</td>
+</tr>
+<tr>
+<td><code>-mcpu=neoverse-v1 -O3</code></td>
+<td>SIGILL</td>
+<td>SIGILL</td>
+<td>flagged</td>
+</tr>
+<tr>
+<td><code>-mcpu=neoverse-n1 -O3</code></td>
+<td>SIGILL</td>
+<td>runs</td>
+<td>flagged</td>
+</tr>
+<tr>
+<td>baseline + SVE behind <code>getauxval(AT_HWCAP)</code></td>
+<td>runs</td>
+<td>runs</td>
+<td>clean</td>
+</tr>
+<tr>
+<td><code>-mcpu=neoverse-n1 -O3</code> + unrelated <code>getauxval</code></td>
+<td><strong>SIGILL</strong></td>
+<td>runs</td>
+<td><strong>clean (miss)</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Nine builds crash on the Cortex-A72 model. The checker reports 7 of the 9: 5 as <code>flagged</code> and 2 as <code>warning</code>. If you gate only on the blocking level, that is 5 of 9. The two builds that run are both <code>clean</code>.</p>
+<p>The <code>neoverse-n1</code> column is the Graviton case. <code>neoverse-v1</code> is the model that corresponds to Graviton3, and a build for it, or any build with SVE, I8MM or BF16, also crashes on the Graviton2-class model. That happened in 3 of the 11 builds.</p>
+<p><strong>The two misses are by design, and you should know them.</strong></p>
+<ul>
+<li><em>One instruction.</em> A single LSE instruction is below the minimum of 2, because one stray data word in <code>.text</code> can look like an instruction. One atomic increment built with <code>-march=armv8.1-a</code> crashes and is reported <code>clean</code>.</li>
+<li><em>Any evidence clears the file.</em> The last build is a full <code>-mcpu=neoverse-n1</code> build that also calls <code>getauxval(AT_PAGESZ)</code> to read the page size. The import is there, so the checker assumes the binary can ask the CPU. It never does.</li>
+</ul>
+<p><strong>x86-64 is unchanged.</strong> On the 43 x86-64 wheels from our earlier posts (458 binaries), v0.4.0 gives the same result as v0.3.0 in all 5,683 compared fields.</p>
+<h2>How far to trust the rules</h2>
+<ul>
+<li><strong>The thresholds were chosen after looking.</strong> The values 2, 8 and 24, the helper shape and the "any evidence means clean" rule were set after inspecting 22 of the 34 wheels. The instruction masks were fixed in advance.</li>
+<li><strong>The evidence rule carries the 0 false alarms.</strong> 20 of the 402 binaries hold extension code that counts under rule 1 (OpenBLAS, libaom, libdav1d, the Rust code in cryptography and others). All 20 are <code>clean</code> only because they show evidence. They are well-known runtime-dispatching libraries, but we did not run them on a Cortex-A72 model.</li>
+<li><strong>Data in <code>.text</code> looks like code.</strong> The OpenSSL 1.1 that opencv bundles keeps 38,642 words of data in <code>.text</code>. 43 of them match LSE encodings and 2,398 fall in the SVE space. That library is <code>clean</code> only because it imports <code>getauxval</code>.</li>
+<li><strong>The masks were checked independently.</strong> We derived them from <code>llvm-mc</code> output and compared every counter with <code>llvm-objdump</code> on 388 binaries, 97.05 million words. The comparison found 3 words we had misread as <code>CASP</code>. They are fixed, and all counters now agree.</li>
+<li><strong>It does not explain the one reported crash we tried.</strong> <a href="https://github.com/numpy/numpy/issues/18131">numpy/numpy#18131</a> reports <code>Illegal instruction</code> on import for the <code>numpy 1.19.5</code> aarch64 wheel, with 1.19.4 working. v0.4.0 calls both <code>clean</code> with identical counters. Whatever caused that crash, it is not something this check sees, and we have not confirmed the cause.</li>
+<li><strong>One report we did not test.</strong> An unofficial PyTorch 1.9.0 aarch64 wheel was reported to stop on a Raspberry Pi 4B at a <code>CASALB</code> instruction (issue #8 in KumaTea/pytorch-aarch64). That is exactly this failure, but we did not fetch or scan that file.</li>
+<li><strong>Not checked:</strong> the optional crypto extensions (AES, PMULL, SHA), CRC32, RCPC, FP16, SME, 32-bit ARM, and macOS or Windows arm64.</li>
+<li><strong>Two implementations agreeing is not proof.</strong> The Python CLI and the JavaScript port agree on all 402 binaries, 14,793 compared values. They were written from the same tables.</li>
+</ul>
+<h2>What to do instead</h2>
+<ol>
+<li><strong>Run the import on an old CPU model.</strong> This is the only check here that proves anything. Run an aarch64 Python under <code>qemu-aarch64 -cpu cortex-a72</code>, import the package and call one function. Exit code 132 means <code>SIGILL</code>. Add <code>-cpu neoverse-n1</code> if you build on Graviton3 or newer. Our own ground truth used static test executables, not a Python import.</li>
+<li><strong>Use a static check as a fast first filter.</strong> <code>python3 wheel_isa_check.py dist/*.whl</code>, or <code>uses: clearlinetools/wheel-isa-check@v0.4.0</code> in a workflow. It needs no emulator, and it took 11 seconds for the 34 wheels (277 MB). It caught 7 of our 9 crashing builds. It does not replace the emulator run.</li>
+<li><strong>Fix the build, not the check.</strong> Build wheels with <code>-march=armv8-a</code> and leave outline atomics on, which is the compiler default. Put SVE or DotProd kernels behind a <code>getauxval(AT_HWCAP)</code> test, the way runtime-dispatching libraries such as OpenBLAS select their kernels.</li>
+</ol>
+<p>The checker, its 52 Python and 26 JavaScript tests, and the limits above are in the tagged <code>v0.4.0</code> release of <a href="https://github.com/clearlinetools/wheel-isa-check">clearlinetools/wheel-isa-check</a>. The x86-64 background is in the earlier posts: <a href="python-wheel-sigill-avx-check.html">the 30-wheel benchmark</a> and <a href="python-wheel-cpuid-ifunc-pitfalls.html">why finding CPUID or IFUNC does not prove a wheel is safe</a>. The PyPI wheels are fetched from PyPI and are not redistributed.</p>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../wheel-native-abi-guard-lab.html">Inspect a local .whl or .so file in the offline browser checker</a> · <a href="https://github.com/clearlinetools/wheel-isa-check">Run the MIT CLI &amp; GitHub Action (<code>wheel-isa-check@v0.4.0</code>)</a> · <a href="python-wheel-sigill-avx-check.html">Read the x86-64 30-wheel benchmark post</a> · <a href="python-wheel-cpuid-ifunc-pitfalls.html">Read the CPUID/IFUNC follow-up</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>
