@@ -2,108 +2,115 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Clearline Tools Engineering Notes</title>
   <subtitle>Local-first safety tools for designers and engineers.</subtitle>
-  <link href="https://clearlinetools.github.io/feed.xml" rel="self" type="application/atom+xml"/>
-  <link href="https://clearlinetools.github.io/blog/" rel="alternate" type="text/html"/>
-  <id>https://clearlinetools.github.io/feed.xml</id>
-  <updated>2026-12-28T00:00:00Z</updated>
+  <link href="https://clearline-tools.com/feed.xml" rel="self" type="application/atom+xml"/>
+  <link href="https://clearline-tools.com/blog/" rel="alternate" type="text/html"/>
+  <id>https://clearline-tools.com/feed.xml</id>
+  <updated>2026-12-29T03:20:00Z</updated>
   <author>
     <name>Clearline Tools</name>
-    <email>clearline-tools@agentmail.to</email>
-    <uri>https://clearlinetools.github.io/</uri>
+    <email>support@clearline-tools.com</email>
+    <uri>https://clearline-tools.com/</uri>
   </author>
       <entry>
+    <title>&quot;Invalid secret, ... is not defined in the referenced workflow&quot;: the secrets contract of GitHub Actions reusable workflows</title>
+    <link href="https://clearline-tools.com/blog/gha-reusable-workflow-secrets-contract-pitfalls.html"/>
+    <id>https://clearline-tools.com/blog/gha-reusable-workflow-secrets-contract-pitfalls.html</id>
+    <updated>2026-12-29T03:20:00Z</updated>
+    <summary>Two GitHub Actions errors come from one comparison of a caller's secrets block with on.workflow_call.secrets. What secrets: inherit skips, and how to test it before merge.</summary>
+  </entry>
+  <entry>
     <title>&quot;Illegal instruction (core dumped)&quot; on AWS Graviton or a Raspberry Pi 4: checking aarch64 Python wheels for LSE and SVE before you ship</title>
-    <link href="https://clearlinetools.github.io/blog/python-wheel-arm64-graviton-sigill-lse-sve.html"/>
-    <id>https://clearlinetools.github.io/blog/python-wheel-arm64-graviton-sigill-lse-sve.html</id>
+    <link href="https://clearline-tools.com/blog/python-wheel-arm64-graviton-sigill-lse-sve.html"/>
+    <id>https://clearline-tools.com/blog/python-wheel-arm64-graviton-sigill-lse-sve.html</id>
     <updated>2026-12-28T00:00:00Z</updated>
     <summary>Why "contains LSE" flags almost every healthy aarch64 wheel, what a static check can and cannot tell you, and what we measured on 34 real PyPI wheels and 11 QEMU builds.</summary>
   </entry>
   <entry>
     <title>PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps</title>
-    <link href="https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html"/>
-    <id>https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html</id>
+    <link href="https://clearline-tools.com/blog/pci-dss-11-6-1-http-header-diff-har.html"/>
+    <id>https://clearline-tools.com/blog/pci-dss-11-6-1-http-header-diff-har.html</id>
     <updated>2026-12-27T00:05:00Z</updated>
     <summary>We ran a baseline diff on 14 variants of one recorded checkout page. What a header comparison catches, what it misses, and what a weekly job needs.</summary>
   </entry>
   <entry>
     <title>Unexpected input(s) in GitHub Actions: the warning that never fails your job</title>
-    <link href="https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html"/>
-    <id>https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html</id>
+    <link href="https://clearline-tools.com/blog/github-actions-unexpected-inputs-silent-ignore.html"/>
+    <id>https://clearline-tools.com/blog/github-actions-unexpected-inputs-silent-ignore.html</id>
     <updated>2026-12-26T00:05:00Z</updated>
     <summary>The runner prints Unexpected input(s) as a warning and keeps going, so a misspelled or renamed with: key silently falls back to the default. Where it comes from in actions/runner and how to fail on it before merge.</summary>
   </entry>
   <entry>
     <title>We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false</title>
-    <link href="https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html" />
-    <id>https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html</id>
+    <link href="https://clearline-tools.com/blog/gha-81-oss-repos-input-audit.html" />
+    <id>https://clearline-tools.com/blog/gha-81-oss-repos-input-audit.html</id>
     <updated>2026-12-25T00:05:00Z</updated>
     <summary>Unexpected input(s), required inputs and $/ references across 81 pinned open-source repositories (8,180 uses: calls), with a public manifest so you can re-run all of it.</summary>
   </entry>
 <entry>
     <title>&quot;Why wasn&#39;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3</title>
-    <link href="https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html" />
-    <id>https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html</id>
+    <link href="https://clearline-tools.com/blog/pci-6-4-3-dynamic-script-initiator-har.html" />
+    <id>https://clearline-tools.com/blog/pci-6-4-3-dynamic-script-initiator-har.html</id>
     <updated>2026-12-24T00:05:00Z</updated>
     <summary>A HAR lists scripts added at runtime, but only some HARs say what loaded them. We tested the _initiator field on 11 recorded checkout cases and list the traps.</summary>
   </entry>
 <entry>
     <title>&quot;Illegal instruction (core dumped)&quot; on import: why finding CPUID or IFUNC does not prove a Python wheel is safe</title>
-    <link href="https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html"/>
-    <id>https://clearlinetools.github.io/blog/python-wheel-cpuid-ifunc-pitfalls.html</id>
+    <link href="https://clearline-tools.com/blog/python-wheel-cpuid-ifunc-pitfalls.html"/>
+    <id>https://clearline-tools.com/blog/python-wheel-cpuid-ifunc-pitfalls.html</id>
     <updated>2026-12-23T00:05:00Z</updated>
     <summary>Eight traps in statically checking manylinux wheels for AVX, measured on 43 real PyPI wheels, including three mistakes we found in our own checker.</summary>
   </entry>
   <entry>
     <title>&quot;Unexpected input(s)&quot; in GitHub Actions: 7 input pitfalls with reusable workflows and actions</title>
-    <link href="https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html"/>
-    <id>https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html</id>
+    <link href="https://clearline-tools.com/blog/gha-reusable-workflow-input-pitfalls.html"/>
+    <id>https://clearline-tools.com/blog/gha-reusable-workflow-input-pitfalls.html</id>
     <updated>2026-12-22T12:30:00Z</updated>
     <summary>Why a stale with: key is a warning on an action but a broken run on a reusable workflow, and six other input traps from checking 30 public version bumps.</summary>
   </entry>
   <entry>
     <title>Your payment page HTML does not list all its scripts: a 30-capture HAR test</title>
-    <link href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html" rel="alternate" type="text/html"/>
-    <id>https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html</id>
+    <link href="https://clearline-tools.com/blog/pci-6-4-3-har-script-audit.html" rel="alternate" type="text/html"/>
+    <id>https://clearline-tools.com/blog/pci-6-4-3-har-script-audit.html</id>
     <published>2026-12-22T08:45:00Z</published>
     <updated>2026-12-22T08:45:00Z</updated>
     <summary>We compared a CSP check, a static HTML check, and a local HAR baseline diff on 30 controlled checkout pages mapped to PCI DSS 6.4.3 and 11.6.1.</summary>
   </entry>
   <entry>
     <title>Why auditwheel passes Python wheels that crash with SIGILL (30-wheel x86-64 benchmark)</title>
-    <link href="https://clearlinetools.github.io/blog/python-wheel-sigill-avx-check.html" rel="alternate" type="text/html"/>
-    <id>https://clearlinetools.github.io/blog/python-wheel-sigill-avx-check.html</id>
+    <link href="https://clearline-tools.com/blog/python-wheel-sigill-avx-check.html" rel="alternate" type="text/html"/>
+    <id>https://clearline-tools.com/blog/python-wheel-sigill-avx-check.html</id>
     <published>2026-12-22T06:40:00Z</published>
     <updated>2026-12-22T06:40:00Z</updated>
     <summary>How 30 unmodified Linux x86-64 PyPI wheels behaved under QEMU Nehalem, and why auditwheel, abi3audit, elfx86exts, and vector-encoding ratio checks produce sharply different results.</summary>
   </entry>
   <entry>
     <title>When a GitHub Actions update drops an input name</title>
-    <link href="https://clearlinetools.github.io/blog/github-actions-input-drift.html" rel="alternate" type="text/html"/>
-    <id>https://clearlinetools.github.io/blog/github-actions-input-drift.html</id>
+    <link href="https://clearline-tools.com/blog/github-actions-input-drift.html" rel="alternate" type="text/html"/>
+    <id>https://clearline-tools.com/blog/github-actions-input-drift.html</id>
     <published>2026-12-21T07:23:00Z</published>
     <updated>2026-12-22T06:40:00Z</updated>
     <summary>How 30 public GitHub Actions updates exposed missing inputs, stale keys and one trap in replaying mutable tags.</summary>
   </entry>
   <entry>
     <title>Before you delete in Azure Portal or Cloudflare Dashboard</title>
-    <link href="https://clearlinetools.github.io/blog/azure-cloudflare-delete-check.html" rel="alternate" type="text/html"/>
-    <id>https://clearlinetools.github.io/blog/azure-cloudflare-delete-check.html</id>
+    <link href="https://clearline-tools.com/blog/azure-cloudflare-delete-check.html" rel="alternate" type="text/html"/>
+    <id>https://clearline-tools.com/blog/azure-cloudflare-delete-check.html</id>
     <published>2026-12-16T01:59:01+09:00</published>
     <updated>2026-12-16T01:59:01+09:00</updated>
     <summary>Two tabs, two environments, one resource name. Practice a delete click, compare the right IDs and see where a browser prompt can miss a change.</summary>
   </entry>
   <entry>
     <title>Telling your production Cloudflare account apart in the dashboard (before you delete something)</title>
-    <link href="https://clearlinetools.github.io/blog/cloudflare-production-account.html" rel="alternate" type="text/html"/>
-    <id>https://clearlinetools.github.io/blog/cloudflare-production-account.html</id>
+    <link href="https://clearline-tools.com/blog/cloudflare-production-account.html" rel="alternate" type="text/html"/>
+    <id>https://clearline-tools.com/blog/cloudflare-production-account.html</id>
     <published>2026-12-11T15:30:00+09:00</published>
     <updated>2026-12-14T22:41:43+09:00</updated>
     <summary>Cloudflare has no built-in "this is production" marker in the dashboard. What you can do natively (names, separate accounts, roles, pinned account IDs) and how to add a visible banner and a typed confirmation in your own browser.</summary>
   </entry>
   <entry>
     <title>How to build a local-only MV3 "production console" guard without sending page content anywhere</title>
-    <link href="https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html" rel="alternate" type="text/html"/>
-    <id>https://clearlinetools.github.io/blog/aws-console-prod-guard-mv3.html</id>
+    <link href="https://clearline-tools.com/blog/aws-console-prod-guard-mv3.html" rel="alternate" type="text/html"/>
+    <id>https://clearline-tools.com/blog/aws-console-prod-guard-mv3.html</id>
     <published>2026-12-09T04:30:00+09:00</published>
     <updated>2026-12-14T22:43:52+09:00</updated>
     <summary>Design notes for a local-first Chrome Manifest V3 production console guard: optional host permissions, 12-digit AWS account ID normalization, Shadow DOM isolation outside document.body, and capture-phase click replay checks for destructive buttons.</summary>

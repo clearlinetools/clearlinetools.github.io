@@ -1,8 +1,8 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "@id": "https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html#faq",
-  "url": "https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html",
+  "@id": "https://clearline-tools.com/blog/wheel-isa-check-vs-auditwheel.html#faq",
+  "url": "https://clearline-tools.com/blog/wheel-isa-check-vs-auditwheel.html",
   "inLanguage": "en",
   "mainEntity": [
     {

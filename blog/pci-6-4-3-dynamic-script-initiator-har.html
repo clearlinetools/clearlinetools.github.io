@@ -7,13 +7,13 @@
     <meta name="referrer" content="no-referrer">
     <title>&quot;Why wasn&#x27;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3 · Clearline Tools</title>
     <meta name="description" content="A HAR lists scripts that were added at runtime, but only some HARs say what added them. We tested the _initiator field on 11 recorded checkout cases and list the traps.">
-    <link rel="canonical" href="https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html">
+    <link rel="canonical" href="https://clearline-tools.com/blog/pci-6-4-3-dynamic-script-initiator-har.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
     <link rel="icon" href="../favicon.svg">
     <meta property="og:type" content="article">
     <meta property="og:title" content="&quot;Why wasn&#x27;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3">
     <meta property="og:description" content="A HAR lists scripts that were added at runtime, but only some HARs say what added them. We tested the _initiator field on 11 recorded checkout cases and list the traps.">
-    <meta property="og:url" content="https://clearlinetools.github.io/blog/pci-6-4-3-dynamic-script-initiator-har.html">
+    <meta property="og:url" content="https://clearline-tools.com/blog/pci-6-4-3-dynamic-script-initiator-har.html">
     <link rel="stylesheet" href="../site.css">
     <style>
       main {max-width:53rem}
@@ -51,7 +51,7 @@
         <h1>&quot;Why wasn&#x27;t this script in our checkout HTML?&quot; Tracing dynamic script injection in HAR files for PCI DSS 6.4.3</h1>
 <p><em>AI disclosure: this article and the test code were written with AI assistance. The numbers come from our own runs on synthetic checkout pages served from localhost, not from real stores or real payment providers. We maintain the tool used here, <a href="https://github.com/clearlinetools/checkout-script-check">clearlinetools/checkout-script-check</a>, which is MIT licensed.</em></p>
 <aside><strong>Try the tools:</strong> Drop a local checkout <code>.har</code> or <code>.html</code> capture into the <a href="../checkout-script-pack-lab.html">free offline browser checker</a>, or run the zero-dependency MIT CLI and GitHub Action <a href="https://github.com/clearlinetools/checkout-script-check"><code>checkout-script-check@v0.3.0</code></a> on a HAR file.</aside>
-<p>A reader of <a href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html">our earlier post on payment page HAR files</a> asked how a HAR check should treat scripts that are injected at runtime or loaded through a tag manager. This post is the long answer.</p>
+<p>A reader of <a href="https://clearline-tools.com/blog/pci-6-4-3-har-script-audit.html">our earlier post on payment page HAR files</a> asked how a HAR check should treat scripts that are injected at runtime or loaded through a tag manager. This post is the long answer.</p>
 <p>The situation is familiar to anyone who has prepared a script inventory for PCI DSS v4.0.1 Requirement 6.4.3. The reviewer points at a row and asks: &quot;Why wasn&#x27;t this script in our checkout HTML? Who loaded it?&quot; The served HTML has four script tags with a <code>src</code> and one inline script. The browser requested nine script files. Requirement 6.4.3 asks you to authorize each script on the payment page, assure its integrity and keep an inventory with a written justification, and &quot;something added it at runtime&quot; is not a justification.</p>
 <p>The short answer has two parts:</p>
 <ol>
@@ -123,7 +123,7 @@
 /pixel2.js,script,/loader/tag-loader.js,/loader/tag-loader.js &lt;- /tm.js &lt;- /checkout,third_party_script,[TO COMPLETE: written business or technical justification]
 </code></pre>
 <p>The same fields are in the JSON report, in SARIF result properties, and in the HTML and Markdown evidence reports. The older <code>--csv</code> output keeps its six columns.</p>
-<p>The checks from the earlier post (runtime scripts, SRI, CSP and the baseline comparison) also run in the <a href="https://clearlinetools.github.io/checkout-script-pack-lab.html">free offline browser checker</a>, which reads the file in the page and uploads nothing. The loader columns described here are in the command-line tool.</p>
+<p>The checks from the earlier post (runtime scripts, SRI, CSP and the baseline comparison) also run in the <a href="https://clearline-tools.com/checkout-script-pack-lab.html">free offline browser checker</a>, which reads the file in the page and uploads nothing. The loader columns described here are in the command-line tool.</p>
 <h2>Backward compatibility, measured</h2>
 <p>A capture without <code>_initiator</code> must give exactly the output it gave before. We checked that on the 50 captures used for earlier releases (30 recorded again in this run with the generator of the first benchmark, and the 20 files of the multi-provider lab as recorded for 0.2.0): 400 command lines, with and without <code>--strict</code>, in text, JSON, CSV and SARIF form. All 400 gave byte-identical output, exit status included, under 0.2.0 and 0.3.0.</p>
 <p>The Python CLI and the JavaScript engine agreed on 8,136 of 8,136 built-in and random inputs, 2,400 of which contain <code>_initiator</code> objects of mixed shapes, including malformed ones, loops and deep stacks. The unit tests are 52 for Python and 38 for JavaScript.</p>
@@ -143,7 +143,7 @@
       <aside><strong>Next steps:</strong> <a href="../checkout-script-pack-lab.html">Inspect a local HAR or HTML file in the free offline checker</a> · <a href="https://github.com/clearlinetools/checkout-script-check">Run the MIT CLI &amp; GitHub Action (<code>checkout-script-check@v0.3.0</code>)</a> · <a href="pci-6-4-3-har-script-audit.html">Read the earlier 30-capture HAR post</a></aside>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
     </footer>
   </body>
 </html>

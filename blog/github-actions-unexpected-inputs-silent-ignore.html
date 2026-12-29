@@ -7,13 +7,13 @@
     <meta name="referrer" content="no-referrer">
     <title>&quot;Unexpected input(s) &#x27;...&#x27;, valid inputs are [...]&quot; in GitHub Actions: the warning that never fails your job · Clearline Tools</title>
     <meta name="description" content="The runner prints this line as a warning and keeps going, so a misspelled or renamed with key just stops working. Where it comes from and how to fail on it before merge.">
-    <link rel="canonical" href="https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html">
+    <link rel="canonical" href="https://clearline-tools.com/blog/github-actions-unexpected-inputs-silent-ignore.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
     <link rel="icon" href="../favicon.svg">
     <meta property="og:type" content="article">
     <meta property="og:title" content="&quot;Unexpected input(s) &#x27;...&#x27;, valid inputs are [...]&quot; in GitHub Actions: the warning that never fails your job">
     <meta property="og:description" content="The runner prints this line as a warning and keeps going, so a misspelled or renamed with key just stops working. Where it comes from and how to fail on it before merge.">
-    <meta property="og:url" content="https://clearlinetools.github.io/blog/github-actions-unexpected-inputs-silent-ignore.html">
+    <meta property="og:url" content="https://clearline-tools.com/blog/github-actions-unexpected-inputs-silent-ignore.html">
     <link rel="stylesheet" href="../site.css">
     <style>
       main {max-width:53rem}
@@ -137,7 +137,7 @@ repos:
           workflows-dir: .github/workflows
           github-token: ${{ secrets.GITHUB_TOKEN }}
 </code></pre>
-<p>If you would rather not install anything, the <a href="https://clearlinetools.github.io/gha-contract-guard-lab.html">browser version</a> takes two pasted YAML files and works offline.</p>
+<p>If you would rather not install anything, the <a href="https://clearline-tools.com/gha-contract-guard-lab.html">browser version</a> takes two pasted YAML files and works offline.</p>
 <p>You may not need our tool at all. <a href="https://github.com/rhysd/actionlint/blob/main/docs/checks.md">actionlint</a> checks <code>with:</code> keys for local actions and for the popular actions whose metadata it ships. If every action you call is in that set, it may already cover you. What it cannot know is an action outside that set.</p>
 <h2>What this does not show</h2>
 <ul>
@@ -154,7 +154,7 @@ repos:
       <aside><strong>Next steps:</strong> <a href="../gha-contract-guard-lab.html">Try a workflow in the offline input checker</a> · <a href="https://github.com/clearlinetools/gha-input-check">Run the MIT CLI &amp; GitHub Action (<code>gha-input-check@v0.3.1</code>)</a> · <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">Re-run the 81-repository benchmark</a> · <a href="gha-reusable-workflow-input-pitfalls.html">Read the earlier post on 7 input pitfalls</a></aside>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
     </footer>
   </body>
 </html>

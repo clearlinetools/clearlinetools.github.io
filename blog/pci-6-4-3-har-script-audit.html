@@ -7,13 +7,13 @@
     <meta name="referrer" content="no-referrer">
     <title>Your payment page HTML does not list all its scripts: a 30-capture HAR test · Clearline Tools</title>
     <meta name="description" content="We compared a CSP check, a static HTML check and a HAR baseline diff on 30 controlled checkout pages mapped to PCI DSS 6.4.3 and 11.6.1.">
-    <link rel="canonical" href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html">
+    <link rel="canonical" href="https://clearline-tools.com/blog/pci-6-4-3-har-script-audit.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
     <link rel="icon" href="../favicon.svg">
     <meta property="og:type" content="article">
     <meta property="og:title" content="Your payment page HTML does not list all its scripts: a 30-capture HAR test">
     <meta property="og:description" content="We compared a CSP check, a static HTML check and a HAR baseline diff on 30 controlled checkout pages mapped to PCI DSS 6.4.3 and 11.6.1.">
-    <meta property="og:url" content="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html">
+    <meta property="og:url" content="https://clearline-tools.com/blog/pci-6-4-3-har-script-audit.html">
     <link rel="stylesheet" href="../site.css">
     <style>
       main {max-width:53rem}
@@ -61,12 +61,12 @@
             &quot;sri&quot;: static_map.get(url, &quot;&quot;),
         }</code></pre><p><code>static_map</code> holds the script tags from the served HTML. A script that is in the HAR but not in that map was added at runtime. Compare the URLs with an allowlist for 6.4.3. Compare the hashes and headers with an approved earlier HAR for 11.6.1.</p><h2>Before you use this on a real page</h2><p>The prototype is short because the test pages are tidy. Real captures need more care:</p><ol><li>1. <strong>A missing body is not an empty script.</strong> Browsers can leave <code>content.text</code> out of a HAR. The loop above would hash an empty string and report a change that never happened.</li><li>2. <strong>Nonces should change.</strong> If your CSP uses a new nonce for each response, a plain header comparison reports drift every time. Replace the nonce before comparing. The prototype does not do this.</li><li>3. <strong>Inline data causes noise.</strong> A script block with a cart ID or token has a new hash on every load. Move the data to a JSON block.</li><li>4. <strong>HAR files are sensitive.</strong> They can contain cookies, tokens and form values. Use a test card and a sanitized export, and do not attach the file to a public issue.</li></ol><h2>What this does not show</h2><p>We wrote both the pages and the checks. A score of 20 out of 20 means the rules fire on known problems. It does not tell you the detection rate on real stores. We did not use real payment captures, because they contain customer and session data that cannot be published.</p><p>A HAR also records one session. It misses scripts that load only for some visitors, regions or times of day. It does not show code run through <code>eval</code> or inline scripts inserted at runtime. Treat a HAR check as evidence for a release or a scheduled review. It complements monitoring of real user sessions and does not replace it. Passing it is not a PCI DSS compliance decision.</p><h2>Try it</h2><p>The <a href="https://github.com/clearlinetools/clearlinetools.github.io/tree/main/benchmarks/checkout-script-check">benchmark folder</a> has the generator, the comparison script and the result for each case. Set the Chromium path in the generator to the one on your machine, then run:</p><pre tabindex="0"><code class="language-sh">work=$(mktemp -d)
 node generate_har_corpus.mjs &quot;$work&quot;
-python3 -B compare_all.py &quot;$work&quot; &quot;$work/results.tsv&quot;</code></pre><p>To check one capture without installing anything, use the <a href="https://clearlinetools.github.io/checkout-script-pack-lab.html">free offline browser checker</a>. It reads the file in your tab and does not upload it. It handles missing bodies and nonces as described above.</p>
+python3 -B compare_all.py &quot;$work&quot; &quot;$work/results.tsv&quot;</code></pre><p>To check one capture without installing anything, use the <a href="https://clearline-tools.com/checkout-script-pack-lab.html">free offline browser checker</a>. It reads the file in your tab and does not upload it. It handles missing bodies and nonces as described above.</p>
       </article>
       <aside><strong>Next steps:</strong> <a href="../checkout-script-pack-lab.html">Inspect a local HAR or HTML file in the free offline checker</a> · <a href="https://github.com/clearlinetools/checkout-script-check">Run the zero-dep CLI / GitHub Action</a></aside>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
     </footer>
   </body>
 </html>

@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LEZ9CjotLl1Po0Vt2614Xi1QHDEGINX3oImJUquxHMY='; style-src 'sha256-ttqTFd8oplfo6IoSL0qApQzsNhBsIPd2h3AgQSQDO/w='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xbyAkMdNptgdaKEHGyuXZ9+oNNbXXXEBMjCVJk0517M='; style-src 'sha256-ttqTFd8oplfo6IoSL0qApQzsNhBsIPd2h3AgQSQDO/w='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PCI DSS 6.4.3 &amp; 11.6.1 checkout script checker for HAR files · Clearline Tools</title>
   <meta name="description" content="Check a payment page HAR or HTML file for unapproved scripts, missing SRI, weak CSP and header or script changes. Shows which script injected which from the HAR _initiator data. Runs locally in your browser and exports an audit inventory CSV.">
-  <link rel="canonical" href="https://clearlinetools.github.io/checkout-script-pack-lab.html">
+  <link rel="canonical" href="https://clearline-tools.com/checkout-script-pack-lab.html">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath fill='%23b62932' d='M0 0h20v10H0z'/%3E%3Cpath fill='%231d2425' d='M0 13h20v3l-10 8L0 16z'/%3E%3C/svg%3E">
   <meta property="og:title" content="Check the scripts and headers on your payment page">
   <meta property="og:description" content="Drop a HAR file or try an example. See which script loaded which, and download an audit inventory CSV. The check runs in this tab, even offline.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://clearlinetools.github.io/checkout-script-pack-lab.html">
+  <meta property="og:url" content="https://clearline-tools.com/checkout-script-pack-lab.html">
   <style>*{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{color-scheme:light;--ink:#182726;--teal:#075e53;--red:#b62932;--rule:#cfd8d3;--muted:#4f625e;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
@@ -310,7 +310,7 @@ jobs:
       <p class="public" id="public-note"><strong>GitHub issues are public.</strong> Never paste HAR files, private code, payment page URLs, credentials or customer data. You need a GitHub account.</p>
       <div class="private" data-copy-group>
         <h3>Rather not post in public? Email us</h3>
-        <p class="address"><code id="email">clearline-tools@agentmail.to</code></p>
+        <p class="address"><code id="email">support@clearline-tools.com</code></p>
         <div class="copy-row"><button type="button" data-copy="email">Copy email</button><button type="button" data-copy="inquiry">Copy inquiry template</button><span class="copy-status" role="status"></span></div>
         <details><summary>Read the inquiry template</summary><pre id="inquiry"></pre></details>
         <p>Or open your email app: <a id="pass-mail">ask about the $79 pass</a> or <a id="ci-mail">ask about annual CI</a>.</p>
@@ -1593,7 +1593,7 @@ loadExample("initiator");
 const cutoff = Date.parse(byId("deadline").dateTime);
 const start = cutoff - 14 * 86400000;
 const REPO = "https://github.com/clearlinetools/checkout-script-check";
-const INBOX = "clearline-tools@agentmail.to";
+const INBOX = "support@clearline-tools.com";
 const SUBJECT = "[Early-Access] checkout-script-pack";
 const plans = [
   { id: "pass", name: "$79 one-time audit pass", label: "request:one-time", title: "Request: one-time audit pass ($79)" },

@@ -7,13 +7,13 @@
     <meta name="referrer" content="no-referrer">
     <title>PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps · Clearline Tools</title>
     <meta name="description" content="We ran a baseline diff on 14 variants of one recorded checkout page. What a header comparison catches, what it misses, and what a weekly job needs.">
-    <link rel="canonical" href="https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html">
+    <link rel="canonical" href="https://clearline-tools.com/blog/pci-dss-11-6-1-http-header-diff-har.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
     <link rel="icon" href="../favicon.svg">
     <meta property="og:type" content="article">
     <meta property="og:title" content="PCI DSS 11.6.1 and HTTP headers: diffing Content-Security-Policy, HSTS and X-Frame-Options between two HAR files, and 7 traps">
     <meta property="og:description" content="We ran a baseline diff on 14 variants of one recorded checkout page. What a header comparison catches, what it misses, and what a weekly job needs.">
-    <meta property="og:url" content="https://clearlinetools.github.io/blog/pci-dss-11-6-1-http-header-diff-har.html">
+    <meta property="og:url" content="https://clearline-tools.com/blog/pci-dss-11-6-1-http-header-diff-har.html">
     <link rel="stylesheet" href="../site.css">
     <style>
       main {max-width:53rem}
@@ -137,7 +137,7 @@ jobs:
 <li><code>--csv-inventory</code> writes one row per script and per frame document, with 10 columns, including what loaded it when the capture records that.</li>
 <li><code>--baseline</code> is what turns the run into an 11.6.1 comparison. Without it the header table has nothing to compare against.</li>
 </ul>
-<p>If you want to try this without installing anything, the <a href="https://clearlinetools.github.io/checkout-script-pack-lab.html">offline browser checker</a> reads a local HAR file in the page and sends nothing.</p>
+<p>If you want to try this without installing anything, the <a href="https://clearline-tools.com/checkout-script-pack-lab.html">offline browser checker</a> reads a local HAR file in the page and sends nothing.</p>
 <h2>What this does not show</h2>
 <ul>
 <li>Everything above was measured on synthetic pages on localhost. We have not run it on a real store.</li>
@@ -146,13 +146,13 @@ jobs:
 <li>The header list, the note-versus-finding split and the text comparison are design choices of this tool. Your assessor may expect something else.</li>
 <li>This is evidence for a reviewer. It does not decide whether you meet Requirement 11.6.1.</li>
 </ul>
-<p>Our earlier post on <a href="https://clearlinetools.github.io/blog/pci-6-4-3-har-script-audit.html">auditing payment page scripts from a HAR file</a> covers the script half of the same requirement.</p>
+<p>Our earlier post on <a href="https://clearline-tools.com/blog/pci-6-4-3-har-script-audit.html">auditing payment page scripts from a HAR file</a> covers the script half of the same requirement.</p>
 
       </article>
       <aside><strong>Next steps:</strong> <a href="../checkout-script-pack-lab.html">Inspect a local HAR or HTML file in the free offline checker</a> · <a href="https://github.com/clearlinetools/checkout-script-check">Run the MIT CLI &amp; GitHub Action (<code>checkout-script-check@v0.3.0</code>)</a> · <a href="pci-6-4-3-har-script-audit.html">Read the earlier 30-capture HAR post</a></aside>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
     </footer>
   </body>
 </html>

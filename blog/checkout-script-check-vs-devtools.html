@@ -8,14 +8,14 @@
     <meta name="referrer" content="no-referrer">
     <title>How do I turn a DevTools HAR into a payment-page script inventory? · Clearline Tools</title>
     <meta name="description" content="Trace a checkout script’s initiator, record authorization and compare response headers. See what Chrome DevTools, production monitoring and checkout-script-check v0.3.0 can each establish.">
-    <link rel="canonical" href="https://clearlinetools.github.io/blog/checkout-script-check-vs-devtools.html">
+    <link rel="canonical" href="https://clearline-tools.com/blog/checkout-script-check-vs-devtools.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
     <link rel="alternate" type="application/ld+json" href="checkout-script-check-vs-devtools.jsonld">
     <link rel="icon" href="../favicon.svg">
     <meta property="og:type" content="article">
     <meta property="og:title" content="How do I turn a DevTools HAR into a payment-page script inventory?">
     <meta property="og:description" content="Trace a checkout script’s initiator, record authorization and compare response headers. See what Chrome DevTools, production monitoring and checkout-script-check v0.3.0 can each establish.">
-    <meta property="og:url" content="https://clearlinetools.github.io/blog/checkout-script-check-vs-devtools.html">
+    <meta property="og:url" content="https://clearline-tools.com/blog/checkout-script-check-vs-devtools.html">
     <link rel="stylesheet" href="../site.css">
     <link rel="stylesheet" href="comparison.css">
   </head>
@@ -59,7 +59,7 @@ python3 checkout_script_check.py "$case_dir/current.har" \
         <h2>What the 61 test scenarios establish</h2>
         <p>The maintainers built local test pages and recorded 61 scenarios. The CLI reproduced 82 expected findings across 40 planted-change scenarios. The 19 clean controls had no findings. It also reproduced two known misses, a change inside an approved cross-origin frame and an added <code>iframe srcdoc</code>. Across the initiator cases, the record includes 73 loader rows and 17 chains attached to findings.</p>
         <p>These are synthetic captures from 54 distinct designs, with seven scenarios recorded again to include initiator data. They establish reproducibility on those captures. They do not measure detection on real merchant traffic.</p>
-        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearlinetools.github.io/blog/checkout-script-check-vs-devtools.html#faq">
+        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearline-tools.com/blog/checkout-script-check-vs-devtools.html#faq">
           <h2>Frequently asked questions</h2>
           <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
             <h3 itemprop="name">Why is the initiator visible in DevTools but missing from my CSV?</h3>
@@ -91,7 +91,7 @@ python3 checkout_script_check.py "$case_dir/current.har" \
       <aside>Inspect a saved HAR on this device with the <a href="../checkout-script-pack-lab.html">offline checkout checker</a>. For a repeatable command-line check, use the <a href="https://github.com/clearlinetools/checkout-script-check/tree/v0.3.0">MIT repository for checkout-script-check v0.3.0</a>.</aside>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
     </footer>
   </body>
 </html>

@@ -8,14 +8,14 @@
     <meta name="referrer" content="no-referrer">
     <title>Why can a manylinux wheel pass auditwheel and still crash with SIGILL? · Clearline Tools</title>
     <meta name="description" content="Compare auditwheel, abi3audit, elfx86exts and wheel-isa-check v0.4.0 when a wheel imports on the build machine but fails on an older x86-64 or ARM64 CPU.">
-    <link rel="canonical" href="https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html">
+    <link rel="canonical" href="https://clearline-tools.com/blog/wheel-isa-check-vs-auditwheel.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
     <link rel="alternate" type="application/ld+json" href="wheel-isa-check-vs-auditwheel.jsonld">
     <link rel="icon" href="../favicon.svg">
     <meta property="og:type" content="article">
     <meta property="og:title" content="Why can a manylinux wheel pass auditwheel and still crash with SIGILL?">
     <meta property="og:description" content="Compare auditwheel, abi3audit, elfx86exts and wheel-isa-check v0.4.0 when a wheel imports on the build machine but fails on an older x86-64 or ARM64 CPU.">
-    <meta property="og:url" content="https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html">
+    <meta property="og:url" content="https://clearline-tools.com/blog/wheel-isa-check-vs-auditwheel.html">
     <link rel="stylesheet" href="../site.css">
     <link rel="stylesheet" href="comparison.css">
   </head>
@@ -52,7 +52,7 @@
         <h2>What happened on the 77 recorded wheels?</h2>
         <p>The static replay covers 43 x86-64 and 34 aarch64 PyPI wheels, with 860 binaries checked. On the main x86-64 set, a recorded QEMU Nehalem probe crashed on 20 wheels. The scanner flagged 17 and warned on the other three. It reported none of the ten that ran. Warnings only block a release if you enable <code>--fail-on-warning</code>.</p>
         <p>On the 13 additional x86-64 builds, <code>imops 0.13.0</code> was a false alarm. Its probe ran successfully, but the scanner missed the <code>_v3</code> naming convention for an optimized sibling. All 34 aarch64 wheels (402 binaries) scanned clean. None of those wheels was run on an ARMv8.0 CPU in this benchmark.</p>
-        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearlinetools.github.io/blog/wheel-isa-check-vs-auditwheel.html#faq">
+        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearline-tools.com/blog/wheel-isa-check-vs-auditwheel.html#faq">
           <h2>Frequently asked questions</h2>
           <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
             <h3 itemprop="name">Should I remove AVX2 just because elfx86exts found it?</h3>
@@ -86,7 +86,7 @@
       <aside>Drop a local wheel or ELF shared object into the <a href="../wheel-native-abi-guard-lab.html">offline wheel checker</a>. For a repeatable command-line check, use the <a href="https://github.com/clearlinetools/wheel-isa-check/tree/v0.4.0">MIT repository for wheel-isa-check v0.4.0</a>.</aside>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
     </footer>
   </body>
 </html>

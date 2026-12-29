@@ -8,14 +8,14 @@
     <meta name="referrer" content="no-referrer">
     <title>actionlint vs gha-input-check for inputs at a pinned GitHub Actions ref · Clearline Tools</title>
     <meta name="description" content="Which checker catches an unknown with: key at a full commit SHA? Compare actionlint’s built-in checks with remote action and reusable-workflow contracts in gha-input-check v0.4.0.">
-    <link rel="canonical" href="https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html">
+    <link rel="canonical" href="https://clearline-tools.com/blog/gha-input-check-vs-actionlint.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
     <link rel="alternate" type="application/ld+json" href="gha-input-check-vs-actionlint.jsonld">
     <link rel="icon" href="../favicon.svg">
     <meta property="og:type" content="article">
     <meta property="og:title" content="actionlint vs gha-input-check for inputs at a pinned GitHub Actions ref">
     <meta property="og:description" content="Which checker catches an unknown with: key at a full commit SHA? Compare actionlint’s built-in checks with remote action and reusable-workflow contracts in gha-input-check v0.4.0.">
-    <meta property="og:url" content="https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html">
+    <meta property="og:url" content="https://clearline-tools.com/blog/gha-input-check-vs-actionlint.html">
     <link rel="stylesheet" href="../site.css">
     <link rel="stylesheet" href="comparison.css">
   </head>
@@ -50,7 +50,7 @@
         </table>
         <h2>A warning on a pinned action</h2>
         <p>At commit <code>611c616</code> of <code>psf/requests</code>, the lock-issues workflow passed <code>issue-lock-inactive-days</code> to a pinned revision of <code>dessant/lock-threads</code>. That revision declared <code>issue-inactive-days</code>. The release README gives the full caller and callee SHAs and the two unknown keys. When reviewing a similar warning, open the definition at the SHA in the step before renaming the input.</p>
-        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html#faq">
+        <div id="faq" itemscope itemtype="https://schema.org/FAQPage" itemid="https://clearline-tools.com/blog/gha-input-check-vs-actionlint.html#faq">
           <h2>Frequently asked questions</h2>
           <div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
             <h3 itemprop="name">Can actionlint catch an unknown input without network access?</h3>
@@ -81,7 +81,7 @@
       <aside>Paste the caller YAML and target definition into the <a href="../gha-contract-guard-lab.html">offline workflow checker</a>. For a repeatable command-line check, use the <a href="https://github.com/clearlinetools/gha-input-check/tree/v0.4.0">MIT repository for gha-input-check v0.4.0</a>.</aside>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
     </footer>
   </body>
 </html>

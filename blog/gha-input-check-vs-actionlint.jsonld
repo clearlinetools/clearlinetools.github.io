@@ -1,8 +1,8 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "@id": "https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html#faq",
-  "url": "https://clearlinetools.github.io/blog/gha-input-check-vs-actionlint.html",
+  "@id": "https://clearline-tools.com/blog/gha-input-check-vs-actionlint.html#faq",
+  "url": "https://clearline-tools.com/blog/gha-input-check-vs-actionlint.html",
   "inLanguage": "en",
   "mainEntity": [
     {

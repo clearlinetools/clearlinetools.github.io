@@ -7,34 +7,34 @@
     <meta name="referrer" content="no-referrer">
     <title>We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false · Clearline Tools</title>
     <meta name="description" content="Unexpected input(s), required inputs and $/ references in 81 pinned open-source repositories, with a public manifest so you can re-run all of it.">
-    <link rel="canonical" href="https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html">
+    <link rel="canonical" href="https://clearline-tools.com/blog/gha-81-oss-repos-input-audit.html">
     <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
     <link rel="icon" href="../favicon.svg">
     <meta property="og:type" content="article">
     <meta property="og:title" content="We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false">
     <meta property="og:description" content="Unexpected input(s), required inputs and $/ references in 81 pinned open-source repositories, with a public manifest so you can re-run all of it.">
-    <meta property="og:url" content="https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html">
+    <meta property="og:url" content="https://clearline-tools.com/blog/gha-81-oss-repos-input-audit.html">
     <link rel="stylesheet" href="../site.css">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
-  "@id": "https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html#article",
+  "@id": "https://clearline-tools.com/blog/gha-81-oss-repos-input-audit.html#article",
   "headline": "We ran our GitHub Actions input checker on 81 OSS repos (8,180 uses: calls checked): 355 of its 368 errors were false",
   "description": "Unexpected input(s), required inputs and $/ references in 81 pinned open-source repositories, with a public manifest so you can re-run all of it.",
-  "url": "https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html",
-  "mainEntityOfPage": "https://clearlinetools.github.io/blog/gha-81-oss-repos-input-audit.html",
+  "url": "https://clearline-tools.com/blog/gha-81-oss-repos-input-audit.html",
+  "mainEntityOfPage": "https://clearline-tools.com/blog/gha-81-oss-repos-input-audit.html",
   "datePublished": "2026-12-25",
   "dateModified": "2026-12-25",
   "inLanguage": "en",
   "author": {
-    "@id": "https://clearlinetools.github.io/#organization"
+    "@id": "https://clearline-tools.com/#organization"
   },
   "publisher": {
-    "@id": "https://clearlinetools.github.io/#organization"
+    "@id": "https://clearline-tools.com/#organization"
   },
   "isPartOf": {
-    "@id": "https://clearlinetools.github.io/#website"
+    "@id": "https://clearline-tools.com/#website"
   },
   "about": {
     "@id": "https://github.com/clearlinetools/gha-input-check#software"
@@ -178,7 +178,7 @@
 <p>Here GitHub's own code disagrees with itself. The runner's input loading warns about undeclared inputs and has no check for <code>required</code>. GitHub's language service reports "Missing required input" as an error. A composite action simply sees an empty string. We have not seen whether those ten workflows succeed.</p>
 <p>So version 0.3.0 keeps the default (a mismatch, exit code 1) and adds <code>--lenient-required</code>, which reports these as advisories. With that flag the corpus shows 6 mismatches, and 8 repositories exit 1.</p>
 <h2>Two things our last article got wrong</h2>
-<p>In <a href="https://clearlinetools.github.io/blog/gha-reusable-workflow-input-pitfalls.html">the earlier article on input pitfalls</a> we wrote that our checker compares reusable-workflow input names exactly, and called that a conservative choice. GitHub's workflow parser lower-cases both sides before it compares them. Version 0.3.0 ignores case for reusable workflows too. We read this in the parser's source and have not confirmed it against GitHub's server.</p>
+<p>In <a href="https://clearline-tools.com/blog/gha-reusable-workflow-input-pitfalls.html">the earlier article on input pitfalls</a> we wrote that our checker compares reusable-workflow input names exactly, and called that a conservative choice. GitHub's workflow parser lower-cases both sides before it compares them. Version 0.3.0 ignores case for reusable workflows too. We read this in the parser's source and have not confirmed it against GitHub's server.</p>
 <p>We also wrote that the cache of fetched definitions had no expiry. That is how a tag such as <code>@v4</code> goes stale without telling you. Version 0.3.0 fetches tags and branches again after 24 hours by default, and never expires a full commit SHA. This part is covered by unit tests only. In the corpus run every cached copy was fresh.</p>
 <p>One more, found on the way: for five calls written as <code>uses: *alias</code>, the reported line was the line of the YAML anchor, not the call. All 2,123 located results now point at the call line or the key line.</p>
 <h2>After the fixes</h2>
@@ -271,7 +271,7 @@ Checked 7 call(s) across 1 workflow file(s): 1 mismatch(es), 0 fetch/parse error
       <aside><strong>Next steps:</strong> <a href="https://github.com/clearlinetools/gha-input-check/tree/main/benchmarks/corpus-81">Re-run the 81-repository benchmark</a> · <a href="../gha-contract-guard-lab.html">Try a workflow in the offline input checker</a> · <a href="https://github.com/clearlinetools/gha-input-check">Run the MIT CLI &amp; GitHub Action (<code>gha-input-check@v0.3.1</code>)</a> · <a href="gha-reusable-workflow-input-pitfalls.html">Read the earlier post on 7 input pitfalls</a></aside>
     </main>
     <footer>
-      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
     </footer>
   </body>
 </html>
