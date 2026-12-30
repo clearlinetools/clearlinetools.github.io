@@ -6,7 +6,7 @@
   <url><loc>https://clearline-tools.com/mode-safe-swap.html</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://clearline-tools.com/mode-contrast-audit.html</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://clearline-tools.com/contrast-matrix.html</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://clearline-tools.com/blog/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://clearline-tools.com/blog/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://clearline-tools.com/blog/azure-cloudflare-delete-check.html</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://clearline-tools.com/blog/cloudflare-production-account.html</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://clearline-tools.com/blog/aws-console-prod-guard-mv3.html</loc><lastmod>2026-12-14</lastmod></url>
@@ -38,4 +38,8 @@
   <url><loc>https://clearline-tools.com/blog/pci-dss-11-6-1-http-header-diff-har.html</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://clearline-tools.com/blog/python-wheel-arm64-graviton-sigill-lse-sve.html</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://clearline-tools.com/blog/gha-reusable-workflow-secrets-contract-pitfalls.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url>
+    <loc>https://clearline-tools.com/blog/python-wheel-glibc-version-not-found-manylinux.html</loc>
+    <lastmod>2026-12-30</lastmod>
+  </url>
 </urlset>

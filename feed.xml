@@ -5,12 +5,20 @@
   <link href="https://clearline-tools.com/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearline-tools.com/blog/" rel="alternate" type="text/html"/>
   <id>https://clearline-tools.com/feed.xml</id>
-  <updated>2026-12-29T03:20:00Z</updated>
+  <updated>2026-12-30T00:05:00Z</updated>
   <author>
     <name>Clearline Tools</name>
     <email>support@clearline-tools.com</email>
     <uri>https://clearline-tools.com/</uri>
   </author>
+
+  <entry>
+    <title>version `GLIBC_2.34&#39; not found: what a manylinux wheel tag promises, and how to check it before upload</title>
+    <link href="https://clearline-tools.com/blog/python-wheel-glibc-version-not-found-manylinux.html" />
+    <id>https://clearline-tools.com/blog/python-wheel-glibc-version-not-found-manylinux.html</id>
+    <updated>2026-12-30T00:05:00Z</updated>
+    <summary>Where the loader message comes from, how a wheel can need a newer glibc than its tag says, what auditwheel checks and what it does not, with commands and output.</summary>
+  </entry>
       <entry>
     <title>&quot;Invalid secret, ... is not defined in the referenced workflow&quot;: the secrets contract of GitHub Actions reusable workflows</title>
     <link href="https://clearline-tools.com/blog/gha-reusable-workflow-secrets-contract-pitfalls.html"/>

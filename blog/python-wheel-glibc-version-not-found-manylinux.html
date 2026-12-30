@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>version `GLIBC_2.34&#x27; not found: what a manylinux wheel tag promises, and how to check it before upload · Clearline Tools</title>
+    <meta name="description" content="Where the loader message comes from, how a wheel can need a newer glibc than its tag says, what auditwheel checks and what it does not, with commands and output.">
+    <link rel="canonical" href="https://clearline-tools.com/blog/python-wheel-glibc-version-not-found-manylinux.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="version `GLIBC_2.34&#x27; not found: what a manylinux wheel tag promises, and how to check it before upload">
+    <meta property="og:description" content="Where the loader message comes from, how a wheel can need a newer glibc than its tag says, what auditwheel checks and what it does not, with commands and output.">
+    <meta property="og:url" content="https://clearline-tools.com/blog/python-wheel-glibc-version-not-found-manylinux.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-30">30 December 2026</time> · Python Packaging · Error message · GLIBC</span>
+        <h1>version `GLIBC_2.34&#x27; not found: what a manylinux wheel tag promises, and how to check it before upload</h1>
+<p><em>AI disclosure: this article was written with AI assistance, and so was the tool it uses. The first error line below shows the usual shape of the message; every command output after it is from our own runs on 2026-12-25, and the example library was written for this article. We maintain <a href="https://github.com/clearlinetools/wheel-isa-check">wheel-isa-check</a>, an MIT-licensed checker.</em></p>
+<aside><strong>Try the tools:</strong> Drop a local <code>.whl</code> or <code>.so</code> file into the <a href="../wheel-native-abi-guard-lab.html">offline browser checker</a>, or run the zero-dependency MIT CLI and GitHub Action <a href="https://github.com/clearlinetools/wheel-isa-check"><code>wheel-isa-check@v0.4.0</code></a> on your <code>dist/</code> directory.</aside>
+<p>A Python import of a compiled extension can fail like this on an older Linux system:</p>
+<pre tabindex="0"><code class="language-text">ImportError: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.34&#x27; not found (required by .../site-packages/pkg/_native.so)
+</code></pre>
+<p>Python did not write that sentence. The dynamic loader of the C library did, and Python wrapped it in an <code>ImportError</code>. This post shows where the sentence comes from, what a <code>manylinux</code> tag has to do with it, what <code>auditwheel</code> checks and what it leaves out, and how to test a wheel file for both gaps before it is uploaded.</p>
+<h2>Where the message comes from</h2>
+<p>A shared library records which versions of each C library symbol it needs. The loader compares that list with the versions the installed <code>libc.so.6</code> defines, and stops at the first one that is missing. The format string is in glibc&#x27;s <a href="https://github.com/bminor/glibc/blob/glibc-2.39/elf/dl-version.c">elf/dl-version.c</a>, line 144 at tag <code>glibc-2.39</code>:</p>
+<pre tabindex="0"><code class="language-text">144:     &quot;version `%s&#x27; not found (required by %s)&quot;, string, name);
+</code></pre>
+<p>You can see the list without an old machine. We built a small library on Ubuntu with glibc 2.39 and gcc 13.3.0. It starts one thread:</p>
+<pre tabindex="0"><code class="language-c">/* Example written for the article: a shared library that starts one thread.
+   Built on a glibc 2.34+ machine, pthread_create binds to GLIBC_2.34. */
+#include &lt;pthread.h&gt;
+#include &lt;stdlib.h&gt;
+
+static void *work(void *arg) { return arg; }
+
+long glibcdemo_run(const char *text) {
+    pthread_t t;
+    if (pthread_create(&amp;t, NULL, work, NULL) == 0) pthread_join(t, NULL);
+    return strtol(text, NULL, 10);
+}
+</code></pre>
+<pre tabindex="0"><code class="language-text">$ gcc -O2 -shared -fPIC -o _native.so glibcdemo.c
+$ objdump -T _native.so | grep GLIBC
+0000000000000000      DF *UND*	0000000000000000 (GLIBC_2.4)  __stack_chk_fail
+0000000000000000      DF *UND*	0000000000000000 (GLIBC_2.2.5) strtol
+0000000000000000      DF *UND*	0000000000000000 (GLIBC_2.34) pthread_create
+0000000000000000      DF *UND*	0000000000000000 (GLIBC_2.34) pthread_join
+0000000000000000  w   DF *UND*	0000000000000000 (GLIBC_2.2.5) __cxa_finalize
+</code></pre>
+<p>The highest entry is the floor of the file: <code>GLIBC_2.34</code>, because of <code>pthread_create</code>. The source code has nothing new in it. The symbol version depends on the machine that compiled it.</p>
+<p>To get the message itself, we unpacked the <code>libc6</code> package of Debian 11 (glibc 2.31) into a folder and asked its loader to resolve the library:</p>
+<pre tabindex="0"><code class="language-text">$ old/lib/x86_64-linux-gnu/ld-2.31.so --library-path old/lib/x86_64-linux-gnu --list ./_native.so
+./_native.so: old/lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.34&#x27; not found (required by ./_native.so)
+</code></pre>
+<p>That is the loader&#x27;s part of the <code>ImportError</code> above. We did not run <code>pip</code> or a Python import on a Debian 11 system.</p>
+<h2>What the manylinux tag promises</h2>
+<p><a href="https://peps.python.org/pep-0600/">PEP 600</a> defines the tag <code>manylinux_X_Y_x86_64</code> as a promise: the wheel works on a system with glibc X.Y or newer. <code>pip</code> reads the system&#x27;s glibc version and does not pick a wheel whose tag asks for more.</p>
+<p>So when the error appears, the tag and the binary went different ways somewhere. Two routes are worth checking first:</p>
+<ul>
+<li><strong>The file name says less than the binary needs.</strong> A <code>manylinux_2_17</code> wheel that holds a library with a <code>GLIBC_2.34</code> floor installs everywhere and fails on import.</li>
+<li><strong>The binary never passed a tag check.</strong> It was compiled on a newer machine and then copied: a virtual environment or <code>site-packages</code> folder moved from a build image to an older runtime image, for example.</li>
+</ul>
+<p>The rest of this post is about the first route, because that one can be tested on the wheel file.</p>
+<h2>What auditwheel checks, and what it does not</h2>
+<p>Nothing in the wheel format ties the tag to the binary. We packed the library above into two wheel files with a short script, one named <code>manylinux_2_38_x86_64</code> and one named <code>manylinux_2_17_x86_64.manylinux2014_x86_64</code>. Both are valid archives.</p>
+<p><code>auditwheel</code> 6.8.2 does notice the wrong one, when it is run on it:</p>
+<pre tabindex="0"><code class="language-text">$ auditwheel show wrong/*.whl
+
+glibcdemo-0.1.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+is consistent with the following platform tag:
+&quot;manylinux_2_34_x86_64&quot;.
+</code></pre>
+<p><code>auditwheel repair --plat manylinux_2_17_x86_64</code> on the same file stops with exit status 2 and the words &quot;too-recent versioned symbols&quot;. A wrong GLIBC tag therefore comes from a build that skips this step, sets the platform name by hand, or runs the step on a different file from the one that is uploaded.</p>
+<p>What <code>auditwheel</code> does not look at is the instruction set. We took one real wheel from PyPI, <code>ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl</code>, and ran both tools on the same bytes:</p>
+<pre tabindex="0"><code class="language-text">$ auditwheel show ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl
+
+ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl is consistent with
+the following platform tag: &quot;manylinux_2_34_x86_64&quot;.
+</code></pre>
+<pre tabindex="0"><code class="language-text">$ python3 wheel_isa_check.py --fail-on-glibc-mismatch ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl
+[FLAGGED] ambers-0.4.5-cp312-cp312-manylinux_2_34_x86_64.whl — 1 ELF64 checked (GLIBC&lt;=2.34)
+  - FLAGGED: ambers/_ambers.cpython-312-x86_64-linux-gnu.so — Widespread VEX/EVEX vector encoding (97% modern across 351/368 active 4 KiB regions in .text) — high risk of SIGILL on x86-64-v2 CPUs.
+exit status: 1
+</code></pre>
+<p>The tag is right and the GLIBC floor matches it. The file still holds AVX code with no CPU check, and in our record of 2026-12-20 it ended with <code>SIGILL</code> under QEMU with a Nehalem CPU model. That run was not repeated today. This describes one file as published on PyPI, not the project&#x27;s other releases, and we did not contact the project.</p>
+<h2>One check for both</h2>
+<p><code>wheel-isa-check@v0.4.0</code> reads the <code>.gnu.version_r</code> section of every ELF file in the wheel and compares the highest <code>GLIBC_*</code> entry with the lowest <code>manylinux</code> tag in the file name. Its instruction-set part covers x86-64 (AVX, AVX2, AVX-512) and, from v0.4.0, aarch64 (LSE, DotProd, I8MM, BF16, SVE) in a binary that has no way to ask the CPU for these features. On the wrongly named wheel:</p>
+<pre tabindex="0"><code class="language-text">$ python3 wheel_isa_check.py wrong/*.whl
+[CLEAN] glibcdemo-0.1.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl — 1 ELF64 checked (GLIBC&lt;=2.34; EXCEEDS manylinux_2.17)
+exit status: 0
+
+$ python3 wheel_isa_check.py --fail-on-glibc-mismatch wrong/*.whl
+[CLEAN] glibcdemo-0.1.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl — 1 ELF64 checked (GLIBC&lt;=2.34; EXCEEDS manylinux_2.17)
+exit status: 1
+</code></pre>
+<p>Two things to notice. The mismatch is printed by default, but it changes the exit status only with <code>--fail-on-glibc-mismatch</code>. And the verdict word stays <code>CLEAN</code>, because the verdict is about instruction sets; the GLIBC result is the text in brackets. With <code>--sarif</code> the same finding is rule <code>glibc-floor</code>, level <code>warning</code>:</p>
+<pre tabindex="0"><code class="language-text">glibc-floor warning | glibcdemo/_native.so requires GLIBC_2.34, but the wheel tag promises GLIBC 2.17.
+</code></pre>
+<p>The same wheel named <code>manylinux_2_38_x86_64</code> gives <code>[CLEAN]</code>, <code>(GLIBC&lt;=2.34)</code> and exit status 0 with the flag.</p>
+<p>In a release workflow, the step sits between the build and the upload. This is the snippet from the README; we did not run it on GitHub for this article:</p>
+<pre tabindex="0"><code class="language-yaml">- name: Check built wheels for SIGILL risk (AVX on x86-64, LSE/SVE on aarch64)
+  uses: clearlinetools/wheel-isa-check@v0.4.0
+  with:
+    path: dist/
+    fail-on-glibc-mismatch: &quot;true&quot;
+</code></pre>
+<p>For a single file, the <a href="https://clearline-tools.com/wheel-native-abi-guard-lab.html">offline browser checker</a> reads a <code>.whl</code> or <code>.so</code> in the tab, without an upload, and lists the GLIBC versions it finds.</p>
+<h2>How often is the tag wrong on PyPI?</h2>
+<p>In the set we can re-run, never. <a href="https://github.com/clearlinetools/wheel-isa-check/tree/main/benchmarks/corpus-77">benchmarks/corpus-77</a> lists 77 PyPI wheels (43 x86-64, 34 aarch64) with 860 checked binaries. We downloaded all 77 again on 2026-12-25 and every result matched the record:</p>
+<table><thead><tr><th scope="col"></th><th scope="col" style="text-align:right">Wheels</th><th scope="col" style="text-align:right">GLIBC floor above the tag</th><th scope="col" style="text-align:right"><code>flagged</code> for instruction sets</th></tr></thead><tbody><tr><td>x86-64</td><td style="text-align:right">43</td><td style="text-align:right">0</td><td style="text-align:right">26</td></tr><tr><td>aarch64</td><td style="text-align:right">34</td><td style="text-align:right">0</td><td style="text-align:right">0</td></tr></tbody></table>
+<p>The lowest tag is glibc 2.17 on 34 of the 77 files, 2.27 on 25 and 2.34 on 4. The corpus is not a random sample of PyPI: the x86-64 part was chosen around projects with public <code>SIGILL</code> reports. What it supports is narrow. On published wheels in this set, the GLIBC tag was always right and the instruction set was the part nobody had checked. The GLIBC flag is a guard for builds that skip the repair step, not a common defect in published wheels.</p>
+<h2>What this does not show</h2>
+<ul>
+<li><strong>Only <code>GLIBC_*</code> versions are compared.</strong> <code>GLIBCXX_*</code> (libstdc++), other libraries and musl are not. <code>auditwheel</code> covers those; keep it in the build.</li>
+<li><strong>The tag is read from the file name.</strong> A bare <code>.so</code> has no tag, so its floor is printed and nothing is compared.</li>
+<li><strong>The check is static.</strong> It does not import the wheel. A <code>clean</code> result is not a proof that the wheel runs, and the instruction-set verdict is a heuristic with known misses, listed in the README.</li>
+<li><strong>The loader message was produced with <code>--list</code></strong> on glibc 2.31, not by importing a module with Python on an old distribution.</li>
+<li><strong>The demo wheels were made for this article.</strong> We have no public example of a wheel on PyPI with a GLIBC floor above its tag.</li>
+<li><strong>An honest tag does not help a copied binary.</strong> If your failure comes from moving a built environment to an older image, compare the glibc versions of the two images.</li>
+</ul>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../wheel-native-abi-guard-lab.html">Inspect a local .whl or .so file in the offline browser checker</a> · <a href="https://github.com/clearlinetools/wheel-isa-check">Run the MIT CLI &amp; GitHub Action (<code>wheel-isa-check@v0.4.0</code>)</a> · <a href="https://github.com/clearlinetools/wheel-isa-check/tree/main/benchmarks/corpus-77">Re-run the 77-wheel benchmark</a> · <a href="python-wheel-sigill-avx-check.html">Read the 30-wheel SIGILL post</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>
