@@ -12,7 +12,14 @@
     <uri>https://clearline-tools.com/</uri>
   </author>
 
-  <entry>
+    <entry>
+    <title>PCI DSS 6.4.3 Script Inventory CSV from One Browser HAR File</title>
+    <link href="https://clearline-tools.com/blog/pci-dss-6-4-3-script-inventory-csv-from-har.html"/>
+    <id>https://clearline-tools.com/blog/pci-dss-6-4-3-script-inventory-csv-from-har.html</id>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <summary>Export a PCI DSS 6.4.3 script inventory CSV with initiator evidence from a single browser HAR file using checkout-script-check v0.3.0.</summary>
+  </entry>
+<entry>
     <title>version `GLIBC_2.34&#39; not found: what a manylinux wheel tag promises, and how to check it before upload</title>
     <link href="https://clearline-tools.com/blog/python-wheel-glibc-version-not-found-manylinux.html" />
     <id>https://clearline-tools.com/blog/python-wheel-glibc-version-not-found-manylinux.html</id>

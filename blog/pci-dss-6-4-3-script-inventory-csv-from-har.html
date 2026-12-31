@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>PCI DSS 4.0.1 Requirement 6.4.3: a script inventory CSV for QSA review, built from one browser HAR file · Clearline Tools</title>
+    <meta name="description" content="Record the payment page once, keep an allowlist with reasons, and get a CSV of which scripts ran, why each is approved and what loaded it. Evidence, not a verdict.">
+    <link rel="canonical" href="https://clearline-tools.com/blog/pci-dss-6-4-3-script-inventory-csv-from-har.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="PCI DSS 4.0.1 Requirement 6.4.3: a script inventory CSV for QSA review, built from one browser HAR file">
+    <meta property="og:description" content="Record the payment page once, keep an allowlist with reasons, and get a CSV of which scripts ran, why each is approved and what loaded it. Evidence, not a verdict.">
+    <meta property="og:url" content="https://clearline-tools.com/blog/pci-dss-6-4-3-script-inventory-csv-from-har.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2026-12-31">31 December 2026</time> · PCI DSS 4.0.1 · Script inventory · HAR</span>
+        <h1>PCI DSS 4.0.1 Requirement 6.4.3: a script inventory CSV for QSA review, built from one browser HAR file</h1>
+<p><em>AI disclosure: this article was written with AI assistance, and so was the tool it uses. Every capture in it is a synthetic test page served from our own machine (<code>*.localhost</code>), not a real shop or payment provider. Every command output is from our own runs on 2026-12-25. We maintain <a href="https://github.com/clearlinetools/checkout-script-check">checkout-script-check</a>, an MIT-licensed checker. Nothing here decides whether you comply with PCI DSS.</em></p>
+<aside><strong>Try the tools:</strong> Drop a local checkout <code>.har</code> or <code>.html</code> capture into the <a href="../checkout-script-pack-lab.html">offline browser checker</a>, or run the zero-dependency MIT CLI and GitHub Action <a href="https://github.com/clearlinetools/checkout-script-check"><code>checkout-script-check@v0.3.0</code></a> on a HAR file.</aside>
+<p>An assessor who reviews a payment page usually starts with one request: show me the list of scripts, and for each one, who approved it and why it is there.</p>
+<p>In our words, PCI DSS v4.0.1 Requirement 6.4.3 asks for three things for every script that loads and runs in the customer&#x27;s browser on a payment page: a method to confirm it is authorized, a method to assure its integrity, and an inventory with a written business or technical justification. That is a paraphrase. The text of the standard sits behind a licence step in the <a href="https://www.pcisecuritystandards.org/document_library/">PCI SSC document library</a>, so read the exact wording in your copy.</p>
+<p>The hard part of the inventory is not the tags in your HTML. It is the scripts that other scripts add at runtime. This post builds the list from a browser capture, with one Python file that reads files from disk. There is no agent on the production site and no hosted service in the path.</p>
+<h2>Step 1: record one capture</h2>
+<p>In Chrome DevTools, open the Network panel, turn on <strong>Disable cache</strong>, reload the payment page in a fresh tab and export the HAR. Use the sanitized export and a test card. A HAR file can hold cookies, tokens and form data, so handle it as a secret.</p>
+<p>Chrome writes a non-standard <code>_initiator</code> object into each entry. It records what caused each request, and it is the source of the &quot;who loaded this&quot; columns below.</p>
+<h2>Step 2: write the allowlist with reasons</h2>
+<p>One entry per line. Text after white space and <code>#</code> is the reason. These lines are from the synthetic checkout in the benchmark:</p>
+<pre tabindex="0"><code class="language-text">/assets/checkout.js # First-party checkout bundle, release 2026.12 (change CHG-1042)
+http://psp-a.localhost:8653/v3/sdk.js # PSP A card SDK, needed for the hosted card fields
+http://tags.localhost:8653/tm.js # Tag manager container, security review SEC-77
+http://tags.localhost:8653/analytics.js?cb=* # Analytics tag loaded by the tag manager; the query is a cache buster
+http://wallet.localhost:8653/button
+</code></pre>
+<p>The last entry has no reason on purpose.</p>
+<h2>Step 3: run the check and write the CSV</h2>
+<p>This is <code>checkout-script-check@v0.3.0</code> on a clean capture of the synthetic checkout (<code>initiator/N4-approved-chain-control</code> in the benchmark folder linked below):</p>
+<pre tabindex="0"><code class="language-text">$ python3 checkout_script_check.py current.har --baseline baseline.har --allowlist allowlist.txt --csv-inventory inventory.csv
+Page http://shop.localhost:8653/checkout: 0 findings, 11 scripts (3 added at runtime, 1 inline, 3 inside cross-origin frames)
+</code></pre>
+<p>The exit status is 0. The file has 16 rows (the 11 scripts and 5 frame documents) and these 10 columns:</p>
+<pre tabindex="0"><code class="language-text">url,kind,authorized,sri_attribute,observed_sha384,initiator_type,initiator_url,initiator_chain,injection_path,justification
+</code></pre>
+<p>Five of the 16 rows, with seven of the columns (<code>url</code>, <code>kind</code>, <code>authorized</code>, <code>initiator_type</code>, <code>injection_path</code>, <code>initiator_chain</code>, <code>justification</code>):</p>
+<pre tabindex="0"><code class="language-text">http://psp-a.localhost:8653/v3/sdk.js | external_static | yes | parser | parser | http://shop.localhost:8653/checkout | PSP A card SDK, needed for the hosted card fields
+http://tags.localhost:8653/tm.js | external_dynamic | yes | script | first_party_script | http://shop.localhost:8653/checkout | Tag manager container, security review SEC-77
+http://psp-b.localhost:8653/3ds/sdk.js | external_dynamic | yes | script | first_party_script | http://shop.localhost:8653/assets/checkout.js &lt;- http://shop.localhost:8653/checkout | PSP B 3-D Secure SDK, loaded by checkout.js
+http://tags.localhost:8653/analytics.js?cb=1 | external_dynamic | yes | script | third_party_script | http://tags.localhost:8653/tm.js &lt;- http://shop.localhost:8653/checkout | Analytics tag loaded by the tag manager; the query is a cache buster
+http://wallet.localhost:8653/button | frame_document | yes | parser | parser | http://shop.localhost:8653/checkout | [TO COMPLETE: written business or technical justification]
+</code></pre>
+<p>How to read it:</p>
+<ul>
+<li><strong><code>injection_path</code></strong> is <code>parser</code> for a tag in the served HTML, <code>first_party_script</code> when every loader in the chain has the payment page&#x27;s origin, and <code>third_party_script</code> when at least one does not. In this capture the counts are 12, 2 and 1, plus one inline script marked <code>not_applicable</code>.</li>
+<li><strong><code>initiator_chain</code></strong> lists the loader, then the loader of that loader, back to the document. Nearest first.</li>
+<li><strong><code>justification</code></strong> is your note from the allowlist. Where there is none, the cell holds the placeholder, and a person has to write the reason. The tool cannot know why a script is on your page. Here 1 of the 16 rows still has the placeholder.</li>
+<li><strong><code>observed_sha384</code></strong> is the hash of the body stored in the capture, the value to compare at the next review.</li>
+</ul>
+<h2>A script nobody approved</h2>
+<p>In another synthetic capture (<code>initiator/N2-three-hop-chain</code>), the tag manager loads a loader, and the loader loads a pixel from a host that is not on the list. The run ends with exit status 1 and names the path:</p>
+<pre tabindex="0"><code class="language-text">  FAIL [6.4.3] unauthorized_dynamic_script: http://evil.localhost:8653/pixel2.js
+       This script was requested at runtime, has no matching tag in the served HTML, and is not on the allowlist.
+       loaded by: http://cdn.localhost:8653/loader/tag-loader.js &lt;- http://tags.localhost:8653/tm.js &lt;- http://shop.localhost:8653/checkout (third_party_script)
+</code></pre>
+<p>The CSV of that run has 18 rows. Two have <code>authorized</code> set to <code>no</code>, both with <code>third_party_script</code> and the placeholder. The chain tells the reviewer which approved script to look at first: here the tag manager container, whose body also changed.</p>
+<h2>Requirement 11.6.1 from the same run</h2>
+<p>With <code>--baseline</code>, the same command compares the capture with an approved earlier one: security headers and script hashes. In a third capture (<code>initiator/S1-combined-changes</code>) the page lost one header:</p>
+<pre tabindex="0"><code class="language-text">  FAIL [11.6.1] header_removed_11_6_1: strict-transport-security
+       A security header in the baseline is missing now.
+       detail: max-age=63072000; includeSubDomains -&gt; (missing)
+</code></pre>
+<p>That run reports 6 findings in total, 2 under 6.4.3 and 4 under 11.6.1. One recorded comparison is a point-in-time check. It is not the weekly mechanism that 11.6.1 describes unless you schedule it and keep the results.</p>
+<h2>If your capture has no <code>_initiator</code></h2>
+<p>The tool&#x27;s README says that Playwright&#x27;s <code>recordHar</code>, checked with version 1.63.0, does not write the field. The inventory still lists every script, and the loader columns say so instead of guessing: in a 16-row capture of the same checkout whose HAR names Playwright 1.63.0 as its creator and has no <code>_initiator</code> (<code>multi-psp/A0-hosted-fields-clean</code>), 15 rows have <code>not_recorded</code> and the inline script has <code>not_applicable</code>.</p>
+<h2>What it was tested on</h2>
+<p><a href="https://github.com/clearlinetools/checkout-script-check/tree/main/benchmarks/corpus-61">benchmarks/corpus-61</a> holds 61 synthetic scenarios with their captures, allowlists and expected results. We re-ran all of them on 2026-12-25 with the <code>v0.3.0</code> file: 61 of 61 match the record, with 82 findings, 73 loader rows and 17 chains on findings equal to it.</p>
+<table><thead><tr><th scope="col">Kind</th><th scope="col" style="text-align:right">Scenarios</th><th scope="col">Result</th></tr></thead><tbody><tr><td>A change was planted</td><td style="text-align:right">40</td><td>exit status 1, the expected findings</td></tr><tr><td>Clean control</td><td style="text-align:right">19</td><td>exit status 0, no finding</td></tr><tr><td>Documented limit</td><td style="text-align:right">2</td><td>a change was planted and nothing is reported</td></tr></tbody></table>
+<p>The two misses are in the corpus on purpose: content changed inside an approved cross-origin frame, and an added <code>iframe srcdoc</code>. All 61 are test pages on <code>127.0.0.1</code> and <code>*.localhost</code>. None is a capture of a real shop, so these numbers say the tool does what its record says, not how it behaves on your site.</p>
+<p>We also ran the inventory command inside a network namespace with no interface. The CSV had the same SHA-256 as outside it.</p>
+<p>The <a href="https://clearline-tools.com/checkout-script-pack-lab.html">offline browser checker</a> reads a HAR in the tab and exports an inventory CSV there, if you do not want to run Python. An <a href="https://clearline-tools.com/blog/pci-6-4-3-dynamic-script-initiator-har.html">earlier post</a> explains the <code>_initiator</code> field in more detail.</p>
+<h2>What this is not</h2>
+<ul>
+<li><strong>Not a compliance decision.</strong> The output is evidence for a reviewer. Whether your method meets 6.4.3 or 11.6.1 is for you and your assessor to decide.</li>
+<li><strong>One capture is one session.</strong> Scripts that load only for some visitors, regions or steps appear only if the capture includes them.</li>
+<li><strong>A HAR does not hold everything.</strong> Code created with <code>eval</code>, and inline scripts inserted into the DOM at runtime, do not appear in it.</li>
+<li><strong><code>_initiator</code> is what the recording browser wrote.</strong> It names the file whose code made the request, so a shared loader function is named instead of the code that called it.</li>
+<li><strong><code>authorized</code> means &quot;matches your allowlist&quot;.</strong> It does not mean somebody reviewed the script. The review is the part a person signs.</li>
+<li><strong>It does not replace monitoring of real customer sessions.</strong></li>
+</ul>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../checkout-script-pack-lab.html">Inspect a local HAR or HTML file in the offline checker</a> · <a href="https://github.com/clearlinetools/checkout-script-check">Run the MIT CLI &amp; GitHub Action (<code>checkout-script-check@v0.3.0</code>)</a> · <a href="https://github.com/clearlinetools/checkout-script-check/tree/main/benchmarks/corpus-61">Re-run the 61-scenario benchmark</a> · <a href="pci-6-4-3-dynamic-script-initiator-har.html">Read the post on the _initiator field</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>
