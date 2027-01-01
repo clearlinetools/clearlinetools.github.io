@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel art normal maps: a 2,187-parameter CNN vs Sobel, measured — Clearline Tools</title>
+  <meta name="description" content="Why Sobel normal maps make shaded pixel art look like plastic, how much a tiny offline CNN helps on two synthetic benchmarks, and which way the green channel points in Godot, Unity and Unreal.">
+  <link rel="canonical" href="https://clearline-tools.com/blog/pixel-art-normal-maps-tiny-cnn-vs-sobel.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Pixel art normal maps: a 2,187-parameter CNN vs Sobel, measured">
+  <meta property="og:description" content="Why Sobel normal maps make shaded pixel art look like plastic, how much a tiny offline CNN helps on two synthetic benchmarks, and which way the green channel points in Godot, Unity and Unreal.">
+  <meta property="og:url" content="https://clearline-tools.com/blog/pixel-art-normal-maps-tiny-cnn-vs-sobel.html">
+  <link rel="stylesheet" href="../site.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Pixel art normal maps: a 2,187-parameter CNN vs Sobel, measured", "description": "Why Sobel normal maps make shaded pixel art look like plastic, how much a tiny offline CNN helps on two synthetic benchmarks, and which way the green channel points in Godot, Unity and Unreal.", "datePublished": "2027-01-01", "dateModified": "2027-01-01", "url": "https://clearline-tools.com/blog/pixel-art-normal-maps-tiny-cnn-vs-sobel.html", "author": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearline-tools.com/"}, "publisher": {"@type": "Organization", "name": "Clearline Tools", "url": "https://clearline-tools.com/"}}</script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://clearline-tools.com/"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+    <nav aria-label="Primary"><a href="../index.html">Home</a><a href="index.html">Engineering notes</a><a href="https://clearlinetools.itch.io/normalforge">NormalForge demo</a></nav>
+  </header>
+  <main>
+    <article class="post">
+      <p class="meta">2027-01-01 · 2D Game Dev · Normal Maps &amp; Pixel Art</p>
+      <h1>Pixel art normal maps: a 2,187-parameter CNN vs Sobel, measured</h1>
+      <p><em>Disclosure: Clearline Tools publishes NormalForge, the normal map tool mentioned at the end (free demo, paid full edition). This article was drafted with AI assistance, and its code and numbers were checked by running them.</em></p>
+      <p>You draw a 32×32 potion, generate a normal map, and put a point light next to it. Instead of a round bottle you get a flat sticker with shiny ridges, as if someone had shrink-wrapped it.</p>
+      <p>The usual cause is the Sobel filter. It measures how quickly brightness changes, and pixel art changes brightness for reasons that have nothing to do with shape.</p>
+      <h2>What Sobel assumes</h2>
+      <p>A Sobel normal map treats luminance as height. Bright pixels are high, dark pixels are low, and the slope between them becomes the normal. That is a reasonable guess for a grayscale bump texture. Shaded pixel art breaks it in three ways.</p>
+      <ul><li><strong>Flat tones have no slope.</strong> A ball drawn in five tones is mostly plateaus. Inside each one the brightness is constant, so Sobel reports a surface facing the camera.</li><li><strong>Tone steps look like cliffs.</strong> Where one tone meets the next, all of the change lands on one or two pixels. Sobel turns that line into a ridge, and the ridge catches the light.</li><li><strong>Outlines look like a bevel.</strong> Going from a dark 1 px outline to a bright interior reads as a steep step. The sprite gets a thin sloped rim and then goes flat, which is exactly the shape of a plastic sticker.</li></ul>
+      <p>There is also a shading problem. If you painted the light coming from the upper left, the lower right is dark because it faces away. Sobel can only read that as lower ground.</p>
+      <h2>Reproduce it on one ball</h2>
+      <p>A ball is a useful test because its true normals are known exactly. This script draws one with five tones and an outline, computes a Sobel normal map, and prints the average angle between the Sobel normals and the true ones. It needs NumPy and Pillow.</p>
+      <pre><code class="language-python"># normal_check.py
+import sys
+import numpy as np
+from PIL import Image
+
+S, R = 32, 13
+y, x = np.mgrid[:S, :S] + 0.5 - S / 2
+r2 = (x * x + y * y) / R**2
+on = r2 &lt; 1
+truth = np.stack([x / R, -y / R, np.sqrt(np.clip(1 - r2, 0, 1))])  # +X right, +Y up
+
+def sprite():
+    light = np.array([-0.5, 0.6, 0.62])
+    lit = np.clip(np.tensordot(light / np.linalg.norm(light), truth, 1), 0, 1)
+    tone = 0.25 + 0.75 * np.round(lit * 4) / 4                     # five flat tones
+    p = np.pad(on, 1)
+    inner = p[2:, 1:-1] &amp; p[:-2, 1:-1] &amp; p[1:-1, 2:] &amp; p[1:-1, :-2]
+    tone = np.where(on &amp; ~inner, 0.15, tone)                       # 1 px outline
+    rgb = tone[..., None] * np.array([90, 170, 255])
+    return np.dstack([rgb * on[..., None], on * 255]).round().astype(np.uint8)
+
+def sobel(rgba, gain):
+    lum = rgba[..., :3] @ [0.299, 0.587, 0.114] / 255 * (rgba[..., 3] &gt; 127)
+    p = np.pad(lum, 1)
+    gx = (p[:-2, 2:] + 2 * p[1:-1, 2:] + p[2:, 2:] - p[:-2, :-2] - 2 * p[1:-1, :-2] - p[2:, :-2]) / 4
+    gy = (p[2:, :-2] + 2 * p[2:, 1:-1] + p[2:, 2:] - p[:-2, :-2] - 2 * p[:-2, 1:-1] - p[:-2, 2:]) / 4
+    n = np.stack([-gain * gx, gain * gy, np.ones_like(gx)])
+    return n / np.linalg.norm(n, axis=0)
+
+def error(n):
+    return np.degrees(np.arccos(np.clip((n * truth).sum(0), -1, 1)))[on].mean()
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) &gt; 1:                                          # score any +Y normal map
+        n = np.asarray(Image.open(sys.argv[1]).convert(&quot;RGB&quot;)).transpose(2, 0, 1) / 127.5 - 1
+        print(f&quot;{sys.argv[1]}: {error(n / np.linalg.norm(n, axis=0)):.2f} deg&quot;)
+    else:
+        art = sprite()
+        Image.fromarray(art).save(&quot;orb.png&quot;)
+        best = min(np.arange(0.1, 8, 0.1), key=lambda g: error(sobel(art, g)))
+        print(f&quot;Sobel, best gain {best:.1f}: {error(sobel(art, best)):.2f} deg&quot;)</code></pre>
+      <p>Run <code>python normal_check.py</code>. On our machine it prints:</p>
+      <pre><code class="language-text">Sobel, best gain 6.9: 31.06 deg</code></pre>
+      <p>That gain was picked by comparing against the answer, which you cannot do with real art. At a gain of 2, the best fixed setting in our larger test below, the error on this ball is 36.77°. A map that ignores the sprite and points every pixel at the camera scores 45.65°.</p>
+      <p>The script also saves <code>orb.png</code>. You can run that file through any normal map generator, then score the result with <code>python normal_check.py your_map.png</code>. The map must be 32×32 and use the +Y convention.</p>
+      <h2>What a tiny CNN does differently</h2>
+      <p>We trained a small convolutional network to predict normals from the sprite. It has three 3×3 layers, small enough to run in plain JavaScript on the CPU:</p>
+      <pre><code class="language-js">const conv = (inputs, outputs) =&gt; inputs * outputs * 9 + outputs
+console.log(conv(5, 12) + conv(12, 12) + conv(12, 3)) // 2187</code></pre>
+      <p>The five inputs are the alpha mask, luminance, the horizontal and vertical change in alpha, and a blurred copy of alpha. The last three matter most here. The blurred mask tells the network roughly how far a pixel is from the silhouette, and the alpha changes tell it which way the edge faces. Sobel on luminance has neither, so it cannot tell the middle of a plateau from a flat wall.</p>
+      <p>The middle layer adds its input back to its output, and the final three channels are normalized to a unit vector. The whole model is 2,187 numbers.</p>
+      <p>Training data was 12,000 synthetic 32×32 sprites: orbs, chamfered boxes, gems, capsules and potion shapes, each shaded in 4 to 7 tones with a 1 px outline. They come from mathematical height fields, so the correct normal is known at every pixel. No artwork was used.</p>
+      <h2>Two benchmarks, and why you need both</h2>
+      <p>Numbers are the mean angle between predicted and true normals. Lower is better.</p>
+      <table><thead><tr><th>Test set</th><th>Sobel</th><th>CNN</th><th>Change</th></tr></thead><tbody><tr><td>2,000 validation sprites from the <strong>same generator</strong> used for training</td><td>19.89°</td><td>7.79°</td><td>−60.8%</td></tr><tr><td>500 sprites from an <strong>independent generator</strong>, never used in training</td><td>22.01° (best gain)</td><td>15.88°</td><td>−27.9%</td></tr></tbody></table>
+      <p>The first row is the flattering one. The network had never seen those 2,000 sprites, but they follow the same recipe as its training data. Cosine similarity there was 0.9875.</p>
+      <p>The second row is the better guide to new input. We wrote a separate generator with its own shape formulas and lighting, and gave Sobel the gain that minimized its error on that set. The CNN was still closer on 94.2% of the sprites, but its advantage fell by more than half. A flat map scored 32.56° on the same set.</p>
+      <p>Then there is the ball from the script above. Its rim curves away steeply, which makes it hard for both methods. The CNN scored 28.71° against 31.06° for Sobel with the gain tuned to that exact ball, and 36.77° for Sobel at a gain of 2. That is an improvement, not a solved problem.</p>
+      <p>Every one of these tests is synthetic. We have not measured accuracy on hand-drawn sprites, because hand-drawn sprites have no true normals to compare against. For your own art, the honest test is to put a light on it and look.</p>
+      <h2>Get the green channel right</h2>
+      <p>A good map can still look wrong if the engine reads its Y axis the other way. The two conventions differ only in the green channel.</p>
+      <table><thead><tr><th>Engine</th><th>Expects</th><th>If your map is the other kind</th></tr></thead><tbody><tr><td>Godot 4</td><td>OpenGL, +Y</td><td>Turn on <strong>Normal Map Invert Y</strong> in the import settings</td></tr><tr><td>Unity</td><td>OpenGL, +Y</td><td>Invert the green channel before import</td></tr><tr><td>Unreal Engine</td><td>DirectX, −Y</td><td>Turn on <strong>Flip Green Channel</strong> in the texture editor</td></tr></tbody></table>
+      <p>Unity is often listed as a DirectX-style engine. Its manual says it uses Y+ normal maps, sometimes known as OpenGL format.</p>
+      <p>To check quickly, put a light above the sprite. If the bottom edge lights up instead of the top, green is inverted. The fix is one line per pixel:</p>
+      <pre><code class="language-js">function flipGreen(rgba) {
+  for (let i = 1; i &lt; rgba.length; i += 4) rgba[i] = 255 - rgba[i]
+  return rgba
+}</code></pre>
+      <p>Flip the pixels or use the engine setting, but not both.</p>
+      <h2>Tiles need one more step</h2>
+      <p>Filters and CNNs both look at neighboring pixels. At the border of an image there are none, so most tools treat the outside as empty. For a sword that is correct. For a brick tile it creates a raised rim, and the rim becomes a visible grid once the tile repeats.</p>
+      <p>Wrap the tile before you process it. Copy a few pixels from the opposite side onto each edge, generate the map, then crop back to the original size. Three 3×3 layers see three pixels in each direction and the blurred alpha input adds three more, so this network needs at least 6 px. We use 8.</p>
+      <p>Sprite sheets have the opposite problem. Process each frame on its own, or the edge of one frame will leak into the next.</p>
+      <h2>Which one should you use?</h2>
+      <p>Use Sobel when brightness really does mean height, as in a grayscale bump map or a carved stone texture you painted that way. It is simple and predictable.</p>
+      <p>Try a learned model when the sprite is shaded, outlined and drawn in a handful of tones. Expect a better starting point, then fix the places where you know the shape better than the model does.</p>
+      <p>If you want to compare the two on your own sprite, the free browser demo of <a href="https://clearlinetools.itch.io/normalforge">Clearline NormalForge</a> shows both under the same movable light. It handles PNGs up to 64×64 and works offline, including on the <code>orb.png</code> from this article.</p>
+    </article>
+  </main>
+  <footer>
+    <p><a href="index.html">All engineering notes</a> · <a href="https://clearlinetools.itch.io/normalforge">Try NormalForge free browser demo</a> · <a href="../index.html">Clearline Tools</a></p>
+  </footer>
+</body>
+</html>

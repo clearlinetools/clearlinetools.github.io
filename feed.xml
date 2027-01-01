@@ -5,12 +5,19 @@
   <link href="https://clearline-tools.com/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://clearline-tools.com/blog/" rel="alternate" type="text/html"/>
   <id>https://clearline-tools.com/feed.xml</id>
-  <updated>2027-01-01T00:05:00Z</updated>
+  <updated>2027-01-01T07:25:00Z</updated>
   <author>
     <name>Clearline Tools</name>
     <email>support@clearline-tools.com</email>
     <uri>https://clearline-tools.com/</uri>
   </author>
+  <entry>
+    <title>Pixel art normal maps: a 2,187-parameter CNN vs Sobel, measured</title>
+    <link href="https://clearline-tools.com/blog/pixel-art-normal-maps-tiny-cnn-vs-sobel.html" />
+    <id>https://clearline-tools.com/blog/pixel-art-normal-maps-tiny-cnn-vs-sobel.html</id>
+    <updated>2027-01-01T07:25:00Z</updated>
+    <summary>Why Sobel normal maps make shaded pixel art look like plastic, how much a tiny offline CNN helps on two synthetic benchmarks, and which way the green channel points in Godot, Unity and Unreal.</summary>
+  </entry>
   <entry>
     <title>GitHub Actions workflow_call: secrets inherit vs explicit secrets, and which mistakes each one lets through</title>
     <link href="https://clearline-tools.com/blog/github-actions-workflow-call-secrets-inherit-pitfalls.html" />
