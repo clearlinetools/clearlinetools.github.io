@@ -6,7 +6,7 @@
   <url><loc>https://clearline-tools.com/mode-safe-swap.html</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://clearline-tools.com/mode-contrast-audit.html</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://clearline-tools.com/contrast-matrix.html</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://clearline-tools.com/blog/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://clearline-tools.com/blog/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://clearline-tools.com/blog/azure-cloudflare-delete-check.html</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://clearline-tools.com/blog/cloudflare-production-account.html</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://clearline-tools.com/blog/aws-console-prod-guard-mv3.html</loc><lastmod>2026-12-14</lastmod></url>
@@ -43,4 +43,8 @@
     <lastmod>2026-12-30</lastmod>
   </url>
   <url><loc>https://clearline-tools.com/blog/pci-dss-6-4-3-script-inventory-csv-from-har.html</loc><lastmod>2026-12-31</lastmod></url>
+  <url>
+    <loc>https://clearline-tools.com/blog/github-actions-workflow-call-secrets-inherit-pitfalls.html</loc>
+    <lastmod>2027-01-01</lastmod>
+  </url>
 </urlset>
