@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>36 Navier-Stokes fluid sprite animations in 60 KB, with no GPU at runtime · Clearline Tools</title>
+    <meta name="description" content="Bake a real 2D fluid simulation into 32×32 pixel art frames, keep it off the sprite border, and see where the bytes go. Includes a complete NumPy solver and a palette swap.">
+    <link rel="canonical" href="https://clearline-tools.com/blog/prebaked-2d-navier-stokes-fluid-vfx-60kb.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="36 Navier-Stokes fluid sprite animations in 60 KB, with no GPU at runtime">
+    <meta property="og:description" content="Bake a real 2D fluid simulation into 32×32 pixel art frames, keep it off the sprite border, and see where the bytes go. Includes a complete NumPy solver and a palette swap.">
+    <meta property="og:url" content="https://clearline-tools.com/blog/prebaked-2d-navier-stokes-fluid-vfx-60kb.html">
+    <link rel="stylesheet" href="../site.css">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "@id": "https://clearline-tools.com/blog/prebaked-2d-navier-stokes-fluid-vfx-60kb.html#article",
+  "headline": "36 Navier-Stokes fluid sprite animations in 60 KB, with no GPU at runtime",
+  "description": "Bake a real 2D fluid simulation into 32×32 pixel art frames, keep it off the sprite border, and see where the bytes go. Includes a complete NumPy solver and a palette swap.",
+  "url": "https://clearline-tools.com/blog/prebaked-2d-navier-stokes-fluid-vfx-60kb.html",
+  "mainEntityOfPage": "https://clearline-tools.com/blog/prebaked-2d-navier-stokes-fluid-vfx-60kb.html",
+  "datePublished": "2027-01-02",
+  "dateModified": "2027-01-02",
+  "inLanguage": "en",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://clearline-tools.com/#organization",
+    "name": "Clearline Tools",
+    "url": "https://clearline-tools.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://clearline-tools.com/#organization",
+    "name": "Clearline Tools",
+    "url": "https://clearline-tools.com/"
+  },
+  "isPartOf": {
+    "@id": "https://clearline-tools.com/#website"
+  }
+}
+    </script>
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2027-01-02">5 January 2027</time> · Game Development · Pixel Art · Fluid simulation</span>
+        <h1>36 Navier-Stokes fluid sprite animations in 60 KB, with no GPU at runtime</h1>
+<p><em>Disclosure: Clearline Tools publishes FluidFX, the sprite tool mentioned at the end (free demo, paid full edition). This article was drafted with AI assistance, and its code and numbers were checked by running them.</em></p>
+<aside><strong>Try the frames:</strong> <a href="https://clearlinetools.itch.io/fluidfx">The free browser demo</a> plays and exports the fire, splash and plasma animations. It works offline.</aside>
+<p>Fluid simulation gives fire and smoke the curls that are tedious to draw by hand. It is also a lot of work to run live for a 32-pixel torch.</p>
+<p>So run it once, on your own machine, and ship the frames. We baked 36 animations this way: fire, smoke, splash, plasma, lava and poison, six variants each, 12 frames per animation. All 432 frames, with their metadata, fit in a 60,153-byte JSON file. The game only draws sprites.</p>
+<h2>A solver small enough to read</h2>
+<p>The simulation is a 64×64 grid. Each cell holds a velocity, a density and a temperature. Every step does five things:</p>
+<ol>
+<li>Add density and heat at the emitter, and let hot cells rise.</li>
+<li>Add <strong>vorticity confinement</strong>, a small force that spins up existing swirls.</li>
+<li><strong>Project</strong> the velocity so the fluid does not compress.</li>
+<li>Move everything along the flow. This is advection.</li>
+<li>Project again, then fade density and heat slightly.</li>
+</ol>
+<p>Here is a complete version in NumPy. It is a simplified single-flame relative of the batched GPU solver we used for the 36 animations, so its output will not match them pixel for pixel.</p>
+<pre tabindex="0"><code class="language-python"># fluid.py
+import base64, zlib
+import numpy as np
+
+N, OUT, FRAMES = 64, 32, 12
+gy, gx = np.mgrid[:N, :N].astype(float)
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
+
+def shift(a, dy, dx):                       # neighbour lookup, zero outside the box
+    p = np.pad(a, 1)
+    return p[1 + dy:1 + dy + N, 1 + dx:1 + dx + N]
+
+ddx = lambda a: 0.5 * (shift(a, 0, 1) - shift(a, 0, -1))
+ddy = lambda a: 0.5 * (shift(a, 1, 0) - shift(a, -1, 0))
+
+def advect(a, u, v, dt):                    # semi-Lagrangian: look upstream, blend 4 cells
+    x, y = np.clip(gx - u * dt, 0, N - 1.001), np.clip(gy - v * dt, 0, N - 1.001)
+    i, j = y.astype(int), x.astype(int)
+    fy, fx = y - i, x - j
+    return ((a[i, j] * (1 - fx) + a[i, j + 1] * fx) * (1 - fy)
+            + (a[i + 1, j] * (1 - fx) + a[i + 1, j + 1] * fx) * fy)
+
+def confine(u, v, eps):                     # vorticity confinement
+    w = ddx(v) - ddy(u)
+    nx, ny = ddx(abs(w)), ddy(abs(w))
+    m = np.sqrt(nx * nx + ny * ny + 1e-6)
+    return eps * ny / m * w, -eps * nx / m * w
+
+def project(u, v, iters=36):                # Jacobi pressure solve, then remove the gradient
+    div, p = ddx(u) + ddy(v), np.zeros((N, N))
+    for _ in range(iters):
+        p = 0.25 * (shift(p, 0, 1) + shift(p, 0, -1) + shift(p, 1, 0) + shift(p, -1, 0) - div)
+    u, v = u - ddx(p), v - ddy(p)
+    for a in (u, v):
+        a[[0, -1]] = 0
+        a[:, [0, -1]] = 0
+    return u, v
+
+def simulate(emitter_y, fade, steps=112, dt=0.22):
+    u, v, d, t = (np.zeros((N, N)) for _ in range(4))
+    edge = np.minimum.reduce([gx, gy, N - 1 - gx, N - 1 - gy])
+    keep = np.clip((edge - 2) / fade, 0, 1) if fade else 1.0
+    seq = []
+    for s in range(steps):
+        ex = N / 2 + 4.5 * np.sin(1.4 * s * dt)
+        emit = np.exp(-((gx - ex) ** 2 + (gy - emitter_y) ** 2) / 26)
+        d, t = np.minimum(d + 0.55 * emit, 2.5), np.minimum(t + 0.72 * emit, 2.5)
+        v = v - 0.36 * t                    # buoyancy, y points down
+        fx, fy = confine(u, v, 2.8)
+        u, v = project(u + fx * dt, v + fy * dt)
+        u, v = 0.985 * advect(u, u, v, dt), 0.985 * advect(v, u, v, dt)
+        u, v = project(u, v)
+        d, t = 0.955 * advect(d, u, v, dt) * keep, 0.935 * advect(t, u, v, dt) * keep
+        seq.append((d, t))
+    return np.array(seq[-2 * FRAMES::2])    # 12 frames x (density, heat) x 64 x 64
+
+def to_pixels(seq):
+    small = seq.reshape(FRAMES, 2, OUT, 2, OUT, 2).mean((3, 5))
+    bias = ((np.tile(BAYER, (OUT // 4, OUT // 4)) + 0.5) / 16 - 0.5) * 0.22
+    d, t = (small[:, k] / small[:, k].max() + bias for k in (0, 1))
+    px = np.where(d &gt;= 0.16, 3, 0)
+    px = np.where((d &gt;= 0.36) | (t &gt;= 0.42), 2, px)
+    px = np.where((d &gt;= 0.62) &amp; (t &gt;= 0.58), 1, px)
+    b = np.pad(px &gt; 0, ((0, 0), (1, 1), (1, 1)))
+    near = b[:, 2:, 1:-1] | b[:, :-2, 1:-1] | b[:, 1:-1, 2:] | b[:, 1:-1, :-2]
+    return np.where((px == 0) &amp; near, 4, px).astype(np.uint8)
+
+def clipped(px):
+    return sum(int((e &gt; 0).sum()) for e in (px[:, 0], px[:, -1], px[:, :, 0], px[:, :, -1]))
+
+def packed(raw):
+    return len(base64.b64encode(zlib.compress(raw.tobytes(), 9)))
+
+if __name__ == &quot;__main__&quot;:
+    for label, y, fade in ((&quot;naive box&quot;, 58, 0), (&quot;inset + edge fade&quot;, 50, 10)):
+        seq = simulate(y, fade)
+        px = to_pixels(seq)
+        smooth = (seq.reshape(FRAMES, 2, OUT, 2, OUT, 2).mean((3, 5)) / seq.max() * 255).astype(np.uint8)
+        print(f&quot;{label}: {clipped(px)} border px, fill {(px &gt; 0).mean():.1%}, &quot;
+              f&quot;8-bit fields {packed(smooth):,} B, 5-value frames {packed(px):,} B&quot;)
+</code></pre>
+<p>On our machine it takes about two seconds on the CPU and prints:</p>
+<pre tabindex="0"><code class="language-text">naive box: 221 border px, fill 31.5%, 8-bit fields 17,140 B, 5-value frames 1,896 B
+inset + edge fade: 0 border px, fill 20.2%, 8-bit fields 10,080 B, 5-value frames 1,212 B
+</code></pre>
+<p>The byte counts can shift slightly with a different NumPy or zlib version.</p>
+<h2>Why vorticity confinement matters at this size</h2>
+<p>Advection looks upstream and blends four cells. That keeps the solver stable, but the blending acts like a blur, and on a 64×64 grid it wipes out small swirls within a few frames.</p>
+<p>Vorticity confinement puts some of that energy back. It measures the curl of the velocity, finds the direction in which the spin gets stronger, and pushes around that center. The strength is the <code>eps</code> argument. Our six variants per effect step through values from 1.6 to 4.8. Too low and smoke rises as a smooth blob. Too high and the flow turns noisy.</p>
+<p>Projection does the other half. Jacobi iteration solves for a pressure field, and subtracting its gradient removes most of the compression. The result is approximate, which is fine here. You will never see the leftover error at 32×32.</p>
+<h2>The box clips your sprite</h2>
+<p>The simulation lives in a box, and the naive setup uses all of it. The emitter sits near the floor, the flame climbs to the ceiling, and the fluid spreads along the walls. In the grid that is valid. In a sprite it is a flame with a flat, sliced-off edge.</p>
+<p>The first run in the script shows it: 221 colored pixels touch the frame border across 12 frames. We hit the same problem in our own first bank. All six fire variants touched the border, with 70 to 220 px each, while smoke, splash and plasma were clean.</p>
+<p>The second run changes two things:</p>
+<ul>
+<li><strong>Move the emitter inward</strong>, from row 58 to row 50, so the base of the flame has room.</li>
+<li><strong>Fade density and heat near the walls.</strong> The <code>keep</code> mask is 1 in the middle and falls to 0 two cells from the edge. Fluid thins out before it reaches the border, so no hard cut appears.</li>
+</ul>
+<p>Both cost some usable area. In this example, the filled part of the frame drops from 31.5% to 20.2%. Count the border pixels automatically rather than checking by eye, and include the outline, because it adds one pixel on every side. In the finished bank of 36 animations, the count is 0 in all 432 frames.</p>
+<p>Zero is a minimum, not proof of a natural shape. Some of our fire and poison variants never touch the border but still flatten just inside it, so look at the top rows as well.</p>
+<h2>Where 60 KB comes from</h2>
+<p>The solver output is averaged from 64×64 to 32×32, given a 4×4 Bayer dither, and cut into four tones: core, mid, cool and outline. Transparent is the fifth value. These are the measured sizes for the full bank:</p>
+<table><thead><tr><th scope="col">Stage</th><th scope="col" style="text-align:right">Bytes</th></tr></thead><tbody><tr><td>432 frames as raw 32×32 RGBA</td><td style="text-align:right">1,769,472</td></tr><tr><td>One palette index per pixel</td><td style="text-align:right">442,368</td></tr><tr><td>zlib, one stream per animation</td><td style="text-align:right">36,438</td></tr><tr><td>Base64, so it can live in JSON</td><td style="text-align:right">48,636</td></tr><tr><td>Final JSON with metadata and indentation</td><td style="text-align:right">60,153</td></tr></tbody></table>
+<p>Indexing alone saves a factor of four. The larger gain comes from zlib, and it depends on the quantization. Flat runs and repeated dither patterns compress well, while smooth gradients do not. In the script, 12 frames of 8-bit density and heat take 10,080 bytes after packing. The same frames cut to five values take 1,212.</p>
+<p>There is still slack. Compressing all 36 animations as one stream gives 32,021 bytes before Base64. We kept separate streams in this file so that each animation can be unpacked on its own.</p>
+<p>At runtime, a browser can unpack a stream with <code>DecompressionStream</code>, and Node can use its built-in <code>zlib</code>. No GPU or solver is needed.</p>
+<h2>Recolor without another bake</h2>
+<p>The frames store indexes, not colors, so one bake can take any palette:</p>
+<pre tabindex="0"><code class="language-js">function paint(indexes, palette) {        // palette: four &quot;#rrggbb&quot; colors
+  const table = [[0, 0, 0, 0], ...palette.map(hex =&gt;
+    [1, 3, 5].map(i =&gt; parseInt(hex.slice(i, i + 2), 16)).concat(255))]
+  const rgba = new Uint8ClampedArray(indexes.length * 4)
+  indexes.forEach((value, i) =&gt; rgba.set(table[value], i * 4))
+  return rgba
+}
+
+paint([0, 1, 4], [&quot;#f8e99d&quot;, &quot;#f0b781&quot;, &quot;#939063&quot;, &quot;#43320f&quot;])
+</code></pre>
+<p>Color choice deserves its own check. If two neighboring tones look the same to a player, the shape inside the flame disappears. We screened 499,992 candidate palettes. Each tone had to be clearly darker than the one before it, neighboring tones had to stay apart under simulated protanopia, deuteranopia and tritanopia, and the tones had to meet contrast limits based on the WCAG formula. Against a dark <code>#141824</code> background, the core tone needed at least 10:1 and the mid tone 4.5:1. The outline needed 7:1 against a light <code>#f2ebd9</code>.</p>
+<p>Only 54,888 passed, or 10.98%. We kept 24. This is a numerical screen, not a test with colorblind players, so important information should also differ in shape or motion.</p>
+<h2>When baking is the wrong choice</h2>
+<p>Baked fluid cannot react. If the player should be able to push smoke around, you need a live simulation or particles. Twelve frames also repeat visibly on something large and slow, so mix variants, flip some copies and offset their start times.</p>
+<p>Loops need care too. Our looping effects do not close perfectly. We searched each simulation for the 12 frames whose first and last silhouettes overlapped the most. The best fire variant reached an overlap of 0.79, where 1.0 is identical. That works for a flickering torch, but you would notice it on a slow, calm surface.</p>
+<p>For torches, spell effects, splashes and hazards at pixel art size, sprites are hard to beat. If you would rather start from finished frames, the free browser demo of <a href="https://clearlinetools.itch.io/fluidfx">Clearline FluidFX</a> includes fire, splash and plasma with PNG and GIF export. It works offline, and what you export is CC0.</p>
+      </article>
+      <aside><strong>Next steps:</strong> <a href="https://clearlinetools.itch.io/fluidfx">Export fire, splash or plasma as PNG or GIF</a> · <a href="index.html">More engineering notes</a> · <a href="../index.html">All tools</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: support@clearline-tools.com · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>
