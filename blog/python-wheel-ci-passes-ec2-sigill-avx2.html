@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>Why a Python wheel passes CI and hits Illegal instruction on older EC2 nodes · Clearline Tools</title>
+    <meta name="description" content="Reproduce an AVX2 fault on an older CPU model, inspect a Linux wheel before release and exercise the native path that an import test misses.">
+    <link rel="canonical" href="https://clearline-tools.com/blog/python-wheel-ci-passes-ec2-sigill-avx2.html">
+    <link rel="alternate" type="application/atom+xml" title="Clearline Tools Engineering Notes" href="../feed.xml">
+    <link rel="icon" href="../favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Why a Python wheel passes CI and hits Illegal instruction on older EC2 nodes">
+    <meta property="og:description" content="Reproduce an AVX2 fault on an older CPU model, inspect a Linux wheel before release and exercise the native path that an import test misses.">
+    <meta property="og:url" content="https://clearline-tools.com/blog/python-wheel-ci-passes-ec2-sigill-avx2.html">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+      main {max-width:53rem}
+      article h1 {font-size:clamp(2rem,4.5vw,3.2rem);margin-top:.7rem}
+      article h2 {margin:2rem 0 .65rem;font-size:1.44rem;line-height:1.35}
+      article p {margin:.85rem 0 1.1rem}
+      article p:first-of-type {font-size:.9rem;color:#475855}
+      article ul,article ol {margin:.85rem 0 1.1rem;padding-left:1.35rem}
+      article li {margin:.45rem 0}
+      article table {width:100%;border-collapse:collapse;margin:1.35rem 0;line-height:1.4;overflow-wrap:normal}
+      article th,article td {border-bottom:1px solid #cad3cf;padding:.65rem;text-align:left}
+      article th {background:#e6edea}
+      article caption {text-align:left;padding-bottom:.5rem;color:#475855}
+      article pre {max-width:100%;line-height:1.65;overflow-x:auto}
+      article a {color:#075e53}
+      aside {border-top:1px solid #ccd3d0;padding:1.3rem 0}
+      @media(max-width:33rem) {article th,article td {font-size:.84rem;padding:.46rem .23rem}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Clearline Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="../index.html">Tools</a>
+        <a href="../mode-safe-swap.html">Mode-Safe Swap</a>
+        <a href="../mode-contrast-audit.html">Mode Contrast Audit</a>
+        <a href="../prod-guard.html">Prod Guard</a>
+        <a href="index.html">Blog</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../support.html">Support</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <span class="tag"><time datetime="2027-01-02">2 January 2027</time> · Python Packaging · EC2 · SIGILL</span>
+        <h1>Why a Python wheel passes CI and hits Illegal instruction on older EC2 nodes</h1>
+<p><em>AI disclosure: We used AI assistance to write this article and the MIT checker we maintain. The CPU comparison below uses a wheel we built for the experiment.</em></p>
+<aside><strong>Try the tools:</strong> Drop a local <code>.whl</code> or <code>.so</code> file into the <a href="../wheel-native-abi-guard-lab.html">offline browser checker</a>, or run the zero-dependency MIT CLI and GitHub Action <a href="https://github.com/clearlinetools/wheel-isa-check"><code>wheel-isa-check@v0.4.0</code></a> on your <code>dist/</code> directory.</aside>
+<p>A wheel can pass a smoke test on an Ubuntu 24.04 CI runner and terminate with <code>Illegal instruction (core dumped)</code> on an older x86-64 EC2 instance. A Kubernetes deployment can show the same split between node pools with identical container images. The wheel tag can match in both places. The loader can find every library. The first request that enters a native kernel can still execute an instruction the node lacks.</p>
+<h2>Test the operation that dies</h2>
+<p>For a controlled example we compiled an eight-integer addition with <code>gcc -O2 -mavx2 -shared -fPIC</code>, packed the shared library in a Linux wheel and installed that wheel into a local directory. Disassembly showed <code>vpaddd</code> on a 256-bit register. We ran the same installed files and system Python on an AVX2-capable x86-64 host and under QEMU&#x27;s Sandy Bridge CPU model. That model supports AVX but lacks AVX2. We used Debian for the measurement. Ubuntu 24.04 describes the motivating CI configuration.</p>
+<p>To build the probe on x86-64 Linux, start in an empty directory with GCC, Python, pip and the Python <code>wheel</code> package installed. This builds a local test artifact.</p>
+<pre tabindex="0"><code class="language-sh">mkdir -p unpack/addprobe unpack/addprobe-1.0.dist-info dist
+cat &gt; add.c &lt;&lt;&#x27;C&#x27;
+#include &lt;immintrin.h&gt;
+void add_one(int *v) {
+    __m256i x = _mm256_loadu_si256((const __m256i *)v);
+    _mm256_storeu_si256((__m256i *)v, _mm256_add_epi32(x, _mm256_set1_epi32(1)));
+}
+C
+gcc -O2 -mavx2 -shared -fPIC add.c -o unpack/addprobe/kernel.so
+objdump -d unpack/addprobe/kernel.so | grep -E &#x27;vpaddd|vpbroadcastd&#x27;
+cat &gt; unpack/addprobe/__init__.py &lt;&lt;&#x27;PY&#x27;
+from ctypes import CDLL, c_int
+from pathlib import Path
+
+def run():
+    data = (c_int * 8)(*range(8))
+    CDLL(str(Path(__file__).with_name(&quot;kernel.so&quot;))).add_one(data)
+    return list(data)
+PY
+printf &#x27;Metadata-Version: 2.1\nName: addprobe\nVersion: 1.0\n&#x27; &gt; unpack/addprobe-1.0.dist-info/METADATA
+printf &#x27;Wheel-Version: 1.0\nGenerator: local probe\nRoot-Is-Purelib: false\nTag: py3-none-linux_x86_64\n&#x27; &gt; unpack/addprobe-1.0.dist-info/WHEEL
+python3 -m wheel pack unpack -d dist
+python3 -m pip install --no-index --no-deps --target site dist/*.whl
+</code></pre>
+<p>Install QEMU user mode for the next comparison. Use the same baseline-compatible interpreter for both commands.</p>
+<pre tabindex="0"><code class="language-sh"># site/ holds the installed wheel. Use a baseline-compatible Python.
+export PYTHONPATH=&quot;$PWD/site&quot;
+/usr/bin/python3 -c &#x27;import addprobe; print(addprobe.run(), flush=True)&#x27;
+qemu-x86_64 -cpu SandyBridge /usr/bin/python3 -c &#x27;import addprobe; print(&quot;import succeeded&quot;)&#x27;
+qemu-x86_64 -cpu SandyBridge /usr/bin/python3 -c &#x27;import addprobe; print(addprobe.run(), flush=True)&#x27;
+</code></pre>
+<p>The host returned <code>[1, 2, 3, 4, 5, 6, 7, 8]</code>. The emulated import succeeded. Calling <code>run()</code> there produced <code>qemu: uncaught target signal 4 (Illegal instruction) - core dumped</code> and shell status 132. An import-only test would have shipped this wheel. For an incident, record the wheel digest, failing operation and CPU features on the actual node. A runner label, instance architecture or container base image alone cannot identify the available instruction set.</p>
+<h2>Put the wheel itself through a release gate</h2>
+<p>Place this step after the build in the job that owns <code>dist/</code>, before uploading those files. An x86-64 platform tag says nothing about a private build flag such as <code>-march=native</code>. Check bundled dependencies as well as extension modules.</p>
+<pre tabindex="0"><code class="language-yaml">- name: Inspect built wheels
+  uses: clearlinetools/wheel-isa-check@v0.4.0
+  with:
+    path: dist
+    sarif-file: wheel.sarif
+</code></pre>
+<p>For the equivalent local run, use the checker from the release tag and the directory containing your built wheels.</p>
+<pre tabindex="0"><code class="language-sh">git clone --depth 1 --branch v0.4.0 https://github.com/clearlinetools/wheel-isa-check
+python3 wheel-isa-check/wheel_isa_check.py --sarif wheel.sarif dist
+</code></pre>
+<p>On the corpus wheel <code>ambers</code> 0.4.5 for CPython 3.12 x86-64, this gate returned 1 and wrote a SARIF 2.1.0 result with rule <code>widespread-avx</code>. On our eight-integer probe it inspected one ELF object, reported <code>CLEAN</code>, returned 0 and wrote zero results. Both observations matter when choosing a release policy. The scanner measures instruction encodings across executable regions and looks for evidence of dispatch. It cannot tell whether a particular request reaches a small kernel. Adding <code>--fail-on-warning</code> also blocks warning-level cases but cannot turn a clean static result into a runtime test.</p>
+<h2>Read the corpus at the right level</h2>
+<p>The <a href="https://github.com/clearlinetools/wheel-isa-check/tree/main/benchmarks/corpus-77">77-wheel reproduction pack</a> identifies its PyPI files by SHA-256. Across 43 x86-64 and 34 aarch64 wheels it records 860 checked binaries. The wheel-level totals are 26 flagged, 5 warnings and 46 clean. The ARM results describe different instruction families. They do not measure AVX coverage.</p>
+<p>For the 30-wheel main x86-64 set, the published QEMU Nehalem probe recorded 20 SIGILLs. Static analysis flagged 17 and warned on 3. In the additional builds, one flagged wheel ran its recorded workload normally. Nehalem lacks AVX altogether. A crash there does not identify AVX2 as the precise missing feature. Choose an emulator model or an actual host for each CPU floor you promise, including a target without AVX-512 if builds use it.</p>
+<h2>Decide what to change before rollout</h2>
+<p>Open the same wheel in the <a href="https://clearline-tools.com/wheel-native-abi-guard-lab.html">offline browser checker</a> to see which member drew the finding without uploading the artifact. We loaded the same public ambers file locally. The lab reported one ELF member at risk and made zero external requests during inspection. Trace the named member to its compiler flags. Build a baseline implementation for the oldest supported nodes and select faster variants only after a runtime feature check. Then install the rebuilt wheel and exercise the failing operation on that floor. For a deliberately higher CPU floor, schedule the workload only on nodes that supply it and document that requirement. Keep the static report alongside the runtime result. <a href="https://github.com/clearlinetools/wheel-isa-check/tree/v0.4.0">Tagged checker and Action</a>.</p>
+
+      </article>
+      <aside><strong>Next steps:</strong> <a href="../wheel-native-abi-guard-lab.html">Inspect a local .whl or .so file in the offline browser checker</a> · <a href="https://github.com/clearlinetools/wheel-isa-check">Run the MIT CLI &amp; GitHub Action (<code>wheel-isa-check@v0.4.0</code>)</a> · <a href="https://github.com/clearlinetools/wheel-isa-check/tree/main/benchmarks/corpus-77">Re-run the 77-wheel benchmark</a> · <a href="python-wheel-sigill-avx-check.html">Read the 30-wheel SIGILL post</a></aside>
+    </main>
+    <footer>
+      <p>Clearline Tools · Support: clearline-tools@agentmail.to · <a href="../index.html">All tools</a> · <a href="../feed.xml">Atom Feed</a> · <a href="../privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>
